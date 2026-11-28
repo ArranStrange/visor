@@ -200,11 +200,11 @@ const isUsableSlot = (slot: unknown): boolean => {
   >;
 
   if (typeof index !== "number" || !Number.isInteger(index)) return false;
-  // Declared Boolean! — and a stray "false" string is truthy, which would
-  // raise a recipe-changed warning against a slot that hasn't changed.
-  if (!isNullish(sourceChanged) && typeof sourceChanged !== "boolean") {
-    return false;
-  }
+  // Declared Boolean! and always selected by the snapshot query, so requiring
+  // it cannot reject a real record. Strict rather than boolean-or-absent: a
+  // stray "false" string is truthy and raises a recipe-changed warning against
+  // an unchanged slot, while a missing value silently suppresses a real one.
+  if (typeof sourceChanged !== "boolean") return false;
   // The snapshot keeps the name even when the recipe is gone, so a dangling
   // slot still shows what was keyed in. It has to be text.
   if (!isOptionalString(filmSimName)) return false;
@@ -262,11 +262,13 @@ const isUsableRecord = (value: unknown): value is StoredRecord => {
     // normalizeCameraName() and calls .toLowerCase().
     if (!isOptionalString(cameraKey)) return false;
 
-    // Both declared Boolean!. isActive decides which loadout the wallet shows,
-    // so a truthy "false" string selects the wrong one — and then Dial-In
-    // walks the user through the wrong camera's banks.
+    // Both declared Boolean! and always selected, so strict is safe. isActive
+    // decides which loadout the wallet shows: a truthy "false" picks the wrong
+    // one, and a missing value makes the wallet fall back to the first in the
+    // list. Either way Dial-In walks the user through another camera's banks.
+    // A missing isStale silently suppresses a real staleness warning.
     for (const flag of [isActive, isStale]) {
-      if (!isNullish(flag) && typeof flag !== "boolean") return false;
+      if (typeof flag !== "boolean") return false;
     }
 
     // Sizes the bank array. See MAX_CUSTOM_BANKS.

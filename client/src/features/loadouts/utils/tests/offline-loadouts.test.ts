@@ -19,6 +19,8 @@ const loadout = (id = "loadout-1"): Loadout => ({
   camera: "X-T5",
   cameraKey: "xt5",
   customBanks: 7,
+  isActive: true,
+  isStale: false,
   slots: [
     {
       index: 0,
@@ -211,17 +213,24 @@ describe("records that would throw downstream", () => {
     ownerId: OWNER,
   };
 
+  // isActive/isStale/sourceChanged are Boolean! and always selected, so a
+  // record without them is not something the server can produce.
+  const flags = { isActive: true, isStale: false };
+
   it("discards a slot that is not an object", () => {
     // Array.isArray(slots) passes, then the wallet's slots.map((s) => s.index)
     // throws on null — at the camera, offline, where a crash is least
     // recoverable.
-    store({ ...base, loadouts: [{ id: "l1", slots: [null] }] });
+    store({ ...base, loadouts: [{ ...flags, id: "l1", slots: [null] }] });
 
     expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("discards a slot with no usable index", () => {
-    store({ ...base, loadouts: [{ id: "l1", slots: [{ index: "C1" }] }] });
+    store({
+      ...base,
+      loadouts: [{ ...flags, id: "l1", slots: [{ index: "C1" }] }],
+    });
 
     expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
@@ -232,9 +241,7 @@ describe("records that would throw downstream", () => {
     store({ ...base, savedAt: 1e100, loadouts: [] });
 
     expect(readOfflineLoadouts(OWNER)).toBeNull();
-    expect(() =>
-      new Date(1e100).toISOString()
-    ).toThrow();
+    expect(() => new Date(1e100).toISOString()).toThrow();
   });
 
   it("discards a timestamp from before the app existed", () => {
@@ -248,11 +255,13 @@ describe("records that would throw downstream", () => {
       ...base,
       loadouts: [
         {
+          ...flags,
           id: "l1",
           name: "Everyday",
           camera: "X-T5",
+          cameraKey: "xt5",
           customBanks: 7,
-          slots: [{ index: 1, filmSim: null }],
+          slots: [{ index: 1, filmSim: null, sourceChanged: false }],
         },
       ],
     });
@@ -277,8 +286,11 @@ describe("fields the offline wallet reads", () => {
     id: "l1",
     name: "Everyday",
     camera: "X-T5",
+    cameraKey: "xt5",
     customBanks: 7,
-    slots: [{ index: 0 }],
+    isActive: true,
+    isStale: false,
+    slots: [{ index: 0, sourceChanged: false }],
   };
 
   it("accepts a well-formed loadout", () => {
@@ -331,8 +343,11 @@ describe("nested slot contents", () => {
             id: "l1",
             name: "Everyday",
             camera: "X-T5",
+            cameraKey: "xt5",
             customBanks: 7,
-            slots: [slot],
+            isActive: true,
+            isStale: false,
+            slots: [{ sourceChanged: false, ...(slot as object) }],
           },
         ],
       })
@@ -341,7 +356,7 @@ describe("nested slot contents", () => {
   it("discards a film sim name that isn't text", () => {
     // Dial-In calls slot.filmSim.name?.toUpperCase(). Optional chaining guards
     // null, not an object — this is a TypeError at the camera, offline.
-    expect(() => ({} as unknown as string).toUpperCase()).toThrow(TypeError);
+    expect(() => (({}) as unknown as string).toUpperCase()).toThrow(TypeError);
 
     storeSlot({ index: 0, filmSim: { id: "s1", name: {}, slug: "x" } });
     expect(readOfflineLoadouts(OWNER)).toBeNull();
@@ -374,13 +389,18 @@ describe("nested slot contents", () => {
   });
 
   it("keeps an empty bank, which is a real state", () => {
-    storeSlot({ index: 3, filmSim: null });
+    storeSlot({ index: 3, filmSim: null, sourceChanged: false });
     expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
   });
 
   it("keeps a dangling slot, which is the whole point of the name snapshot", () => {
     // The recipe was deleted upstream; the bank still holds those settings.
-    storeSlot({ index: 0, filmSim: null, filmSimName: "Kodachrome 64", note: null });
+    storeSlot({
+      index: 0,
+      filmSim: null,
+      filmSimName: "Kodachrome 64",
+      note: null,
+    });
     expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
   });
 
@@ -420,7 +440,9 @@ describe("the last consumed fields", () => {
             camera: "X-T5",
             cameraKey: "xt5",
             customBanks: 7,
-            slots: [{ index: 0 }],
+            isActive: true,
+            isStale: false,
+            slots: [{ index: 0, sourceChanged: false }],
             ...overrides,
           },
         ],
@@ -468,6 +490,7 @@ describe("the last consumed fields", () => {
       slots: [
         {
           index: 0,
+          sourceChanged: false,
           filmSim: {
             id: "s1",
             name: "Classic Chrome",
@@ -487,7 +510,13 @@ describe("the last consumed fields", () => {
 
   it("keeps a film sim with no sample images at all", () => {
     storeLoadout({
-      slots: [{ index: 0, filmSim: { id: "s1", name: "Classic" } }],
+      slots: [
+        {
+          index: 0,
+          filmSim: { id: "s1", name: "Classic" },
+          sourceChanged: false,
+        },
+      ],
     });
     expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
   });
@@ -508,8 +537,14 @@ describe("settings that would print the wrong thing", () => {
             camera: "X-T5",
             cameraKey: "xt5",
             customBanks: 7,
+            isActive: true,
+            isStale: false,
             slots: [
-              { index: 0, filmSim: { id: "s1", name: "Classic", settings } },
+              {
+                index: 0,
+                sourceChanged: false,
+                filmSim: { id: "s1", name: "Classic", settings },
+              },
             ],
           },
         ],
@@ -587,7 +622,7 @@ describe("flags that decide what the wallet shows", () => {
     camera: "X-T5",
     cameraKey: "xt5",
     customBanks: 7,
-    slots: [{ index: 0 }],
+    slots: [{ index: 0, sourceChanged: false }],
     isActive: true,
     isStale: false,
   };
@@ -608,9 +643,7 @@ describe("flags that decide what the wallet shows", () => {
   });
 
   it("discards a non-boolean sourceChanged on a slot", () => {
-    storeLoadouts([
-      { ...base, slots: [{ index: 0, sourceChanged: "false" }] },
-    ]);
+    storeLoadouts([{ ...base, slots: [{ index: 0, sourceChanged: "false" }] }]);
     expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
@@ -639,6 +672,7 @@ describe("flags that decide what the wallet shows", () => {
         slots: [
           {
             index: 0,
+            sourceChanged: false,
             filmSim: {
               id: "s1",
               name: "Classic",
@@ -663,6 +697,62 @@ describe("flags that decide what the wallet shows", () => {
         ],
       },
     ]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+});
+
+describe("flags that are absent rather than wrong", () => {
+  // Boolean! fields the query always selects. Omitting or nulling them is not
+  // something the server can produce, and tolerating it is not harmless: a
+  // missing isActive makes the wallet fall back to the first loadout in the
+  // list, which is another camera's banks, and a missing isStale or
+  // sourceChanged silently suppresses a warning the user needed to see.
+  const storeRaw = (loadout: Record<string, unknown>) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts: [loadout],
+      })
+    );
+
+  const complete = {
+    id: "l1",
+    name: "Everyday",
+    camera: "X-T5",
+    cameraKey: "xt5",
+    customBanks: 7,
+    isActive: true,
+    isStale: false,
+    slots: [{ index: 0, sourceChanged: false }],
+  };
+
+  it("accepts the complete record", () => {
+    storeRaw(complete);
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+
+  it.each(["isActive", "isStale"])("discards a loadout missing %s", (field) => {
+    const withoutField: Record<string, unknown> = { ...complete };
+    delete withoutField[field];
+    storeRaw(withoutField);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it.each(["isActive", "isStale"])("discards a null %s", (field) => {
+    storeRaw({ ...complete, [field]: null });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a slot missing sourceChanged", () => {
+    storeRaw({ ...complete, slots: [{ index: 0 }] });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a null sourceChanged", () => {
+    storeRaw({ ...complete, slots: [{ index: 0, sourceChanged: null }] });
     expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 });
