@@ -66,10 +66,77 @@ const MAX_SAVED_AT = Date.UTC(2100, 0, 1);
  */
 const MAX_CUSTOM_BANKS = 16;
 
+/** Absent and null are both legitimate — the server declares these nullable. */
+const isNullish = (value: unknown): boolean =>
+  value === null || value === undefined;
+
+const isOptionalString = (value: unknown): boolean =>
+  isNullish(value) || typeof value === "string";
+
+const isOptionalNumber = (value: unknown): boolean =>
+  isNullish(value) || (typeof value === "number" && Number.isFinite(value));
+
+/**
+ * The settings Dial-In turns into on-screen instructions.
+ *
+ * `whiteBalance` reaches `capitalize`, which calls `charAt`; an object there is
+ * a TypeError on the one screen that has to work with no signal. Optional
+ * chaining does not help — an object is neither null nor undefined.
+ */
+const isUsableSettings = (settings: unknown): boolean => {
+  if (isNullish(settings)) return true;
+  if (typeof settings !== "object") return false;
+
+  const { whiteBalance, filmSimulation, dynamicRange, wbShift } =
+    settings as Record<string, unknown>;
+
+  if (!isOptionalString(whiteBalance)) return false;
+  if (!isOptionalString(filmSimulation)) return false;
+  if (!isNullish(dynamicRange) && typeof dynamicRange === "object")
+    return false;
+
+  if (!isNullish(wbShift)) {
+    if (typeof wbShift !== "object") return false;
+    const { r, b } = wbShift as Record<string, unknown>;
+    if (!isOptionalNumber(r) || !isOptionalNumber(b)) return false;
+  }
+
+  return true;
+};
+
+/**
+ * `name` is rendered as a React child and run through `toUpperCase`, so a
+ * non-string takes down the whole screen rather than one row.
+ */
+const isUsableFilmSim = (filmSim: unknown): boolean => {
+  if (isNullish(filmSim)) return true;
+  if (typeof filmSim !== "object") return false;
+
+  const { id, name, slug, thumbnail, settings } = filmSim as Record<
+    string,
+    unknown
+  >;
+
+  if (typeof id !== "string") return false;
+  if (typeof name !== "string") return false;
+  if (!isOptionalString(slug)) return false;
+  if (!isOptionalString(thumbnail)) return false;
+
+  return isUsableSettings(settings);
+};
+
 const isUsableSlot = (slot: unknown): boolean => {
   if (typeof slot !== "object" || slot === null) return false;
-  const { index } = slot as { index?: unknown };
-  return typeof index === "number" && Number.isInteger(index);
+
+  const { index, filmSim, filmSimName, note } = slot as Record<string, unknown>;
+
+  if (typeof index !== "number" || !Number.isInteger(index)) return false;
+  // The snapshot keeps the name even when the recipe is gone, so a dangling
+  // slot still shows what was keyed in. It has to be text.
+  if (!isOptionalString(filmSimName)) return false;
+  if (!isOptionalString(note)) return false;
+
+  return isUsableFilmSim(filmSim);
 };
 
 /**

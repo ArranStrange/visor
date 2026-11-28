@@ -317,3 +317,90 @@ describe("fields the offline wallet reads", () => {
     expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 });
+
+describe("nested slot contents", () => {
+  const storeSlot = (slot: unknown) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts: [
+          {
+            id: "l1",
+            name: "Everyday",
+            camera: "X-T5",
+            customBanks: 7,
+            slots: [slot],
+          },
+        ],
+      })
+    );
+
+  it("discards a film sim name that isn't text", () => {
+    // Dial-In calls slot.filmSim.name?.toUpperCase(). Optional chaining guards
+    // null, not an object — this is a TypeError at the camera, offline.
+    expect(() => ({} as unknown as string).toUpperCase()).toThrow(TypeError);
+
+    storeSlot({ index: 0, filmSim: { id: "s1", name: {}, slug: "x" } });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a white balance that isn't text", () => {
+    // Reaches capitalize(), which calls charAt().
+    storeSlot({
+      index: 0,
+      filmSim: { id: "s1", name: "Classic", settings: { whiteBalance: {} } },
+    });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a white balance shift that isn't numeric", () => {
+    storeSlot({
+      index: 0,
+      filmSim: {
+        id: "s1",
+        name: "Classic",
+        settings: { wbShift: { r: "two", b: 0 } },
+      },
+    });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a dangling slot name that isn't text", () => {
+    storeSlot({ index: 0, filmSim: null, filmSimName: { was: "Classic" } });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("keeps an empty bank, which is a real state", () => {
+    storeSlot({ index: 3, filmSim: null });
+    expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
+  });
+
+  it("keeps a dangling slot, which is the whole point of the name snapshot", () => {
+    // The recipe was deleted upstream; the bank still holds those settings.
+    storeSlot({ index: 0, filmSim: null, filmSimName: "Kodachrome 64", note: null });
+    expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
+  });
+
+  it("keeps a fully-populated slot", () => {
+    storeSlot({
+      index: 0,
+      filmSim: {
+        id: "s1",
+        name: "Classic Chrome",
+        slug: "classic-chrome",
+        thumbnail: "https://cdn.test/a.jpg",
+        settings: {
+          whiteBalance: "daylight",
+          filmSimulation: "CLASSIC CHROME",
+          wbShift: { r: 2, b: -1 },
+        },
+      },
+      filmSimName: "Classic Chrome",
+      note: "warm",
+    });
+    expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
+  });
+});
