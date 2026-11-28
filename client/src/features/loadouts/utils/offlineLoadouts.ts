@@ -92,16 +92,20 @@ const isOptionalNumber = (value: unknown): boolean =>
  * the wrong number in front of someone keying it into a camera, which is the
  * particular harm this whole feature could do.
  */
-const PRINTED_NUMBER_KEYS = [
+/** Declared Int. A fractional value here is not something a camera can take. */
+const PRINTED_INT_KEYS = [
   "dynamicRange",
   "clarity",
+  // The query aliases the server's `colour` to `color`, so a real snapshot
+  // carries the latter — both are accepted, neither is trusted.
   "colour",
   "color",
   "sharpness",
-  "highlight",
-  "shadow",
   "noiseReduction",
 ] as const;
+
+/** Declared Float: bodies from the X-T4 generation take half-step tone values. */
+const PRINTED_FLOAT_KEYS = ["highlight", "shadow"] as const;
 
 const PRINTED_STRING_KEYS = [
   "grainEffect",
@@ -129,7 +133,11 @@ const isUsableSettings = (settings: unknown): boolean => {
   // than it not being an object, which would print as "[object Object]" next
   // to a camera dial or crash as a React child.
   const record = settings as Record<string, unknown>;
-  for (const key of PRINTED_NUMBER_KEYS) {
+  for (const key of PRINTED_INT_KEYS) {
+    const value = record[key];
+    if (!isNullish(value) && !Number.isInteger(value)) return false;
+  }
+  for (const key of PRINTED_FLOAT_KEYS) {
     if (!isOptionalNumber(record[key])) return false;
   }
   for (const key of PRINTED_STRING_KEYS) {
@@ -139,7 +147,9 @@ const isUsableSettings = (settings: unknown): boolean => {
   if (!isNullish(wbShift)) {
     if (typeof wbShift !== "object" || Array.isArray(wbShift)) return false;
     const { r, b } = wbShift as Record<string, unknown>;
-    if (!isOptionalNumber(r) || !isOptionalNumber(b)) return false;
+    for (const value of [r, b]) {
+      if (!isNullish(value) && !Number.isInteger(value)) return false;
+    }
   }
 
   return true;
@@ -172,6 +182,7 @@ const isUsableFilmSim = (filmSim: unknown): boolean => {
       (image) =>
         isNullish(image) ||
         (typeof image === "object" &&
+          !Array.isArray(image) &&
           isOptionalString((image as Record<string, unknown>).url))
     );
     if (!usable) return false;
@@ -183,9 +194,17 @@ const isUsableFilmSim = (filmSim: unknown): boolean => {
 const isUsableSlot = (slot: unknown): boolean => {
   if (typeof slot !== "object" || slot === null) return false;
 
-  const { index, filmSim, filmSimName, note } = slot as Record<string, unknown>;
+  const { index, filmSim, filmSimName, note, sourceChanged } = slot as Record<
+    string,
+    unknown
+  >;
 
   if (typeof index !== "number" || !Number.isInteger(index)) return false;
+  // Declared Boolean! — and a stray "false" string is truthy, which would
+  // raise a recipe-changed warning against a slot that hasn't changed.
+  if (!isNullish(sourceChanged) && typeof sourceChanged !== "boolean") {
+    return false;
+  }
   // The snapshot keeps the name even when the recipe is gone, so a dangling
   // slot still shows what was keyed in. It has to be text.
   if (!isOptionalString(filmSimName)) return false;
@@ -223,8 +242,16 @@ const isUsableRecord = (value: unknown): value is StoredRecord => {
   if (!Array.isArray(record.loadouts)) return false;
   return record.loadouts.every((loadout) => {
     if (typeof loadout !== "object" || loadout === null) return false;
-    const { id, name, camera, cameraKey, customBanks, slots } =
-      loadout as Loadout;
+    const {
+      id,
+      name,
+      camera,
+      cameraKey,
+      customBanks,
+      slots,
+      isActive,
+      isStale,
+    } = loadout as Loadout;
 
     // Rendered as text: a non-string here is "Objects are not valid as a React
     // child", which takes the whole screen down rather than one row.
@@ -234,6 +261,13 @@ const isUsableRecord = (value: unknown): value is StoredRecord => {
     // Passed to buildDialInSteps, which resolves it through
     // normalizeCameraName() and calls .toLowerCase().
     if (!isOptionalString(cameraKey)) return false;
+
+    // Both declared Boolean!. isActive decides which loadout the wallet shows,
+    // so a truthy "false" string selects the wrong one — and then Dial-In
+    // walks the user through the wrong camera's banks.
+    for (const flag of [isActive, isStale]) {
+      if (!isNullish(flag) && typeof flag !== "boolean") return false;
+    }
 
     // Sizes the bank array. See MAX_CUSTOM_BANKS.
     if (

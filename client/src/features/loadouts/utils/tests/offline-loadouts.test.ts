@@ -568,3 +568,101 @@ describe("settings that would print the wrong thing", () => {
     expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
   });
 });
+
+describe("flags that decide what the wallet shows", () => {
+  const storeLoadouts = (loadouts: unknown[]) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts,
+      })
+    );
+
+  const base = {
+    id: "l1",
+    name: "Everyday",
+    camera: "X-T5",
+    cameraKey: "xt5",
+    customBanks: 7,
+    slots: [{ index: 0 }],
+    isActive: true,
+    isStale: false,
+  };
+
+  it("discards a non-boolean isActive", () => {
+    // "false" is truthy. isActive picks which loadout the wallet shows, so
+    // this selects the wrong one — and Dial-In then walks the user through
+    // the wrong camera's banks.
+    expect(Boolean("false")).toBe(true);
+
+    storeLoadouts([{ ...base, isActive: "false" }]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a non-boolean isStale", () => {
+    storeLoadouts([{ ...base, isStale: "no" }]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a non-boolean sourceChanged on a slot", () => {
+    storeLoadouts([
+      { ...base, slots: [{ index: 0, sourceChanged: "false" }] },
+    ]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a fractional value where the camera takes a whole number", () => {
+    storeLoadouts([
+      {
+        ...base,
+        slots: [
+          {
+            index: 0,
+            filmSim: { id: "s1", name: "Classic", settings: { clarity: 1.5 } },
+          },
+        ],
+      },
+    ]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("keeps the half-step tone values newer bodies actually take", () => {
+    // highlight/shadow are Float precisely because X-T4-generation bodies
+    // take half steps — rejecting these would be the over-validation that
+    // silently disables offline.
+    storeLoadouts([
+      {
+        ...base,
+        slots: [
+          {
+            index: 0,
+            filmSim: {
+              id: "s1",
+              name: "Classic",
+              settings: { highlight: -1.5, shadow: 0.5, clarity: 2 },
+            },
+          },
+        ],
+      },
+    ]);
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+
+  it("discards a nested array posing as a sample image", () => {
+    storeLoadouts([
+      {
+        ...base,
+        slots: [
+          {
+            index: 0,
+            filmSim: { id: "s1", name: "Classic", sampleImages: [[]] },
+          },
+        ],
+      },
+    ]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+});
