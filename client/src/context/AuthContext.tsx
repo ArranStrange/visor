@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useApolloClient } from "@apollo/client";
 
 import { clearStoredCamera } from "./camera-storage";
+import { clearOfflineLoadouts } from "@/features/loadouts/utils/offlineLoadouts";
 
 const TOKEN_KEY = "visor_token";
 const USER_KEY = "user";
@@ -38,6 +39,9 @@ const clearStoredAuth = () => {
   // The primary camera is personal to the account, not the browser — leaving
   // it behind would hand the next user someone else's body.
   clearStoredCamera();
+  // Same for the offline wallet snapshot: Apollo's cache is wiped on
+  // logout, and this copy outlives it on disk unless we say so.
+  clearOfflineLoadouts();
 };
 
 const readStoredUser = (): User | null => {
