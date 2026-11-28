@@ -27,19 +27,36 @@ export const getErrorMessage = (
 };
 
 /**
- * True when the request never got an answer out of the server — offline,
- * DNS failure, host unreachable, or the server fell over before it could
- * produce a GraphQL response.
+ * True only when the request never reached the server at all — offline, DNS
+ * failure, host unreachable, connection refused.
  *
- * A GraphQL error is the opposite case: the server answered and said no,
- * and its message is the one worth showing. This distinction is what
- * lets a write that failed for want of signal say so, instead of
- * surfacing "Failed to fetch" as if the user had done something wrong.
+ * Everything else is deliberately excluded. A GraphQL error means the server
+ * answered and said no, and its message is the one worth showing. An HTTP
+ * failure means it answered too, just badly. Both are the server's problem,
+ * not the signal's.
+ *
+ * The distinction earns its keep in one place: a write that failed for want of
+ * signal can say so honestly, instead of surfacing "Failed to fetch" as though
+ * the user had done something wrong — or, worse, telling someone to go and
+ * find reception when their phone is already on wifi.
  */
-export const isUnreachableError = (error: unknown): boolean =>
-  error instanceof ApolloError &&
-  error.graphQLErrors.length === 0 &&
-  Boolean(error.networkError);
+export const isUnreachableError = (error: unknown): boolean => {
+  if (!(error instanceof ApolloError)) return false;
+  if (error.graphQLErrors.length > 0) return false;
+
+  const { networkError } = error;
+  if (!networkError) return false;
+
+  // Apollo files HTTP failures under networkError too: a 500, a 502 from a
+  // sleeping host, a 401, and responses it couldn't parse all arrive here with
+  // no graphQLErrors. Those requests DID reach the server, so telling the user
+  // to wait for signal would be the exact lie this predicate exists to avoid —
+  // they would sit in a field watching bars they already have.
+  if ("statusCode" in networkError) return false;
+  if (networkError.name === "ServerParseError") return false;
+
+  return true;
+};
 
 const isExtensionError = (message: string): boolean => {
   return (

@@ -10,6 +10,9 @@ import {
 } from "@/features/loadouts/utils/offlineLoadouts";
 import type { Loadout } from "@/features/loadouts/types/loadouts";
 
+const OWNER = "user-1";
+const SAVED_AT = Date.UTC(2026, 0, 2);
+
 const loadout = (id = "loadout-1"): Loadout => ({
   id,
   name: "Everyday",
@@ -48,12 +51,12 @@ afterEach(() => {
 
 describe("offline loadout snapshot", () => {
   it("round trips loadouts and the time they were saved", () => {
-    saveOfflineLoadouts([loadout()], 1_000_000);
+    saveOfflineLoadouts([loadout()], OWNER, SAVED_AT);
 
-    const restored = readOfflineLoadouts();
+    const restored = readOfflineLoadouts(OWNER);
 
     expect(restored).not.toBeNull();
-    expect(restored?.savedAt).toBe(1_000_000);
+    expect(restored?.savedAt).toBe(SAVED_AT);
     expect(restored?.loadouts).toHaveLength(1);
     // The slot payload is what Dial-In Mode plays from, so it has to
     // survive the round trip intact, not just the loadout envelope.
@@ -64,14 +67,14 @@ describe("offline loadout snapshot", () => {
   });
 
   it("returns null when nothing has been saved", () => {
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("discards unparseable JSON instead of throwing", () => {
     localStorage.setItem(OFFLINE_LOADOUTS_KEY, "{not json");
 
-    expect(() => readOfflineLoadouts()).not.toThrow();
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(() => readOfflineLoadouts(OWNER)).not.toThrow();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
     // Dropped, not left behind: a value that failed once fails every time.
     expect(localStorage.getItem(OFFLINE_LOADOUTS_KEY)).toBeNull();
   });
@@ -86,7 +89,7 @@ describe("offline loadout snapshot", () => {
       })
     );
 
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
     expect(localStorage.getItem(OFFLINE_LOADOUTS_KEY)).toBeNull();
   });
 
@@ -100,7 +103,7 @@ describe("offline loadout snapshot", () => {
       })
     );
 
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("discards a record with no savedAt stamp", () => {
@@ -112,7 +115,7 @@ describe("offline loadout snapshot", () => {
       })
     );
 
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("survives storage that refuses to write", () => {
@@ -122,10 +125,10 @@ describe("offline loadout snapshot", () => {
         throw new DOMException("QuotaExceededError");
       });
 
-    expect(() => saveOfflineLoadouts([loadout()])).not.toThrow();
+    expect(() => saveOfflineLoadouts([loadout()], OWNER)).not.toThrow();
 
     setItem.mockRestore();
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("survives storage that refuses to read", () => {
@@ -133,7 +136,7 @@ describe("offline loadout snapshot", () => {
       throw new DOMException("SecurityError");
     });
 
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 
   it("survives storage that refuses to clear", () => {
@@ -145,10 +148,10 @@ describe("offline loadout snapshot", () => {
   });
 
   it("clears the snapshot", () => {
-    saveOfflineLoadouts([loadout()]);
+    saveOfflineLoadouts([loadout()], OWNER);
     clearOfflineLoadouts();
 
-    expect(readOfflineLoadouts()).toBeNull();
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 });
 
@@ -163,5 +166,89 @@ describe("offlineLoadoutsAgeMs", () => {
     expect(offlineLoadoutsAgeMs({ loadouts: [], savedAt: 9_000 }, 1_000)).toBe(
       0
     );
+  });
+});
+
+describe("ownership", () => {
+  it("refuses to hand one account's snapshot to another", () => {
+    // The shared-phone case: clearing on sign-in is the first line of defence,
+    // but it only holds while every future auth path remembers to call it.
+    saveOfflineLoadouts([loadout()], OWNER, SAVED_AT);
+
+    expect(readOfflineLoadouts("someone-else")).toBeNull();
+  });
+
+  it("drops the other account's snapshot rather than leaving it lying there", () => {
+    saveOfflineLoadouts([loadout()], OWNER, SAVED_AT);
+
+    readOfflineLoadouts("someone-else");
+
+    // Gone for its original owner too — this is deliberate. A record that has
+    // been offered to the wrong account has already outlived its session.
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("writes nothing when there is no owner to bind it to", () => {
+    saveOfflineLoadouts([loadout()], "");
+
+    expect(localStorage.getItem(OFFLINE_LOADOUTS_KEY)).toBeNull();
+  });
+
+  it("reads nothing when there is no owner to check against", () => {
+    saveOfflineLoadouts([loadout()], OWNER, SAVED_AT);
+
+    expect(readOfflineLoadouts("")).toBeNull();
+  });
+});
+
+describe("records that would throw downstream", () => {
+  const store = (record: unknown) =>
+    localStorage.setItem(OFFLINE_LOADOUTS_KEY, JSON.stringify(record));
+
+  const base = {
+    version: OFFLINE_LOADOUTS_VERSION,
+    savedAt: SAVED_AT,
+    ownerId: OWNER,
+  };
+
+  it("discards a slot that is not an object", () => {
+    // Array.isArray(slots) passes, then the wallet's slots.map((s) => s.index)
+    // throws on null — at the camera, offline, where a crash is least
+    // recoverable.
+    store({ ...base, loadouts: [{ id: "l1", slots: [null] }] });
+
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a slot with no usable index", () => {
+    store({ ...base, loadouts: [{ id: "l1", slots: [{ index: "C1" }] }] });
+
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a timestamp that would blow up when rendered", () => {
+    // 1e100 is finite, so a Number.isFinite check waves it through, and then
+    // new Date(1e100).toISOString() throws RangeError.
+    store({ ...base, savedAt: 1e100, loadouts: [] });
+
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+    expect(() =>
+      new Date(1e100).toISOString()
+    ).toThrow();
+  });
+
+  it("discards a timestamp from before the app existed", () => {
+    store({ ...base, savedAt: 1_000_000, loadouts: [] });
+
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("accepts a well-formed slot", () => {
+    store({
+      ...base,
+      loadouts: [{ id: "l1", slots: [{ index: 1, filmSim: null }] }],
+    });
+
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
   });
 });

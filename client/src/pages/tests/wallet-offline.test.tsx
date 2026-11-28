@@ -11,8 +11,10 @@ import {
 } from "@/features/loadouts/utils/offlineLoadouts";
 import type { Loadout } from "@/features/loadouts/types/loadouts";
 
+const SIGNED_IN_USER = { id: "user-1", username: "arran" };
+
 vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ isAuthenticated: true }),
+  useAuth: () => ({ isAuthenticated: true, user: SIGNED_IN_USER }),
 }));
 
 const loadout: Loadout = {
@@ -98,7 +100,11 @@ afterEach(() => {
 
 describe("Wallet with no network", () => {
   it("falls back to the saved copy and says how old it is", async () => {
-    saveOfflineLoadouts([loadout], Date.now() - 3 * 60 * 60 * 1000);
+    saveOfflineLoadouts(
+      [loadout],
+      SIGNED_IN_USER.id,
+      Date.now() - 3 * 60 * 60 * 1000
+    );
 
     renderWallet([deadNetwork]);
 
@@ -127,7 +133,7 @@ describe("Wallet with a network", () => {
     expect(screen.queryByText(/this is the copy saved/i)).toBeNull();
 
     await waitFor(() => {
-      expect(readOfflineLoadouts()?.loadouts).toHaveLength(1);
+      expect(readOfflineLoadouts(SIGNED_IN_USER.id)?.loadouts).toHaveLength(1);
     });
   });
 });

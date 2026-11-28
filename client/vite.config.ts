@@ -13,7 +13,7 @@ export default defineConfig({
       // change the steps under the user's hands. Offer the update, let
       // them take it when they're done.
       registerType: "prompt",
-      // main.tsx registers via virtual:pwa-register so the update offer has
+      // ServiceWorkerUpdatePrompt registers via useRegisterSW so the update offer has
       // somewhere to surface. The injected inline script has no UI.
       injectRegister: null,
       // Icons and friends live in public/ but aren't referenced from any

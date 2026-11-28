@@ -5,6 +5,7 @@ import { ENV_CONFIG } from "../config/environment";
 import { paginationTypePolicies } from "./pagination-type-policies";
 import { getErrorMessage } from "../utils/errorHandling";
 import { shouldForceLogout } from "./force-logout";
+import { clearSession } from "@/utils/session-storage";
 
 const httpLink = new HttpLink({
   uri: ENV_CONFIG.GRAPHQL_ENDPOINT,
@@ -19,9 +20,8 @@ const errorLink = onError(({ graphQLErrors, networkError }) => {
       // Sign out on a dead session, but not on a permission denial —
       // see force-logout.ts for why the two have to be told apart by message.
       if (shouldForceLogout(message)) {
-        // Clear local storage
-        localStorage.removeItem("visor_token");
-        localStorage.removeItem("user");
+        // Everything account-scoped, not just the token — see session-storage.
+        clearSession();
 
         // Redirect to login page
         if (window.location.pathname !== "/login") {

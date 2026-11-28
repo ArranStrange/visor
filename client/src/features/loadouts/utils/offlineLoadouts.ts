@@ -25,8 +25,17 @@ export const OFFLINE_LOADOUTS_KEY = "visor_offline_loadouts";
  * is discarded rather than reinterpreted — half-understood slots would
  * put wrong numbers in front of someone keying them into a camera.
  */
-export const OFFLINE_LOADOUTS_VERSION = 1;
+export const OFFLINE_LOADOUTS_VERSION = 2;
 
+/**
+ * A snapshot is only ever readable by the account that wrote it.
+ *
+ * Clearing on every session boundary (see utils/session-storage) is the first
+ * line, but it only holds as long as every future sign-in path remembers to
+ * call it. Binding the record to its owner means a snapshot that outlives its
+ * session still cannot be shown to anyone else: on a shared phone, the worst
+ * case becomes an empty wallet rather than someone else's camera banks.
+ */
 export interface OfflineLoadouts {
   loadouts: Loadout[];
   /** When the snapshot was taken, as epoch milliseconds. */
@@ -36,41 +45,74 @@ export interface OfflineLoadouts {
 interface StoredRecord {
   version: number;
   savedAt: number;
+  ownerId: string;
   loadouts: Loadout[];
 }
 
 /**
- * Structural floor for a stored record. It is not a full validation of
- * the Loadout type — it catches a truncated or foreign value, and the
- * version field catches a shape change. Anything subtler is the schema
- * version's job.
+ * Timestamps outside this range are nonsense and, worse, throw: a savedAt of
+ * 1e100 passes a finite check and then blows up in `new Date(...).toISOString()`
+ * when the wallet renders the age.
+ */
+const MIN_SAVED_AT = Date.UTC(2020, 0, 1);
+const MAX_SAVED_AT = Date.UTC(2100, 0, 1);
+
+const isUsableSlot = (slot: unknown): boolean => {
+  if (typeof slot !== "object" || slot === null) return false;
+  const { index } = slot as { index?: unknown };
+  return typeof index === "number" && Number.isInteger(index);
+};
+
+/**
+ * Validates a stored record all the way down to the fields the wallet and
+ * Dial-In actually read.
+ *
+ * A shallow check is not enough here. `slots: [null]` satisfies
+ * `Array.isArray` and then throws in the wallet's `slots.map((s) => s.index)`,
+ * and an out-of-range `savedAt` throws when the age is rendered. Anything that
+ * would throw downstream is discarded at this boundary instead, because a
+ * snapshot exists to be read in exactly the moments — offline, at the camera —
+ * when an exception is least recoverable.
  */
 const isUsableRecord = (value: unknown): value is StoredRecord => {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Partial<StoredRecord>;
   if (record.version !== OFFLINE_LOADOUTS_VERSION) return false;
-  if (typeof record.savedAt !== "number" || !Number.isFinite(record.savedAt)) {
+  if (typeof record.ownerId !== "string" || record.ownerId.length === 0) {
+    return false;
+  }
+  if (
+    typeof record.savedAt !== "number" ||
+    !Number.isFinite(record.savedAt) ||
+    record.savedAt < MIN_SAVED_AT ||
+    record.savedAt > MAX_SAVED_AT
+  ) {
     return false;
   }
   if (!Array.isArray(record.loadouts)) return false;
-  return record.loadouts.every(
-    (loadout) =>
-      typeof loadout === "object" &&
-      loadout !== null &&
-      typeof (loadout as Loadout).id === "string" &&
-      Array.isArray((loadout as Loadout).slots)
-  );
+  return record.loadouts.every((loadout) => {
+    if (typeof loadout !== "object" || loadout === null) return false;
+    const { id, slots } = loadout as Loadout;
+    if (typeof id !== "string") return false;
+    if (!Array.isArray(slots)) return false;
+    return slots.every(isUsableSlot);
+  });
 };
 
 /** Snapshot a successful GET_MY_LOADOUTS result. Best-effort. */
 export const saveOfflineLoadouts = (
   loadouts: Loadout[],
+  ownerId: string,
   now: number = Date.now()
 ): void => {
+  // No owner, no snapshot: an unattributable record could not be safely read
+  // back by anyone, so writing one is pure risk.
+  if (!ownerId) return;
   try {
     const record: StoredRecord = {
       version: OFFLINE_LOADOUTS_VERSION,
       savedAt: now,
+      ownerId,
       loadouts,
     };
     localStorage.setItem(OFFLINE_LOADOUTS_KEY, JSON.stringify(record));
@@ -80,12 +122,16 @@ export const saveOfflineLoadouts = (
 };
 
 /**
- * The last good snapshot, or null when there isn't one. A record that
- * can't be parsed, is the wrong version, or doesn't carry the fields the
- * wallet reads is dropped from storage rather than returned — carrying a
- * known-bad value forward just defers the same failure.
+ * The last good snapshot for this account, or null. A record that can't be
+ * parsed, is the wrong version, belongs to a different account, or doesn't
+ * carry the fields the wallet reads is dropped from storage rather than
+ * returned — carrying a known-bad value forward just defers the same failure.
  */
-export const readOfflineLoadouts = (): OfflineLoadouts | null => {
+export const readOfflineLoadouts = (
+  ownerId: string
+): OfflineLoadouts | null => {
+  if (!ownerId) return null;
+
   let raw: string | null;
   try {
     raw = localStorage.getItem(OFFLINE_LOADOUTS_KEY);
@@ -105,6 +151,13 @@ export const readOfflineLoadouts = (): OfflineLoadouts | null => {
   }
 
   if (!isUsableRecord(parsed)) {
+    clearOfflineLoadouts();
+    return null;
+  }
+
+  if (parsed.ownerId !== ownerId) {
+    // Someone else's snapshot on a shared device. Drop it rather than leave it
+    // for whoever signs in next.
     clearOfflineLoadouts();
     return null;
   }

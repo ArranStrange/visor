@@ -32,10 +32,14 @@ import FillSlotDialog from "@/features/loadouts/components/FillSlotDialog";
 import CreateLoadoutDialog from "@/features/loadouts/components/CreateLoadoutDialog";
 import DialInMode from "@/features/loadouts/components/DialInMode";
 import {
+  offlineLoadoutsAgeMs,
   readOfflineLoadouts,
   saveOfflineLoadouts,
 } from "@/features/loadouts/utils/offlineLoadouts";
-import { getSensorForCamera, getSensorCompatibilityWarnings } from "@/features/film-sims/utils/fujifilmSensors";
+import {
+  getSensorForCamera,
+  getSensorCompatibilityWarnings,
+} from "@/features/film-sims/utils/fujifilmSensors";
 import { isUnreachableError } from "@/utils/errorHandling";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -43,10 +47,13 @@ import { formatDate } from "@/utils/dateUtils";
 // body; slots render at stable positions C1..Cn including empties, so the
 // screen always mirrors the physical dial.
 const Wallet: React.FC = () => {
-  const { isAuthenticated } = useAuth();
-  const { data, loading, error } = useQuery<GetMyLoadoutsData>(GET_MY_LOADOUTS, {
-    skip: !isAuthenticated,
-  });
+  const { isAuthenticated, user } = useAuth();
+  const { data, loading, error } = useQuery<GetMyLoadoutsData>(
+    GET_MY_LOADOUTS,
+    {
+      skip: !isAuthenticated,
+    }
+  );
 
   const [mutationError, setMutationError] = useState<string | null>(null);
   // There is no offline write queue, by design — replaying slot writes
@@ -86,20 +93,32 @@ const Wallet: React.FC = () => {
   // Snapshot every successful load. This is the only writer: a loadout
   // the user has never seen online is one we have no business inventing.
   useEffect(() => {
-    if (liveLoadouts) saveOfflineLoadouts(liveLoadouts);
-  }, [liveLoadouts]);
+    if (liveLoadouts && user?.id) saveOfflineLoadouts(liveLoadouts, user.id);
+  }, [liveLoadouts, user?.id]);
 
   // Read once, on mount. Re-reading on every render would let a write
   // from this same render pass pose as a restored snapshot.
-  const [snapshot] = useState(readOfflineLoadouts);
+  const [snapshot] = useState(() => {
+    const stored = user?.id ? readOfflineLoadouts(user.id) : null;
+    if (!stored) return null;
+    // Clamp a clock that has moved forward, once, here — rather than during
+    // render, which has to stay pure. offlineLoadoutsAgeMs floors the age at
+    // zero, so this can only ever pull savedAt back to "just now".
+    return {
+      ...stored,
+      savedAt: Date.now() - offlineLoadoutsAgeMs(stored),
+    };
+  });
 
   // Fall back only when the request actually failed. Not on
   // navigator.onLine — that is true on a captive portal — and not on an
   // empty result, because a genuinely empty wallet is an answer.
-  const showingSnapshot = !liveLoadouts && Boolean(error) && snapshot !== null;
+  const showingSnapshot =
+    !liveLoadouts && isUnreachableError(error) && snapshot !== null;
 
   const loadouts = useMemo(
-    () => liveLoadouts ?? (showingSnapshot && snapshot ? snapshot.loadouts : []),
+    () =>
+      liveLoadouts ?? (showingSnapshot && snapshot ? snapshot.loadouts : []),
     [liveLoadouts, showingSnapshot, snapshot]
   );
 
@@ -110,7 +129,9 @@ const Wallet: React.FC = () => {
     loadouts[0] ??
     null;
 
-  const [switcherAnchor, setSwitcherAnchor] = useState<null | HTMLElement>(null);
+  const [switcherAnchor, setSwitcherAnchor] = useState<null | HTMLElement>(
+    null
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [detailIndex, setDetailIndex] = useState<number | null>(null);
   const [fillIndex, setFillIndex] = useState<number | null>(null);
@@ -120,11 +141,16 @@ const Wallet: React.FC = () => {
   const banks: (LoadoutSlot | null)[] = useMemo(() => {
     if (!selected) return [];
     const byIndex = new Map(selected.slots.map((s) => [s.index, s]));
-    return Array.from({ length: selected.customBanks }, (_, i) => byIndex.get(i) ?? null);
+    return Array.from(
+      { length: selected.customBanks },
+      (_, i) => byIndex.get(i) ?? null
+    );
   }, [selected]);
 
   // Compatibility warnings are derived here, client-side, never stored.
-  const sensorLabel = selected ? getSensorForCamera(selected.camera)?.label : undefined;
+  const sensorLabel = selected
+    ? getSensorForCamera(selected.camera)?.label
+    : undefined;
   const warningsFor = (slot: LoadoutSlot | null): string[] => {
     if (!slot?.filmSim?.settings || !sensorLabel) return [];
     return getSensorCompatibilityWarnings([sensorLabel], slot.filmSim.settings);
@@ -143,9 +169,13 @@ const Wallet: React.FC = () => {
   // one change. A slot without filmSimId is PRESERVED server-side — that's
   // what keeps a dangling filmSimName snapshot (deleted recipe) alive when
   // we echo it back. Clearing a bank = omitting its index.
-  const writeSlots = (mutate: (slots: LoadoutSlot[]) => (LoadoutSlot | null)[]) => {
+  const writeSlots = (
+    mutate: (slots: LoadoutSlot[]) => (LoadoutSlot | null)[]
+  ) => {
     if (!selected || busy) return;
-    const next = mutate(selected.slots).filter((s): s is LoadoutSlot => s !== null);
+    const next = mutate(selected.slots).filter(
+      (s): s is LoadoutSlot => s !== null
+    );
     setLoadoutSlots({
       variables: {
         id: selected.id,
@@ -185,7 +215,12 @@ const Wallet: React.FC = () => {
         <Alert
           severity="info"
           action={
-            <Button color="inherit" size="small" component={RouterLink} to="/login">
+            <Button
+              color="inherit"
+              size="small"
+              component={RouterLink}
+              to="/login"
+            >
               Log in
             </Button>
           }
@@ -214,7 +249,12 @@ const Wallet: React.FC = () => {
 
   return (
     <Box maxWidth="sm" mx="auto" px={2} py={3}>
-      <Box display="flex" alignItems="center" justifyContent="space-between" mb={0.5}>
+      <Box
+        display="flex"
+        alignItems="center"
+        justifyContent="space-between"
+        mb={0.5}
+      >
         <Typography variant="h1">Wallet</Typography>
         <Button
           startIcon={<AddIcon />}
@@ -230,13 +270,21 @@ const Wallet: React.FC = () => {
       </Typography>
 
       {mutationError && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setMutationError(null)}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          onClose={() => setMutationError(null)}
+        >
           {mutationError}
         </Alert>
       )}
 
       {showingSnapshot && snapshot && (
-        <Alert severity="warning" icon={<CloudOffIcon fontSize="inherit" />} sx={{ mb: 2 }}>
+        <Alert
+          severity="warning"
+          icon={<CloudOffIcon fontSize="inherit" />}
+          sx={{ mb: 2 }}
+        >
           Couldn't reach the server — this is the copy saved{" "}
           {formatDate(new Date(snapshot.savedAt).toISOString())}. If you've
           changed a bank since, what's below is out of date.
@@ -245,13 +293,19 @@ const Wallet: React.FC = () => {
 
       {loadouts.length === 0 ? (
         <Alert severity="info">
-          No loadouts yet. A loadout mirrors the custom settings banks in one
-          of your Fujifilm bodies — create one and pack it from your lists.
+          No loadouts yet. A loadout mirrors the custom settings banks in one of
+          your Fujifilm bodies — create one and pack it from your lists.
         </Alert>
       ) : (
         selected && (
           <>
-            <Box display="flex" alignItems="center" gap={1} mb={1} flexWrap="wrap">
+            <Box
+              display="flex"
+              alignItems="center"
+              gap={1}
+              mb={1}
+              flexWrap="wrap"
+            >
               <Button
                 onClick={(e) => setSwitcherAnchor(e.currentTarget)}
                 endIcon={<ExpandMoreIcon />}
@@ -260,17 +314,28 @@ const Wallet: React.FC = () => {
                 {selected.camera} · {selected.name}
               </Button>
               {selected.isActive ? (
-                <Chip label="Active" size="small" color="secondary" variant="outlined" />
+                <Chip
+                  label="Active"
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                />
               ) : (
                 <Button
                   size="small"
                   disabled={busy}
-                  onClick={() => setActiveLoadout({ variables: { id: selected.id } })}
+                  onClick={() =>
+                    setActiveLoadout({ variables: { id: selected.id } })
+                  }
                 >
                   Set active
                 </Button>
               )}
-              <Typography variant="caption" color="text.secondary" sx={{ ml: "auto" }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ ml: "auto" }}
+              >
                 {filledCount} / {selected.customBanks} loaded
               </Typography>
             </Box>
@@ -306,7 +371,9 @@ const Wallet: React.FC = () => {
                     color="inherit"
                     size="small"
                     startIcon={<CheckIcon />}
-                    onClick={() => markKeyedIn({ variables: { id: selected.id } })}
+                    onClick={() =>
+                      markKeyedIn({ variables: { id: selected.id } })
+                    }
                   >
                     Mark as keyed in
                   </Button>
@@ -363,7 +430,9 @@ const Wallet: React.FC = () => {
         open={detailIndex !== null}
         slot={detailIndex !== null ? (banks[detailIndex] ?? null) : null}
         camera={selected?.camera ?? ""}
-        warnings={detailIndex !== null ? warningsFor(banks[detailIndex] ?? null) : []}
+        warnings={
+          detailIndex !== null ? warningsFor(banks[detailIndex] ?? null) : []
+        }
         onClose={() => setDetailIndex(null)}
         onClear={handleClear}
         onReplace={() => {
@@ -381,7 +450,9 @@ const Wallet: React.FC = () => {
         slot={dialInIndex !== null ? (banks[dialInIndex] ?? null) : null}
         cameraKey={selected?.cameraKey ?? ""}
         cameraName={selected?.camera ?? ""}
-        nextSlotIndex={dialInIndex !== null ? nextDialableAfter(dialInIndex) : null}
+        nextSlotIndex={
+          dialInIndex !== null ? nextDialableAfter(dialInIndex) : null
+        }
         fromSnapshot={showingSnapshot}
         onClose={() => setDialInIndex(null)}
         onNextSlot={(index) => setDialInIndex(index)}
