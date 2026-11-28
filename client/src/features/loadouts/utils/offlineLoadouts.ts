@@ -57,6 +57,15 @@ interface StoredRecord {
 const MIN_SAVED_AT = Date.UTC(2020, 0, 1);
 const MAX_SAVED_AT = Date.UTC(2100, 0, 1);
 
+/**
+ * Fujifilm bodies top out at seven custom banks today. The ceiling here is
+ * generous headroom for a future body, not a claim about any real camera — its
+ * job is to stop a corrupt value reaching `Array.from({ length: customBanks })`
+ * in the wallet, where 2 ** 32 is a RangeError and a merely large number is an
+ * allocation that hangs the phone.
+ */
+const MAX_CUSTOM_BANKS = 16;
+
 const isUsableSlot = (slot: unknown): boolean => {
   if (typeof slot !== "object" || slot === null) return false;
   const { index } = slot as { index?: unknown };
@@ -92,8 +101,24 @@ const isUsableRecord = (value: unknown): value is StoredRecord => {
   if (!Array.isArray(record.loadouts)) return false;
   return record.loadouts.every((loadout) => {
     if (typeof loadout !== "object" || loadout === null) return false;
-    const { id, slots } = loadout as Loadout;
+    const { id, name, camera, customBanks, slots } = loadout as Loadout;
+
+    // Rendered as text: a non-string here is "Objects are not valid as a React
+    // child", which takes the whole screen down rather than one row.
     if (typeof id !== "string") return false;
+    if (typeof name !== "string") return false;
+    if (typeof camera !== "string") return false;
+
+    // Sizes the bank array. See MAX_CUSTOM_BANKS.
+    if (
+      typeof customBanks !== "number" ||
+      !Number.isInteger(customBanks) ||
+      customBanks < 0 ||
+      customBanks > MAX_CUSTOM_BANKS
+    ) {
+      return false;
+    }
+
     if (!Array.isArray(slots)) return false;
     return slots.every(isUsableSlot);
   });

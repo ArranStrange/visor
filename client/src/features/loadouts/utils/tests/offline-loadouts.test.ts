@@ -246,9 +246,74 @@ describe("records that would throw downstream", () => {
   it("accepts a well-formed slot", () => {
     store({
       ...base,
-      loadouts: [{ id: "l1", slots: [{ index: 1, filmSim: null }] }],
+      loadouts: [
+        {
+          id: "l1",
+          name: "Everyday",
+          camera: "X-T5",
+          customBanks: 7,
+          slots: [{ index: 1, filmSim: null }],
+        },
+      ],
     });
 
     expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+});
+
+describe("fields the offline wallet reads", () => {
+  const store = (loadout: Record<string, unknown>) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts: [loadout],
+      })
+    );
+
+  const valid = {
+    id: "l1",
+    name: "Everyday",
+    camera: "X-T5",
+    customBanks: 7,
+    slots: [{ index: 0 }],
+  };
+
+  it("accepts a well-formed loadout", () => {
+    store(valid);
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+
+  it("discards a bank count that would blow up the bank array", () => {
+    // Wallet sizes its C1..Cn array with Array.from({ length: customBanks }).
+    expect(() => Array.from({ length: 2 ** 32 })).toThrow(RangeError);
+
+    store({ ...valid, customBanks: 2 ** 32 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a bank count large enough to hang the phone", () => {
+    // Not a RangeError — just an allocation nobody survives on a phone.
+    store({ ...valid, customBanks: 50_000_000 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a non-integer or negative bank count", () => {
+    store({ ...valid, customBanks: 2.5 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+
+    store({ ...valid, customBanks: -1 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a name or camera that isn't text", () => {
+    // These render directly; an object child takes the screen down.
+    store({ ...valid, name: { toString: "nope" } });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+
+    store({ ...valid, camera: 42 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
   });
 });
