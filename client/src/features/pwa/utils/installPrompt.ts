@@ -75,7 +75,8 @@ const writeFlag = (key: string): void => {
   }
 };
 
-export const hasCompletedDialIn = (): boolean => readFlag(DIAL_IN_COMPLETED_KEY);
+export const hasCompletedDialIn = (): boolean =>
+  readFlag(DIAL_IN_COMPLETED_KEY);
 
 /** Record that a dial-in finished, and tell any listener it happened. */
 export const recordDialInCompleted = (): void => {
@@ -83,7 +84,8 @@ export const recordDialInCompleted = (): void => {
   window.dispatchEvent(new CustomEvent(DIAL_IN_COMPLETED_EVENT));
 };
 
-export const isInstallDismissed = (): boolean => readFlag(INSTALL_DISMISSED_KEY);
+export const isInstallDismissed = (): boolean =>
+  readFlag(INSTALL_DISMISSED_KEY);
 
 /** Remember a "no". Asked once, answered once. */
 export const dismissInstall = (): void => writeFlag(INSTALL_DISMISSED_KEY);
@@ -100,7 +102,9 @@ export const isRunningStandalone = (): boolean => {
   } catch (error) {
     console.error("Error reading display mode:", error);
   }
-  return (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 };
 
 /**

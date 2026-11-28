@@ -154,9 +154,9 @@ describe("offline loadout snapshot", () => {
 
 describe("offlineLoadoutsAgeMs", () => {
   it("measures how old a snapshot is", () => {
-    expect(
-      offlineLoadoutsAgeMs({ loadouts: [], savedAt: 1_000 }, 61_000)
-    ).toBe(60_000);
+    expect(offlineLoadoutsAgeMs({ loadouts: [], savedAt: 1_000 }, 61_000)).toBe(
+      60_000
+    );
   });
 
   it("floors a backwards clock at zero rather than reporting a future age", () => {

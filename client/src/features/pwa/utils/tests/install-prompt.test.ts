@@ -135,7 +135,8 @@ describe("install prompt state", () => {
 describe("environment detection", () => {
   it("reads standalone from the display-mode media query", () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) => ({ matches: query === "(display-mode: standalone)" }) as MediaQueryList
+      (query) =>
+        ({ matches: query === "(display-mode: standalone)" }) as MediaQueryList
     );
 
     expect(isRunningStandalone()).toBe(true);

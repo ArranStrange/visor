@@ -237,8 +237,9 @@ const Wallet: React.FC = () => {
 
       {showingSnapshot && snapshot && (
         <Alert severity="warning" icon={<CloudOffIcon fontSize="inherit" />} sx={{ mb: 2 }}>
-          Offline — this is the copy saved {formatDate(new Date(snapshot.savedAt).toISOString())}.
-          If you've changed a bank since, what's below is out of date.
+          Couldn't reach the server — this is the copy saved{" "}
+          {formatDate(new Date(snapshot.savedAt).toISOString())}. If you've
+          changed a bank since, what's below is out of date.
         </Alert>
       )}
 

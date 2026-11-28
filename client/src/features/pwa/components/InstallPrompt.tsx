@@ -77,7 +77,11 @@ const InstallPrompt: React.FC = () => {
       <Alert
         severity="info"
         variant="outlined"
-        icon={offer === "instructions" ? <IosShareIcon fontSize="inherit" /> : undefined}
+        icon={
+          offer === "instructions" ? (
+            <IosShareIcon fontSize="inherit" />
+          ) : undefined
+        }
         sx={{ backgroundColor: "surface.raised", maxWidth: 420 }}
         action={
           <>
