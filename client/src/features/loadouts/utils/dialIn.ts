@@ -65,8 +65,13 @@ export const STEP_LABELS: Record<DialInStepKey, string> = {
 /** "+2" / "-1" / "0" — the way the camera shows signed settings. */
 export const formatSigned = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 
-const capitalize = (s: string) =>
-  s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const capitalize = (s: string) => {
+  // Coerce rather than trust: this is reached from a restored offline
+  // snapshot, and a wrong type here would throw on the one screen that has to
+  // keep working with no signal.
+  if (typeof s !== "string") return s == null ? "" : String(s);
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+};
 
 /** Format one setting's value for the step screen. */
 export const formatStepValue = (
@@ -102,7 +107,10 @@ export const formatStepValue = (
   }
 };
 
-const isSpecified = (settings: Partial<FilmSimSettings>, key: DialInStepKey) => {
+const isSpecified = (
+  settings: Partial<FilmSimSettings>,
+  key: DialInStepKey
+) => {
   if (key === "whiteBalance") {
     // WB and its shift form one step; either being present makes the step
     // render real values. Whether the MODE needs the default hint is
@@ -214,22 +222,27 @@ export const buildDialInSteps = (
 
     let hint: string | undefined;
     if (!specified) {
-      hint = "Recipe doesn't specify — set the factory default so the bank holds no leftovers.";
+      hint =
+        "Recipe doesn't specify — set the factory default so the bank holds no leftovers.";
     } else if (key === "whiteBalance" && settings.whiteBalance == null) {
       // Shift-only recipe: the step renders (mode defaults to Auto), but
       // the missing mode still needs the set-to-default guidance.
-      hint = "Recipe doesn't specify the WB mode — set Auto, then apply the shift.";
+      hint =
+        "Recipe doesn't specify the WB mode — set Auto, then apply the shift.";
     } else if (isZeroish(key, settings)) {
-      hint = "Set it even though it's zero — the bank remembers its old values.";
+      hint =
+        "Set it even though it's zero — the bank remembers its old values.";
     }
     if (key === "dynamicRange" && specified) {
       // The exact floor depends on the body's base ISO (2x/4x base), so
       // stay body-agnostic rather than quote a number that's wrong for
       // half the catalog.
       if (settings.dynamicRange === 200)
-        hint = "DR200 needs a raised minimum ISO (2× base) — it greys out below that.";
+        hint =
+          "DR200 needs a raised minimum ISO (2× base) — it greys out below that.";
       if (settings.dynamicRange === 400)
-        hint = "DR400 needs a raised minimum ISO (4× base) — it greys out below that.";
+        hint =
+          "DR400 needs a raised minimum ISO (4× base) — it greys out below that.";
     }
 
     let warning: string | undefined;

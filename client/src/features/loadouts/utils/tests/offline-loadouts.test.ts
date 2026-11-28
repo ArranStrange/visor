@@ -404,3 +404,91 @@ describe("nested slot contents", () => {
     expect(readOfflineLoadouts(OWNER)?.loadouts[0].slots).toHaveLength(1);
   });
 });
+
+describe("the last consumed fields", () => {
+  const storeLoadout = (overrides: Record<string, unknown>) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts: [
+          {
+            id: "l1",
+            name: "Everyday",
+            camera: "X-T5",
+            cameraKey: "xt5",
+            customBanks: 7,
+            slots: [{ index: 0 }],
+            ...overrides,
+          },
+        ],
+      })
+    );
+
+  it("discards a camera key that isn't text", () => {
+    // Reaches normalizeCameraName(), which calls .toLowerCase().
+    storeLoadout({ cameraKey: {} });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a sample image url that isn't text", () => {
+    // SlotRow falls back to sampleImages[0].url, which reaches
+    // optimizeImageUrl's .includes().
+    storeLoadout({
+      slots: [
+        {
+          index: 0,
+          filmSim: { id: "s1", name: "Classic", sampleImages: [{ url: {} }] },
+        },
+      ],
+    });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards an object where a printed setting should be a scalar", () => {
+    storeLoadout({
+      slots: [
+        {
+          index: 0,
+          filmSim: {
+            id: "s1",
+            name: "Classic",
+            settings: { grainEffect: { strength: "weak" } },
+          },
+        },
+      ],
+    });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("keeps the shapes the server actually returns", () => {
+    storeLoadout({
+      slots: [
+        {
+          index: 0,
+          filmSim: {
+            id: "s1",
+            name: "Classic Chrome",
+            sampleImages: [{ url: "https://cdn.test/a.jpg" }],
+            settings: {
+              dynamicRange: 400,
+              grainEffect: "WEAK",
+              clarity: -2,
+              whiteBalance: "daylight",
+            },
+          },
+        },
+      ],
+    });
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+
+  it("keeps a film sim with no sample images at all", () => {
+    storeLoadout({
+      slots: [{ index: 0, filmSim: { id: "s1", name: "Classic" } }],
+    });
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+});

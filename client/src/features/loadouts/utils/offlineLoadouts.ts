@@ -83,17 +83,41 @@ const isOptionalNumber = (value: unknown): boolean =>
  * a TypeError on the one screen that has to work with no signal. Optional
  * chaining does not help — an object is neither null nor undefined.
  */
+const PRINTED_SCALAR_KEYS = [
+  "dynamicRange",
+  "grainEffect",
+  "grainSize",
+  "colorChromeEffect",
+  "colorChromeFxBlue",
+  "clarity",
+  "color",
+  "sharpness",
+  "highlight",
+  "shadow",
+  "noiseReduction",
+] as const;
+
 const isUsableSettings = (settings: unknown): boolean => {
   if (isNullish(settings)) return true;
   if (typeof settings !== "object") return false;
 
-  const { whiteBalance, filmSimulation, dynamicRange, wbShift } =
-    settings as Record<string, unknown>;
+  const { whiteBalance, filmSimulation, wbShift } = settings as Record<
+    string,
+    unknown
+  >;
 
   if (!isOptionalString(whiteBalance)) return false;
   if (!isOptionalString(filmSimulation)) return false;
-  if (!isNullish(dynamicRange) && typeof dynamicRange === "object")
-    return false;
+
+  // Everything else Dial-In prints is a scalar. It is read loosely — coerced
+  // with String(), compared against "OFF" — so the exact type matters less
+  // than it not being an object, which would print as "[object Object]" next
+  // to a camera dial or crash as a React child.
+  const record = settings as Record<string, unknown>;
+  for (const key of PRINTED_SCALAR_KEYS) {
+    const value = record[key];
+    if (!isNullish(value) && typeof value === "object") return false;
+  }
 
   if (!isNullish(wbShift)) {
     if (typeof wbShift !== "object") return false;
@@ -121,6 +145,20 @@ const isUsableFilmSim = (filmSim: unknown): boolean => {
   if (typeof name !== "string") return false;
   if (!isOptionalString(slug)) return false;
   if (!isOptionalString(thumbnail)) return false;
+
+  // SlotRow falls back to sampleImages[0].url for the thumbnail, and that
+  // value reaches optimizeImageUrl's .includes().
+  const { sampleImages } = filmSim as Record<string, unknown>;
+  if (!isNullish(sampleImages)) {
+    if (!Array.isArray(sampleImages)) return false;
+    const usable = sampleImages.every(
+      (image) =>
+        isNullish(image) ||
+        (typeof image === "object" &&
+          isOptionalString((image as Record<string, unknown>).url))
+    );
+    if (!usable) return false;
+  }
 
   return isUsableSettings(settings);
 };
@@ -168,13 +206,17 @@ const isUsableRecord = (value: unknown): value is StoredRecord => {
   if (!Array.isArray(record.loadouts)) return false;
   return record.loadouts.every((loadout) => {
     if (typeof loadout !== "object" || loadout === null) return false;
-    const { id, name, camera, customBanks, slots } = loadout as Loadout;
+    const { id, name, camera, cameraKey, customBanks, slots } =
+      loadout as Loadout;
 
     // Rendered as text: a non-string here is "Objects are not valid as a React
     // child", which takes the whole screen down rather than one row.
     if (typeof id !== "string") return false;
     if (typeof name !== "string") return false;
     if (typeof camera !== "string") return false;
+    // Passed to buildDialInSteps, which resolves it through
+    // normalizeCameraName() and calls .toLowerCase().
+    if (!isOptionalString(cameraKey)) return false;
 
     // Sizes the bank array. See MAX_CUSTOM_BANKS.
     if (
