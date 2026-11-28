@@ -15,6 +15,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 import type { LoadoutSlot } from "@/features/loadouts/types/loadouts";
 import { buildDialInSteps } from "@/features/loadouts/utils/dialIn";
+import { recordDialInCompleted } from "@/features/pwa/utils/installPrompt";
 
 interface DialInModeProps {
   open: boolean;
@@ -113,6 +114,12 @@ const DialInMode: React.FC<DialInModeProps> = ({
   const total = steps.length;
   const done = stepIndex >= total;
   const step = done ? null : steps[stepIndex];
+
+  // Reaching the done screen is the moment the app has proved what it is
+  // for. The install offer waits for this and nothing else.
+  useEffect(() => {
+    if (open && done) recordDialInCompleted();
+  }, [open, done]);
 
   const advance = () => {
     if (!done) setStepIndex((i) => i + 1);
