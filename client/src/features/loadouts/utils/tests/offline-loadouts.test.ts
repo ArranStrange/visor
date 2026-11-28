@@ -492,3 +492,79 @@ describe("the last consumed fields", () => {
     expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
   });
 });
+
+describe("settings that would print the wrong thing", () => {
+  const storeSettings = (settings: unknown) =>
+    localStorage.setItem(
+      OFFLINE_LOADOUTS_KEY,
+      JSON.stringify({
+        version: OFFLINE_LOADOUTS_VERSION,
+        savedAt: SAVED_AT,
+        ownerId: OWNER,
+        loadouts: [
+          {
+            id: "l1",
+            name: "Everyday",
+            camera: "X-T5",
+            cameraKey: "xt5",
+            customBanks: 7,
+            slots: [
+              { index: 0, filmSim: { id: "s1", name: "Classic", settings } },
+            ],
+          },
+        ],
+      })
+    );
+
+  // None of these crash. They put a wrong number in front of someone keying it
+  // into a camera, which is the specific harm this feature could do.
+
+  it("discards an array posing as settings", () => {
+    // typeof [] is "object", so it read as "every setting absent" and Dial-In
+    // would have instructed the user to enter factory defaults.
+    storeSettings([]);
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards an array posing as a white balance shift", () => {
+    storeSettings({ wbShift: [] });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a boolean where a number is printed", () => {
+    // dynamicRange: true prints as "DRtrue".
+    storeSettings({ dynamicRange: true });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a numeric string where a number is printed", () => {
+    // color: "5" is silently read as 0 — the wrong setting, stated confidently.
+    storeSettings({ color: "5" });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("discards a number where a name is printed", () => {
+    storeSettings({ grainEffect: 123 });
+    expect(readOfflineLoadouts(OWNER)).toBeNull();
+  });
+
+  it("keeps the types the server actually declares", () => {
+    // FilmSimSettings: Int dynamicRange, Float highlight/shadow, String
+    // grainEffect, WhiteBalanceShift wbShift.
+    storeSettings({
+      dynamicRange: 400,
+      highlight: -1.5,
+      shadow: 2,
+      colour: 1,
+      sharpness: 0,
+      noiseReduction: -2,
+      clarity: 3,
+      grainEffect: "WEAK",
+      colorChromeEffect: "STRONG",
+      whiteBalance: "daylight",
+      wbShift: { r: 2, b: -1 },
+      filmSimulation: "CLASSIC CHROME",
+    });
+    expect(readOfflineLoadouts(OWNER)?.loadouts).toHaveLength(1);
+  });
+});

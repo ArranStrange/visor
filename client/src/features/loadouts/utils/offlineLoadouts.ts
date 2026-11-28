@@ -83,13 +83,19 @@ const isOptionalNumber = (value: unknown): boolean =>
  * a TypeError on the one screen that has to work with no signal. Optional
  * chaining does not help — an object is neither null nor undefined.
  */
-const PRINTED_SCALAR_KEYS = [
+/**
+ * The settings Dial-In prints, typed as the server declares them
+ * (FilmSimSettings in server/schema/typeDefs/filmSim.js).
+ *
+ * Exact types rather than "not an object": `dynamicRange: true` would print as
+ * "DRtrue", and `color: "5"` is silently read as 0. Neither crashes — they put
+ * the wrong number in front of someone keying it into a camera, which is the
+ * particular harm this whole feature could do.
+ */
+const PRINTED_NUMBER_KEYS = [
   "dynamicRange",
-  "grainEffect",
-  "grainSize",
-  "colorChromeEffect",
-  "colorChromeFxBlue",
   "clarity",
+  "colour",
   "color",
   "sharpness",
   "highlight",
@@ -97,9 +103,18 @@ const PRINTED_SCALAR_KEYS = [
   "noiseReduction",
 ] as const;
 
+const PRINTED_STRING_KEYS = [
+  "grainEffect",
+  "grainSize",
+  "colorChromeEffect",
+  "colorChromeFxBlue",
+] as const;
+
 const isUsableSettings = (settings: unknown): boolean => {
   if (isNullish(settings)) return true;
-  if (typeof settings !== "object") return false;
+  // typeof [] is "object". An array here reads as "every setting absent", and
+  // Dial-In would cheerfully instruct the user to enter factory defaults.
+  if (typeof settings !== "object" || Array.isArray(settings)) return false;
 
   const { whiteBalance, filmSimulation, wbShift } = settings as Record<
     string,
@@ -114,13 +129,15 @@ const isUsableSettings = (settings: unknown): boolean => {
   // than it not being an object, which would print as "[object Object]" next
   // to a camera dial or crash as a React child.
   const record = settings as Record<string, unknown>;
-  for (const key of PRINTED_SCALAR_KEYS) {
-    const value = record[key];
-    if (!isNullish(value) && typeof value === "object") return false;
+  for (const key of PRINTED_NUMBER_KEYS) {
+    if (!isOptionalNumber(record[key])) return false;
+  }
+  for (const key of PRINTED_STRING_KEYS) {
+    if (!isOptionalString(record[key])) return false;
   }
 
   if (!isNullish(wbShift)) {
-    if (typeof wbShift !== "object") return false;
+    if (typeof wbShift !== "object" || Array.isArray(wbShift)) return false;
     const { r, b } = wbShift as Record<string, unknown>;
     if (!isOptionalNumber(r) || !isOptionalNumber(b)) return false;
   }
@@ -134,7 +151,7 @@ const isUsableSettings = (settings: unknown): boolean => {
  */
 const isUsableFilmSim = (filmSim: unknown): boolean => {
   if (isNullish(filmSim)) return true;
-  if (typeof filmSim !== "object") return false;
+  if (typeof filmSim !== "object" || Array.isArray(filmSim)) return false;
 
   const { id, name, slug, thumbnail, settings } = filmSim as Record<
     string,
