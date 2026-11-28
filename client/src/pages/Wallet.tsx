@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import {
   Box,
@@ -15,6 +15,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import CheckIcon from "@mui/icons-material/Check";
+import CloudOffIcon from "@mui/icons-material/CloudOff";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
   GET_MY_LOADOUTS,
@@ -30,7 +31,13 @@ import SlotDetailDialog from "@/features/loadouts/components/SlotDetailDialog";
 import FillSlotDialog from "@/features/loadouts/components/FillSlotDialog";
 import CreateLoadoutDialog from "@/features/loadouts/components/CreateLoadoutDialog";
 import DialInMode from "@/features/loadouts/components/DialInMode";
+import {
+  readOfflineLoadouts,
+  saveOfflineLoadouts,
+} from "@/features/loadouts/utils/offlineLoadouts";
 import { getSensorForCamera, getSensorCompatibilityWarnings } from "@/features/film-sims/utils/fujifilmSensors";
+import { isUnreachableError } from "@/utils/errorHandling";
+import { formatDate } from "@/utils/dateUtils";
 
 // The wallet: what's in the camera right now. One loadout is active per
 // body; slots render at stable positions C1..Cn including empties, so the
@@ -42,7 +49,16 @@ const Wallet: React.FC = () => {
   });
 
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const onError = (err: Error) => setMutationError(err.message);
+  // There is no offline write queue, by design — replaying slot writes
+  // against a loadout that moved on is a much bigger feature than this.
+  // What there must not be is a lie: a write that never left the phone
+  // says so, rather than surfacing "Failed to fetch".
+  const onError = (err: Error) =>
+    setMutationError(
+      isUnreachableError(err)
+        ? "Couldn't reach the server, so this wasn't saved. Try again once you're back on signal."
+        : err.message
+    );
 
   const [createLoadout, { loading: creating }] = useMutation(CREATE_LOADOUT, {
     refetchQueries: [{ query: GET_MY_LOADOUTS }],
@@ -65,7 +81,27 @@ const Wallet: React.FC = () => {
   // silently discard the first. One page-scoped busy flag serializes them.
   const busy = savingSlots || activating || creating;
 
-  const loadouts = useMemo(() => data?.getMyLoadouts ?? [], [data]);
+  const liveLoadouts = data?.getMyLoadouts;
+
+  // Snapshot every successful load. This is the only writer: a loadout
+  // the user has never seen online is one we have no business inventing.
+  useEffect(() => {
+    if (liveLoadouts) saveOfflineLoadouts(liveLoadouts);
+  }, [liveLoadouts]);
+
+  // Read once, on mount. Re-reading on every render would let a write
+  // from this same render pass pose as a restored snapshot.
+  const [snapshot] = useState(readOfflineLoadouts);
+
+  // Fall back only when the request actually failed. Not on
+  // navigator.onLine — that is true on a captive portal — and not on an
+  // empty result, because a genuinely empty wallet is an answer.
+  const showingSnapshot = !liveLoadouts && Boolean(error) && snapshot !== null;
+
+  const loadouts = useMemo(
+    () => liveLoadouts ?? (showingSnapshot && snapshot ? snapshot.loadouts : []),
+    [liveLoadouts, showingSnapshot, snapshot]
+  );
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected: Loadout | null =
@@ -168,7 +204,7 @@ const Wallet: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error && !showingSnapshot) {
     return (
       <Box maxWidth="sm" mx="auto" px={2} py={4}>
         <Alert severity="error">Couldn't load your loadouts.</Alert>
@@ -196,6 +232,13 @@ const Wallet: React.FC = () => {
       {mutationError && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setMutationError(null)}>
           {mutationError}
+        </Alert>
+      )}
+
+      {showingSnapshot && snapshot && (
+        <Alert severity="warning" icon={<CloudOffIcon fontSize="inherit" />} sx={{ mb: 2 }}>
+          Offline — this is the copy saved {formatDate(new Date(snapshot.savedAt).toISOString())}.
+          If you've changed a bank since, what's below is out of date.
         </Alert>
       )}
 
@@ -338,6 +381,7 @@ const Wallet: React.FC = () => {
         cameraKey={selected?.cameraKey ?? ""}
         cameraName={selected?.camera ?? ""}
         nextSlotIndex={dialInIndex !== null ? nextDialableAfter(dialInIndex) : null}
+        fromSnapshot={showingSnapshot}
         onClose={() => setDialInIndex(null)}
         onNextSlot={(index) => setDialInIndex(index)}
         onMarkKeyedIn={() => {

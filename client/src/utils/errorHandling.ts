@@ -26,6 +26,21 @@ export const getErrorMessage = (
   return fallback;
 };
 
+/**
+ * True when the request never got an answer out of the server — offline,
+ * DNS failure, host unreachable, or the server fell over before it could
+ * produce a GraphQL response.
+ *
+ * A GraphQL error is the opposite case: the server answered and said no,
+ * and its message is the one worth showing. This distinction is what
+ * lets a write that failed for want of signal say so, instead of
+ * surfacing "Failed to fetch" as if the user had done something wrong.
+ */
+export const isUnreachableError = (error: unknown): boolean =>
+  error instanceof ApolloError &&
+  error.graphQLErrors.length === 0 &&
+  Boolean(error.networkError);
+
 const isExtensionError = (message: string): boolean => {
   return (
     message.includes("message channel closed") ||
