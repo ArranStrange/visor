@@ -204,6 +204,11 @@ export const optimizeImageUrl = (
   width = 800
 ): string | undefined => {
   if (!url) return undefined;
+  // Defence in depth for the offline path: a restored snapshot is the one
+  // source of image URLs that did not come straight from the server this
+  // request, so a non-string here would throw on .includes rather than simply
+  // render no thumbnail.
+  if (typeof url !== "string") return undefined;
   if (!url.includes("res.cloudinary.com/") || !url.includes("/upload/v")) {
     return url;
   }

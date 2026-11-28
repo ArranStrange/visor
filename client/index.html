@@ -7,7 +7,10 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111" />
+    <!-- Must agree with the manifest's theme_color (vite.config.ts) and the
+         theme canvas, or an installed window paints a different black than
+         the page it frames. -->
+    <meta name="theme-color" content="#0A0A0A" />
     <meta
       name="description"
       content="VISOR – A platform to share Lightroom presets, film simulations, and photographic inspiration."

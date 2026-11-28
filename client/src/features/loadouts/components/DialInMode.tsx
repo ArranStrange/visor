@@ -12,8 +12,10 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import CheckIcon from "@mui/icons-material/Check";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CloudOffIcon from "@mui/icons-material/CloudOff";
 import type { LoadoutSlot } from "@/features/loadouts/types/loadouts";
 import { buildDialInSteps } from "@/features/loadouts/utils/dialIn";
+import { recordDialInCompleted } from "@/features/pwa/utils/installPrompt";
 
 interface DialInModeProps {
   open: boolean;
@@ -22,6 +24,12 @@ interface DialInModeProps {
   cameraName: string;
   /** The next filled bank after this one, or null if this is the last. */
   nextSlotIndex: number | null;
+  /**
+   * These steps were built from the offline snapshot, not a live read.
+   * Worth saying out loud: the recipe's author may have changed it since,
+   * and the user is about to type these numbers into a camera.
+   */
+  fromSnapshot?: boolean;
   onClose: () => void;
   onNextSlot: (index: number) => void;
   onMarkKeyedIn: () => void;
@@ -36,6 +44,7 @@ const DialInMode: React.FC<DialInModeProps> = ({
   cameraKey,
   cameraName,
   nextSlotIndex,
+  fromSnapshot = false,
   onClose,
   onNextSlot,
   onMarkKeyedIn,
@@ -105,6 +114,12 @@ const DialInMode: React.FC<DialInModeProps> = ({
   const total = steps.length;
   const done = stepIndex >= total;
   const step = done ? null : steps[stepIndex];
+
+  // Reaching the done screen is the moment the app has proved what it is
+  // for. The install offer waits for this and nothing else.
+  useEffect(() => {
+    if (open && done) recordDialInCompleted();
+  }, [open, done]);
 
   const advance = () => {
     if (!done) setStepIndex((i) => i + 1);
@@ -191,9 +206,19 @@ const DialInMode: React.FC<DialInModeProps> = ({
           >
             {bank} · {slot.filmSim?.name?.toUpperCase()}
           </Typography>
-          <IconButton onClick={requestClose} aria-label="Exit dial-in" size="small">
-            <CloseIcon fontSize="small" />
-          </IconButton>
+          <Box display="flex" alignItems="center" gap={1}>
+            {fromSnapshot && (
+              <Box display="flex" alignItems="center" gap={0.5}>
+                <CloudOffIcon sx={{ fontSize: 13, color: "text.disabled" }} />
+                <Typography variant="caption" color="text.disabled">
+                  Saved copy
+                </Typography>
+              </Box>
+            )}
+            <IconButton onClick={requestClose} aria-label="Exit dial-in" size="small">
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Box>
         </Box>
 
         {/* progress */}
@@ -266,6 +291,12 @@ const DialInMode: React.FC<DialInModeProps> = ({
                 ? `, then select C${nextSlotIndex + 1} and carry on.`
                 : " — that was the last filled bank."}
             </Typography>
+            {fromSnapshot && (
+              <Typography variant="caption" color="text.disabled" maxWidth="38ch">
+                These steps came from the copy saved on this device. Marking
+                the loadout as keyed in needs a connection.
+              </Typography>
+            )}
             {plan.skipped.length > 0 && (
               <Typography variant="caption" color="text.disabled" maxWidth="38ch">
                 Reminder: {plan.skipped.map((s) => s.label).join(", ")}{" "}

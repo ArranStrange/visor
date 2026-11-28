@@ -13,6 +13,9 @@ import { CameraProvider } from "./context/CameraContext";
 import { NotificationProvider } from "./context/NotificationContext";
 import { TagProvider } from "./context/TagContext";
 import { visorTheme } from "./theme/VISORTheme";
+import InstallPrompt from "./features/pwa/components/InstallPrompt";
+import OfflineIndicator from "./features/pwa/components/OfflineIndicator";
+import ServiceWorkerUpdatePrompt from "./features/pwa/components/ServiceWorkerUpdatePrompt";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 
@@ -46,6 +49,9 @@ function App() {
   return (
     <ThemeProvider theme={visorTheme}>
       <CssBaseline />
+      <InstallPrompt />
+      <OfflineIndicator />
+      <ServiceWorkerUpdatePrompt />
       <Router>
         <AuthProvider>
           <CameraProvider>

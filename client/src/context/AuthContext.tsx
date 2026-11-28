@@ -9,10 +9,7 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import { useApolloClient } from "@apollo/client";
 
-import { clearStoredCamera } from "./camera-storage";
-
-const TOKEN_KEY = "visor_token";
-const USER_KEY = "user";
+import { TOKEN_KEY, USER_KEY, clearSession } from "@/utils/session-storage";
 
 interface User {
   id: string;
@@ -32,20 +29,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const clearStoredAuth = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  // The primary camera is personal to the account, not the browser — leaving
-  // it behind would hand the next user someone else's body.
-  clearStoredCamera();
-};
-
 const readStoredUser = (): User | null => {
   const userData = localStorage.getItem(USER_KEY);
   const token = localStorage.getItem(TOKEN_KEY);
 
   if (!userData || !token) {
-    clearStoredAuth();
+    clearSession();
     return null;
   }
 
@@ -53,7 +42,7 @@ const readStoredUser = (): User | null => {
     return JSON.parse(userData);
   } catch (error) {
     console.error("Error parsing stored user:", error);
-    clearStoredAuth();
+    clearSession();
     return null;
   }
 };
@@ -69,6 +58,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = useCallback(
     function login(token: string, userData: User) {
+      // Drop whatever the previous account left on this device before writing
+      // the new session. Signing in is the other end of a session boundary,
+      // and on a shared phone it is the one that matters: without this, a
+      // failed first request shows the new user the old user's wallet.
+      clearSession();
       localStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem(USER_KEY, JSON.stringify(userData));
       setUser(userData);
@@ -81,7 +75,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = useCallback(
     function logout() {
-      clearStoredAuth();
+      clearSession();
       setUser(null);
       // Wipe cached data so the next user can't see this session's queries.
       apolloClient.clearStore().catch(() => {});
