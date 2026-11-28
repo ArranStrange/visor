@@ -13,6 +13,7 @@ import { CameraProvider } from "./context/CameraContext";
 import { NotificationProvider } from "./context/NotificationContext";
 import { TagProvider } from "./context/TagContext";
 import { visorTheme } from "./theme/VISORTheme";
+import ServiceWorkerUpdatePrompt from "./features/pwa/components/ServiceWorkerUpdatePrompt";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 
@@ -46,6 +47,7 @@ function App() {
   return (
     <ThemeProvider theme={visorTheme}>
       <CssBaseline />
+      <ServiceWorkerUpdatePrompt />
       <Router>
         <AuthProvider>
           <CameraProvider>
