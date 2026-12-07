@@ -1,9 +1,20 @@
 import { ParsedSettings } from "@/types/xmpSettings";
 import {
+  ColorChannel,
   CurvePoint,
   PresetSettings,
   ToneCurve as ToneCurveType,
 } from "@/types/graphql";
+
+type ParsedColorChannel = NonNullable<
+  ParsedSettings["colorAdjustments"]
+>["red"];
+
+const toColorChannel = (channel: ParsedColorChannel): ColorChannel => ({
+  hue: Number(channel?.hue) || 0,
+  saturation: Number(channel?.saturation) || 0,
+  luminance: Number(channel?.luminance) || 0,
+});
 
 export const buildSettingsForBackend = (
   parsed: ParsedSettings
@@ -21,6 +32,7 @@ export const buildSettingsForBackend = (
   vibrance: Number(parsed.vibrance) || 0,
   saturation: Number(parsed.saturation) || 0,
   // Effects
+  texture: Number(parsed.texture) || 0,
   clarity: Number(parsed.clarity) || 0,
   dehaze: Number(parsed.dehaze) || 0,
   grain: {
@@ -32,28 +44,14 @@ export const buildSettingsForBackend = (
     amount: Number(parsed.effects?.postCropVignetteAmount) || 0,
   },
   colorAdjustments: {
-    red: {
-      hue: Number(parsed.colorAdjustments?.red?.hue) || 0,
-      saturation: Number(parsed.colorAdjustments?.red?.saturation) || 0,
-      luminance: Number(parsed.colorAdjustments?.red?.luminance) || 0,
-    },
-    orange: {
-      saturation: Number(parsed.colorAdjustments?.orange?.saturation) || 0,
-      luminance: Number(parsed.colorAdjustments?.orange?.luminance) || 0,
-    },
-    yellow: {
-      hue: Number(parsed.colorAdjustments?.yellow?.hue) || 0,
-      saturation: Number(parsed.colorAdjustments?.yellow?.saturation) || 0,
-      luminance: Number(parsed.colorAdjustments?.yellow?.luminance) || 0,
-    },
-    green: {
-      hue: Number(parsed.colorAdjustments?.green?.hue) || 0,
-      saturation: Number(parsed.colorAdjustments?.green?.saturation) || 0,
-    },
-    blue: {
-      hue: Number(parsed.colorAdjustments?.blue?.hue) || 0,
-      saturation: Number(parsed.colorAdjustments?.blue?.saturation) || 0,
-    },
+    red: toColorChannel(parsed.colorAdjustments?.red),
+    orange: toColorChannel(parsed.colorAdjustments?.orange),
+    yellow: toColorChannel(parsed.colorAdjustments?.yellow),
+    green: toColorChannel(parsed.colorAdjustments?.green),
+    aqua: toColorChannel(parsed.colorAdjustments?.aqua),
+    blue: toColorChannel(parsed.colorAdjustments?.blue),
+    purple: toColorChannel(parsed.colorAdjustments?.purple),
+    magenta: toColorChannel(parsed.colorAdjustments?.magenta),
   },
   splitToning: {
     shadowHue: Number(parsed.splitToning?.shadowHue) || 0,
@@ -63,7 +61,7 @@ export const buildSettingsForBackend = (
     balance: Number(parsed.splitToning?.balance) || 0,
   },
   colorGrading: parsed.colorGrading,
-  sharpening: Number(parsed.texture) || 0,
+  sharpening: Number(parsed.detail?.sharpness) || 0,
   noiseReduction: {
     luminance: Number(parsed.detail?.luminanceSmoothing) || 0,
     detail: Number(parsed.detail?.luminanceDetail) || 0,
