@@ -119,6 +119,59 @@ export const GET_FEATURED_ITEMS = gql`
   }
 `;
 
+/**
+ * Stand-ins for the home covers when nothing is featured: the most popular
+ * preset and film sim, with the same fields the covers read.
+ */
+export const GET_COVER_FALLBACK = gql`
+  query GetCoverFallback {
+    featuredPreset: listPresets(sort: POPULAR, limit: 1) {
+      presets {
+        id
+        title
+        slug
+        description
+        thumbnail
+        afterImage {
+          url
+        }
+        beforeImage {
+          url
+        }
+        tags {
+          id
+          displayName
+        }
+        creator {
+          id
+          username
+          avatar
+        }
+      }
+    }
+    featuredFilmSim: listFilmSims(sort: POPULAR, limit: 1) {
+      filmSims {
+        id
+        name
+        slug
+        description
+        sampleImages {
+          url
+        }
+        tags {
+          id
+          displayName
+        }
+        creator {
+          id
+          username
+          avatar
+        }
+      }
+    }
+  }
+`;
+
 export const GET_FEATURED_PHOTO = gql`
   query GetFeaturedPhoto {
     getFeaturedPhoto {
