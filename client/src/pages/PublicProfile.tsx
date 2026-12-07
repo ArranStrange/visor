@@ -125,8 +125,9 @@ const PublicProfile: React.FC = () => {
       0
     );
 
-  // The banner: their most-liked photo, else the newest.
-  const coverImage = [
+  // The banner: the one they chose, else their most-liked photo, else the
+  // newest.
+  const coverImage = user.bannerImage || [
     ...presets.map((p) => ({
       url: getPresetCoverUrl(p),
       likes: p.likes?.length || 0,

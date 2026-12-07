@@ -16,6 +16,8 @@ export interface UserUploadsProfile {
   id: string;
   username: string;
   avatar?: string;
+  /** The profile banner the user chose; empty means their most-liked photo. */
+  bannerImage?: string | null;
   bio?: string;
   instagram?: string;
   cameras?: string[];
@@ -108,6 +110,7 @@ export const GET_USER_PROFILE = gql`
       username
       email
       avatar
+      bannerImage
       bio
       instagram
       cameras
@@ -124,6 +127,7 @@ export const UPDATE_USER_PROFILE = gql`
       username
       email
       avatar
+      bannerImage
       bio
       instagram
       cameras
@@ -145,6 +149,7 @@ export const GET_USER_UPLOADS = gql`
       id
       username
       avatar
+      bannerImage
       bio
       instagram
       cameras

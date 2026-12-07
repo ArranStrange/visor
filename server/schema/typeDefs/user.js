@@ -5,6 +5,7 @@ module.exports = gql`
     id: ID!
     username: String!
     avatar: String
+    bannerImage: String
     bio: String
     email: String!
     emailVerified: Boolean!

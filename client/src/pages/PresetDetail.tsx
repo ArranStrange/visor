@@ -52,6 +52,7 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { socialImageUrl } from "../utils/socialImage";
 import { getErrorMessage } from "../utils/errorHandling";
 import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
+import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 
 const OPENER_WIDTHS = [800, 1200, 1600, 2000, 2560];
 
@@ -69,6 +70,7 @@ const PresetDetails: React.FC = () => {
 
   const preset = data?.getPreset;
   const photoControls = usePresetPhotoControls(preset?.id, refetch);
+  const { banner, setBanner } = useProfileBanner();
 
   // Download counting. The mutation has existed on the server since the
   // beginning and had never been called from anywhere, so downloads sat at
@@ -207,6 +209,7 @@ const PresetDetails: React.FC = () => {
     currentUser && preset.creator && currentUser.id === preset.creator.id;
   const beforeImage = preset.beforeImage?.url;
   const afterImage = preset.afterImage?.url;
+  const bannerUrl = getPresetCoverUrl(preset);
 
   return (
     <>
@@ -255,6 +258,12 @@ const PresetDetails: React.FC = () => {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onReport={handleReport}
+            onToggleBanner={
+              bannerUrl
+                ? () => setBanner(banner === bannerUrl ? null : bannerUrl)
+                : undefined
+            }
+            isBanner={!!bannerUrl && banner === bannerUrl}
           />
         )}
 

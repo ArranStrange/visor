@@ -17,6 +17,7 @@ import FilmSimCameraSettings from "@/features/film-sims/components/FilmSimCamera
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import EditFilmSimDialog from "@/features/film-sims/components/EditFilmSimDialog";
 import RecommendedPresetsManager from "@/features/film-sims/components/RecommendedPresetsManager";
+import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 import DetailOpener from "../components/content/DetailOpener";
 import DetailActionBar from "../components/content/DetailActionBar";
 import MoreLikeThis from "../components/content/MoreLikeThis";
@@ -67,6 +68,7 @@ const FilmSimDetails: React.FC = () => {
   } = useFilmSimOperations(filmSim || { id: "", name: "" }, refetch);
 
   const photoControls = useFilmSimPhotoControls(filmSim?.id, refetch);
+  const { banner, setBanner } = useProfileBanner();
 
   const {
     fullscreenImage,
@@ -138,6 +140,7 @@ const FilmSimDetails: React.FC = () => {
     );
   }
 
+  const bannerUrl = filmSim.sampleImages?.[0]?.url;
   const isOwner =
     currentUser && filmSim.creator && currentUser.id === filmSim.creator.id;
 
@@ -188,6 +191,12 @@ const FilmSimDetails: React.FC = () => {
             onDelete={handleDeleteClick}
             onReport={handleReportClick}
             deleteTestId="film-sim-delete-menu-item"
+            onToggleBanner={
+              bannerUrl
+                ? () => setBanner(banner === bannerUrl ? null : bannerUrl)
+                : undefined
+            }
+            isBanner={!!bannerUrl && banner === bannerUrl}
           />
         )}
 

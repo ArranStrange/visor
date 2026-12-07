@@ -7,12 +7,15 @@ const userSchema = new Schema(
   {
     username: { type: String, required: true, unique: true },
     avatar: String,
+    // The photo across the top of the profile, chosen from the user's own
+    // presets and film sims. Empty means "use my most-liked photo".
+    bannerImage: String,
     bio: String,
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
 
     // Elevated privileges. Never client-settable: updateProfile allow-lists
-    // bio/instagram/cameras/avatar only, so this is set out of band.
+    // bio/instagram/cameras/avatar/bannerImage only, so this is set out of band.
     isAdmin: { type: Boolean, default: false },
 
     // Email verification. The token is stored as a SHA-256 digest, so reading
