@@ -3,9 +3,9 @@ import { Box, Container, InputBase, Stack, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
-  GET_ALL_TAGS,
-  GET_ALL_TAGS_OPTIONS,
-  type GetAllTagsQueryData,
+  SEARCH_TAGS,
+  SEARCH_TAGS_OPTIONS,
+  type SearchTagsQueryData,
 } from "../../graphql/tags";
 import {
   GET_FEATURED_PHOTO,
@@ -18,12 +18,12 @@ const SearchHero: React.FC = () => {
   const [query, setQuery] = React.useState("");
   const logoUrl = new URL("../../assets/VISOR.png", import.meta.url).href;
 
-  const { data: tagData } = useQuery<GetAllTagsQueryData>(
-    GET_ALL_TAGS,
-    GET_ALL_TAGS_OPTIONS
+  const { data: tagData } = useQuery<SearchTagsQueryData>(
+    SEARCH_TAGS,
+    SEARCH_TAGS_OPTIONS
   );
   const allTags =
-    tagData?.listTags?.filter((tag): tag is TagSummary =>
+    tagData?.searchTags?.filter((tag): tag is TagSummary =>
       Boolean(tag?.displayName)
     ) || [];
 
