@@ -210,27 +210,16 @@ export interface ColorChannel {
   luminance: number;
 }
 
-export interface OrangeChannel {
-  saturation: number;
-  luminance: number;
-}
-
-export interface GreenChannel {
-  hue: number;
-  saturation: number;
-}
-
-export interface BlueChannel {
-  hue: number;
-  saturation: number;
-}
-
+/** Lightroom's eight HSL / Color Mixer bands, matching ColorAdjustmentsInput on the server. */
 export interface ColorAdjustments {
   red: ColorChannel;
-  orange: OrangeChannel;
+  orange: ColorChannel;
   yellow: ColorChannel;
-  green: GreenChannel;
-  blue: BlueChannel;
+  green: ColorChannel;
+  aqua: ColorChannel;
+  blue: ColorChannel;
+  purple: ColorChannel;
+  magenta: ColorChannel;
 }
 
 export interface SplitToningSettings {
@@ -274,6 +263,7 @@ export interface PresetSettings {
   saturation: number;
 
   // Effects
+  texture: number;
   clarity: number;
   dehaze: number;
   grain: GrainSettings;
