@@ -1,4 +1,5 @@
 import React, { memo, useCallback } from "react";
+import ContentTypeBadge from "@/components/ui/ContentTypeBadge";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 import {
   Typography,
@@ -151,6 +152,8 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
             compact
           />
         </Box>
+
+        <ContentTypeBadge type="filmsim" />
 
         <Box
           className="tags-container"

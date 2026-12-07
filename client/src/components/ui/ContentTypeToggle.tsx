@@ -3,8 +3,9 @@ import { ToggleButton, ToggleButtonGroup, Box, Tooltip } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
 
 import DashboardCustomizeIcon from "@mui/icons-material/DashboardCustomize";
-import TuneIcon from "@mui/icons-material/Tune";
-import CameraRollIcon from "@mui/icons-material/CameraRoll";
+import { CONTENT_TYPE_ICONS } from "./ContentTypeBadge";
+
+const { preset: TuneIcon, filmsim: CameraRollIcon } = CONTENT_TYPE_ICONS;
 
 const ContentTypeToggle: React.FC = () => {
   // Shuffle lives in the Sort menu ("Shuffled"), not beside this toggle.
