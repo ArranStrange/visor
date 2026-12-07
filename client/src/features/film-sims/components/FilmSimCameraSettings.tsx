@@ -322,7 +322,7 @@ const FilmSimCameraSettings: React.FC<FilmSimCameraSettingsProps> = ({
                 alignItems: "center",
               }}
             >
-              <WhiteBalanceGrid value={settings.wbShift} onChange={() => {}} />
+              <WhiteBalanceGrid value={settings.wbShift} />
             </Box>
           )}
         </Box>
