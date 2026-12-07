@@ -1,5 +1,11 @@
 import React from "react";
-import { Stack, TextField, FormControlLabel, Switch, Button } from "@mui/material";
+import {
+  Stack,
+  TextField,
+  FormControlLabel,
+  Switch,
+  Button,
+} from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 
 interface ListEditFieldsProps {
@@ -31,7 +37,11 @@ const ListEditFields: React.FC<ListEditFieldsProps> = ({
       />
       <FormControlLabel
         control={
-          <Switch checked={isPublic} onChange={onIsPublicChange} name="isPublic" />
+          <Switch
+            checked={isPublic}
+            onChange={onIsPublicChange}
+            name="isPublic"
+          />
         }
         label="Public List"
       />

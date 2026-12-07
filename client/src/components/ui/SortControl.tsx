@@ -2,6 +2,7 @@ import React from "react";
 import { InputAdornment, MenuItem, TextField } from "@mui/material";
 import SortIcon from "@mui/icons-material/Sort";
 import type { ContentSort } from "@/types/graphql";
+import { useShuffle } from "../../context/ShuffleContext";
 import { useContentType } from "../../context/ContentTypeFilter";
 
 /**
@@ -31,6 +32,7 @@ export const FILTER_CONTROL_HEIGHT = 36;
 
 const SortControl: React.FC = () => {
   const { sort, setSort, randomizeOrder, setRandomizeOrder } = useContentType();
+  const { triggerShuffle } = useShuffle();
 
   return (
     <TextField
@@ -39,8 +41,10 @@ const SortControl: React.FC = () => {
       value={randomizeOrder ? SHUFFLED : sort}
       onChange={(event) => {
         const next = event.target.value;
-        if (next === SHUFFLED) setRandomizeOrder(true);
-        else setSort(next as ContentSort);
+        if (next === SHUFFLED) {
+          setRandomizeOrder(true);
+          triggerShuffle();
+        } else setSort(next as ContentSort);
       }}
       // Choosing an order turns shuffle off in the context, so the two
       // cannot both claim to be ordering the grid.

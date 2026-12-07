@@ -7,13 +7,18 @@ import ContentGridLoader from "../../components/ui/ContentGridLoader";
 import DeleteContentDialog from "../../components/content/DeleteContentDialog";
 import { useAuth } from "../../context/AuthContext";
 import { useContentType } from "../../context/ContentTypeFilter";
-import { GET_LIST, UPDATE_LIST, DELETE_LIST } from "@/features/lists/graphql/lists";
+import {
+  GET_LIST,
+  UPDATE_LIST,
+  DELETE_LIST,
+} from "@/features/lists/graphql/lists";
 import { buildCombinedContent, GetListData } from "./buildCombinedContent";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { useListContent } from "./use-list-content";
 import ListHeaderView from "./ListHeaderView";
 import ListHeaderEdit from "./ListHeaderEdit";
-import ListSummary from "./ListSummary";
+import { listCoverImages } from "@/features/lists/components/ListMosaic";
+import type { FilmSimSummary, PresetSummary } from "@/types/graphql";
 import ListEditFields from "./ListEditFields";
 import ListDetailLoading from "./ListDetailLoading";
 import ListDetailLoadError from "./ListDetailLoadError";
@@ -101,14 +106,14 @@ const ListDetail: React.FC = () => {
   );
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, md: 4 }, mb: 12 }}>
       <Stack spacing={4}>
         {error && <Alert severity="error">{error}</Alert>}
         {success && <Alert severity="success">{success}</Alert>}
 
-        <ContentTypeToggle />
-
         {renderListDetails()}
+
+        {!isEditing && <ContentTypeToggle />}
 
         <ContentGridLoader
           customData={combinedData}
@@ -152,15 +157,17 @@ const ListDetail: React.FC = () => {
       <>
         <ListHeaderView
           name={list?.name ?? ""}
+          description={list?.description}
           isPublic={!!list?.isPublic}
           isOwner={isOwner}
-          onStartEdit={() => setIsEditing(true)}
-        />
-        <ListSummary
-          description={list?.description}
-          ownerUsername={list?.owner?.username}
+          owner={list?.owner}
+          images={listCoverImages(
+            (list?.presets ?? []) as unknown as PresetSummary[],
+            (list?.filmSims ?? []) as unknown as FilmSimSummary[]
+          )}
           presetCount={list?.presets?.length || 0}
           filmSimCount={list?.filmSims?.length || 0}
+          onStartEdit={() => setIsEditing(true)}
         />
       </>
     );

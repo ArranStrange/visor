@@ -24,7 +24,7 @@ const ImageOptimizer: React.FC<ImageProps> = memo(
     onLoad,
     onError,
     loading = "lazy",
-    sizes = "(max-width: 600px) 200px, (max-width: 1200px) 300px, 400px",
+    sizes = "(max-width: 600px) 50vw, (max-width: 1200px) 33vw, 25vw",
     lazy = true,
   }) => {
     const [imageSrc, setImageSrc] = useState<string>("");
@@ -55,7 +55,8 @@ const ImageOptimizer: React.FC<ImageProps> = memo(
             observer.disconnect();
           }
         },
-        { rootMargin: "100px" } // Increased from 50px for better performance
+        // Start well before the image scrolls in, so it is there on arrival.
+        { rootMargin: "800px" }
       );
 
       if (imageRef.current) {
@@ -94,6 +95,14 @@ const ImageOptimizer: React.FC<ImageProps> = memo(
       }
     }, [isInView, src, loadingMode, onLoad, onError, optimizedUrls]);
 
+    // A cached image can finish before React attaches onLoad; catch it.
+    useEffect(() => {
+      const img = imageRef.current;
+      if (img && imageSrc && img.complete && img.naturalWidth > 0) {
+        setIsLoaded(true);
+      }
+    }, [imageSrc]);
+
     const handleLoad = () => {
       if (!isLoaded) {
         setIsLoaded(true);
@@ -129,9 +138,10 @@ const ImageOptimizer: React.FC<ImageProps> = memo(
     const standardStyles =
       loadingMode !== "progressive"
         ? {
-            opacity: isLoaded ? 1 : 0.7,
-            filter: isLoaded ? "none" : "blur(8px)",
-            transition: "opacity 0.3s ease-in-out, filter 0.3s ease-in-out",
+            // A short fade from the dark placeholder. No blur: a blurred
+            // stand-in reads as a broken image while it waits.
+            opacity: isLoaded ? 1 : 0,
+            transition: "opacity 0.25s ease-out",
           }
         : {};
 

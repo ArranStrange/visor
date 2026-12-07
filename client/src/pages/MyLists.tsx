@@ -16,6 +16,8 @@ import ListRow from "@/features/lists/components/ListRow";
 import { GET_USER_LISTS } from "@/features/lists/graphql/lists";
 import { getErrorMessage } from "../utils/errorHandling";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import PageHeader from "../components/ui/PageHeader";
+import { listCoverGridSx } from "@/features/lists/listCoverGrid";
 
 interface UserList {
   id: string;
@@ -49,7 +51,7 @@ interface UserList {
 }
 
 const MyLists: React.FC = () => {
-  useDocumentMeta({ title: "My lists" });
+  useDocumentMeta({ title: "Your lists" });
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
 
@@ -94,8 +96,6 @@ const MyLists: React.FC = () => {
       <Container maxWidth="md" sx={{ mt: 4 }}>
         <Alert severity="error">
           Error loading lists: {getErrorMessage(error)}
-          <br />
-          <Typography variant="caption">User ID: {currentUser?.id}</Typography>
         </Alert>
       </Container>
     );
@@ -105,23 +105,20 @@ const MyLists: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4, mb: 20 }}>
-      <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 4 }}
-      >
-        <Typography variant="h4" component="h1">
-          My Lists
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={handleCreateList}
-        >
-          Create New List
-        </Button>
-      </Box>
+      <PageHeader
+        title="Your lists"
+        standfirst="Your collections, public and private."
+        actions={
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={handleCreateList}
+            sx={{ borderRadius: 999, px: 2.25 }}
+          >
+            New list
+          </Button>
+        }
+      />
 
       {lists.length === 0 ? (
         <Box
@@ -132,7 +129,9 @@ const MyLists: React.FC = () => {
           minHeight="400px"
           textAlign="center"
         >
-          <ListIcon sx={{ typography: "display", color: "text.secondary", mb: 2 }} />
+          <ListIcon
+            sx={{ typography: "display", color: "text.secondary", mb: 2 }}
+          />
           <Typography variant="h6" color="text.secondary" gutterBottom>
             No lists yet
           </Typography>
@@ -149,7 +148,7 @@ const MyLists: React.FC = () => {
           </Button>
         </Box>
       ) : (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <Box sx={listCoverGridSx}>
           {lists.map((list) => (
             <ListRow
               key={list.id}

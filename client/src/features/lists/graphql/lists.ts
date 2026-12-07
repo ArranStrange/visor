@@ -211,6 +211,7 @@ export const GET_LIST = gql`
       owner {
         id
         username
+        avatar
       }
       presets {
         id
