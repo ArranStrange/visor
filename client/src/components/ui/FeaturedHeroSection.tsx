@@ -1,300 +1,385 @@
 import React from "react";
+import { Avatar, Box, Button, Typography, useMediaQuery } from "@mui/material";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@apollo/client";
+import {
+  GET_FEATURED_ITEMS,
+  type GetFeaturedItemsQueryData,
+} from "../../graphql/featured";
 import {
   getResponsiveImageSrcSet,
   optimizeImageUrl,
 } from "../../utils/cloudinary";
-import { Box, Typography, Avatar } from "@mui/material";
-import { useNavigate } from "react-router-dom";
-import { useQuery } from "@apollo/client";
-import { GET_FEATURED_ITEMS } from "../../graphql/featured";
 import AnimatedBeforeAfterSlider from "../media/AnimatedBeforeAfterSlider";
 import { useMobileDetection } from "../../hooks/useMobileDetection";
+import { snapSectionSx } from "./snapSection";
 
 interface FeaturedHeroSectionProps {
   type: "preset" | "filmsim";
 }
 
+const COVER_WIDTHS = [800, 1200, 1600, 2000, 2560];
+const SLIDE_INTERVAL = 5000;
+
+// The standfirst: the description's first sentence, the way a magazine
+// opens a feature with one line under the headline.
+const firstSentence = (text?: string | null) =>
+  text
+    ?.trim()
+    .match(/^.*?[.!?](\s|$)/)?.[0]
+    .trim() ||
+  text?.trim() ||
+  "";
+
+// Like a magazine's issue line on the cover.
+const issueLabel = new Intl.DateTimeFormat(undefined, {
+  month: "long",
+  year: "numeric",
+}).format(new Date());
+
+const kickerSx = {
+  fontSize: "0.6875rem",
+  fontWeight: 600,
+  letterSpacing: "0.18em",
+  textTransform: "uppercase",
+} as const;
+
+/**
+ * A featured preset or film sim as a full-screen magazine cover: the photo
+ * fills the screen, a thin masthead sits at the top, and the headline,
+ * standfirst, byline and button sit at the bottom over a soft fade.
+ *
+ * Film sims mirror the layout (text on the right), so a film sim and a preset
+ * featured on the same page alternate like facing pages. Presets run the
+ * before/after sweep on hover; film sims crossfade through their samples.
+ */
 const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
   const navigate = useNavigate();
-  const { data, loading } = useQuery(GET_FEATURED_ITEMS);
+  const { data, loading } =
+    useQuery<GetFeaturedItemsQueryData>(GET_FEATURED_ITEMS);
   const isMobile = useMobileDetection();
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
   const [isHovered, setIsHovered] = React.useState(false);
-
-  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const [slide, setSlide] = React.useState(0);
   const touchStartX = React.useRef<number | null>(null);
-  const isNavigating = React.useRef(false);
-  const NAVIGATION_COOLDOWN_MS = 350;
 
-  if (loading) return null;
+  const isPreset = type === "preset";
+  const preset = data?.featuredPreset?.presets?.[0];
+  const filmSim = data?.featuredFilmSim?.filmSims?.[0];
+  const item = isPreset ? preset : filmSim;
 
-  const featuredItems =
-    type === "preset"
-      ? data?.featuredPreset?.presets
-      : data?.featuredFilmSim?.filmSims;
+  const samples: string[] = React.useMemo(
+    () =>
+      (filmSim?.sampleImages || [])
+        .map((s) => s?.url)
+        .filter((url): url is string => Boolean(url)),
+    [filmSim]
+  );
+  const slideCount = isPreset ? 0 : samples.length;
 
-  const item = featuredItems?.[0];
-  // Nothing featured: render nothing rather than a blank block. The home
-  // page shows the latest uploads instead.
-  if (!item) return null;
+  // Film sims: a slow crossfade through the samples.
+  React.useEffect(() => {
+    if (slideCount < 2 || prefersReducedMotion) return;
+    const timer = setInterval(
+      () => setSlide((s) => (s + 1) % slideCount),
+      SLIDE_INTERVAL
+    );
+    return () => clearInterval(timer);
+  }, [slideCount, prefersReducedMotion]);
 
-  const images: string[] =
-    type === "preset"
-      ? [item.afterImage?.url].filter(Boolean)
-      : (item.sampleImages || [])
-          .map((s: { url?: string }) => s?.url)
-          .filter(Boolean);
+  // Nothing featured: render nothing, so the page doesn't snap to an empty
+  // screen.
+  if (loading || !item) return null;
 
-  const imageUrl = images[currentIndex] || "";
-  const heroBeforeImageUrl = optimizeImageUrl(item.beforeImage?.url, 1600);
-  const heroAfterImageUrl = optimizeImageUrl(item.afterImage?.url, 1600);
-  const heroImageUrl = optimizeImageUrl(imageUrl, 1600);
+  const title = preset && isPreset ? preset.title : (filmSim?.name ?? "");
+  const href = isPreset ? `/preset/${item.slug}` : `/filmsim/${item.slug}`;
+  const standfirst = firstSentence(item.description);
+  const tags = (item.tags || [])
+    .map((tag) => tag?.displayName)
+    .filter(Boolean)
+    .slice(0, 3);
+  const mirror = !isPreset;
+  const align = mirror ? "flex-end" : "flex-start";
 
-  const goNext = () => {
-    if (images.length < 2) return;
-    setCurrentIndex((p) => (p + 1) % images.length);
-  };
-
-  const goPrev = () => {
-    if (images.length < 2) return;
-    setCurrentIndex((p) => (p - 1 + images.length) % images.length);
-  };
-  const onWheel = (e: React.WheelEvent) => {
-    if (images.length < 2 || isNavigating.current) return;
-    const deltaX = e.deltaX;
-    if (Math.abs(deltaX) < 10) return;
-    isNavigating.current = true;
-    if (deltaX > 0) goNext();
-    else goPrev();
-    setTimeout(() => {
-      isNavigating.current = false;
-    }, NAVIGATION_COOLDOWN_MS);
-  };
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (
-      images.length < 2 ||
-      touchStartX.current === null ||
-      isNavigating.current
-    )
-      return;
+    if (slideCount < 2 || touchStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(dx) > 30) {
-      isNavigating.current = true;
-      if (dx < 0) goNext();
-      else goPrev();
-      setTimeout(() => {
-        isNavigating.current = false;
-      }, NAVIGATION_COOLDOWN_MS);
-    }
     touchStartX.current = null;
+    if (Math.abs(dx) < 40) return;
+    setSlide((s) => (s + (dx < 0 ? 1 : -1) + slideCount) % slideCount);
   };
-
-  const title = type === "preset" ? item.title : item.name;
 
   return (
     <Box
+      component="section"
+      aria-label={`${isPreset ? "Featured preset" : "Featured film sim"}: ${title}`}
       sx={{
-        width: { xs: "100%", md: "70%" },
-        mx: "auto",
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        gap: { xs: 2, md: 3 },
-        py: { xs: 2, md: 4 },
+        ...snapSectionSx,
+        position: "relative",
+        overflow: "hidden",
+        cursor: "pointer",
+        bgcolor: "background.default",
       }}
+      onClick={() => navigate(href)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
     >
-      {/* Header Row: Title, Description, Avatar */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr auto", md: "1fr 1fr auto" },
-          columnGap: { xs: 1, md: 2 },
-          rowGap: { xs: 1, md: 1.5 },
-          alignItems: "center",
-          px: { xs: 1.5, sm: 2, md: 0 },
-        }}
-      >
-        <Typography
-          variant="h1"
-          sx={{
-            fontWeight: 900,
-            letterSpacing: { xs: -0.5, md: -1 },
-            fontSize: { xs: "2rem", sm: "2.6rem", md: "4rem" },
-            lineHeight: 1.03,
-            whiteSpace: "pre-wrap",
-            color: "text.primary",
-            textTransform: "uppercase",
-          }}
-        >
-          {title}
-        </Typography>
-
-        <Box sx={{ display: { xs: "none", md: "block" } }}>
-          {item.description && (
-            <Typography
-              variant="body1"
-              sx={{
-                color: (theme) => theme.palette.text.secondary,
-                display: "-webkit-box",
-                WebkitLineClamp: 3,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-                fontSize: { md: "0.88rem", lg: "0.96rem" },
-                lineHeight: 1.55,
-              }}
-            >
-              {item.description}
-            </Typography>
-          )}
-        </Box>
-
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <Avatar
-            src={optimizeImageUrl(item.creator.avatar, 100)}
-            alt={item.creator.username}
-            sx={{
-              width: { xs: 40, sm: 46 },
-              height: { xs: 40, sm: 46 },
-              cursor: "pointer",
-              boxShadow: 3,
-            }}
-            onClick={() => navigate(`/profile/${item.creator.id}`)}
-          >
-            {item.creator.username.charAt(0).toUpperCase()}
-          </Avatar>
-          <Typography variant="caption" color="text.secondary">
-            {type === "preset" ? "Featured Preset" : "Featured Film Sim"}
-          </Typography>
-        </Box>
-      </Box>
-
-      {/* Image Area (uninterrupted) */}
-      <Box
-        sx={{
-          position: "relative",
-          width: "100%",
-          flex: 1,
-          minHeight: { xs: 300, md: 420 },
-          overflow: "hidden",
-          borderRadius: { xs: 2, md: 3 },
-          cursor: "pointer",
-          boxShadow: (theme) =>
-            `0 8px 30px ${theme.palette.overlay.scrimSubtle}`,
-          transition: "transform .25s ease, box-shadow .25s ease",
-          "&:hover": {
-            transform: "translateY(-2px)",
-            boxShadow: (theme) =>
-              `0 12px 36px ${theme.palette.overlay.scrimSubtle}`,
-          },
-        }}
-        onClick={() => navigate(`/${type}/${item.slug}`)}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onWheel={onWheel}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        {/* Type badge */}
-        <Typography
-          variant="caption"
-          sx={{
-            position: "absolute",
-            top: 15,
-            left: 15,
-            zIndex: 2,
-            backgroundColor: "overlay.scrimHeavy",
-            color: "overlay.white",
-            px: 1,
-            py: 0.25,
-            borderRadius: 1,
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          {type === "preset" ? "Preset" : "Film Sim"}
-        </Typography>
-        {type === "preset" && item.afterImage?.url && item.beforeImage?.url ? (
+      {/* The photo */}
+      <Box sx={{ position: "absolute", inset: 0 }}>
+        {preset && isPreset && preset.afterImage?.url ? (
           <AnimatedBeforeAfterSlider
-            beforeImage={heroBeforeImageUrl}
-            afterImage={heroAfterImageUrl}
-            beforeImageSrcSet={getResponsiveImageSrcSet(
-              item.beforeImage.url,
-              [640, 1024, 1600]
-            )}
+            beforeImage={optimizeImageUrl(preset.beforeImage?.url, 2000)}
+            afterImage={optimizeImageUrl(preset.afterImage.url, 2000)}
+            beforeImageSrcSet={
+              preset.beforeImage?.url
+                ? getResponsiveImageSrcSet(preset.beforeImage.url, COVER_WIDTHS)
+                : undefined
+            }
             afterImageSrcSet={getResponsiveImageSrcSet(
-              item.afterImage.url,
-              [640, 1024, 1600]
+              preset.afterImage.url,
+              COVER_WIDTHS
             )}
-            sizes="(max-width: 900px) 100vw, 70vw"
-            loading="eager"
-            label={item.title}
+            sizes="100vw"
+            loading="lazy"
+            label={title}
             isMobile={isMobile}
             isHovered={isHovered}
           />
         ) : (
-          imageUrl && (
-            <img
-              src={heroImageUrl}
-              srcSet={getResponsiveImageSrcSet(imageUrl, [640, 1024, 1600])}
-              sizes="(max-width: 900px) 100vw, 70vw"
-              loading="eager"
-              alt={title}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          samples.map((url, idx) => (
+            <Box
+              key={url}
+              component="img"
+              src={optimizeImageUrl(url, 2000)}
+              srcSet={getResponsiveImageSrcSet(url, COVER_WIDTHS)}
+              sizes="100vw"
+              loading="lazy"
+              alt={`${title}, sample ${idx + 1}`}
+              aria-hidden={idx !== slide}
+              sx={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                opacity: idx === slide ? 1 : 0,
+                transition: prefersReducedMotion ? "none" : "opacity 1.2s ease",
+              }}
             />
-          )
+          ))
+        )}
+      </Box>
+
+      {/* Soft fades so the type reads on any photo */}
+      <Box
+        aria-hidden
+        sx={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 38%, rgba(0,0,0,0) 60%), linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0) 22%)",
+        }}
+      />
+
+      {/* Masthead, clear of the site header */}
+      <Box
+        sx={{
+          position: "absolute",
+          top: { xs: 72, sm: 84 },
+          left: { xs: 20, md: 40 },
+          right: { xs: 20, md: 40 },
+          pb: 1.5,
+          display: "flex",
+          flexDirection: mirror ? "row-reverse" : "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          borderBottom: "1px solid rgba(255,255,255,0.18)",
+          color: "common.white",
+          pointerEvents: "none",
+        }}
+      >
+        <Typography component="p" sx={kickerSx}>
+          {isPreset ? "Featured preset" : "Featured film sim"}
+        </Typography>
+        <Typography component="p" sx={{ ...kickerSx, opacity: 0.7 }}>
+          {issueLabel}
+        </Typography>
+      </Box>
+
+      {/* Headline block */}
+      <Box
+        sx={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          px: { xs: 2.5, md: 5 },
+          pb: { xs: 3, md: 5 },
+          display: "flex",
+          flexDirection: "column",
+          alignItems: align,
+          textAlign: mirror ? "right" : "left",
+          gap: { xs: 1.5, md: 1.75 },
+          color: "common.white",
+        }}
+      >
+        {tags.length > 0 && (
+          <Typography
+            component="p"
+            sx={{ ...kickerSx, letterSpacing: "0.12em", opacity: 0.6 }}
+          >
+            {tags.join(" · ")}
+          </Typography>
+        )}
+        <Typography
+          component="h2"
+          sx={{
+            fontWeight: 800,
+            letterSpacing: "-0.04em",
+            lineHeight: 0.92,
+            fontSize: {
+              xs: "3.25rem",
+              sm: "4.5rem",
+              md: "clamp(4.5rem, 8.5vw, 7.5rem)",
+            },
+            maxWidth: "14ch",
+            overflowWrap: "break-word",
+            m: 0,
+          }}
+        >
+          {title}
+        </Typography>
+        {standfirst && (
+          <Typography
+            sx={{
+              fontSize: { xs: "0.95rem", md: "1.0625rem" },
+              lineHeight: 1.55,
+              color: "rgba(255,255,255,0.82)",
+              maxWidth: 620,
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {standfirst}
+          </Typography>
         )}
 
-        {/* Pagination dots overlay on image */}
-        {images.length > 1 && (
+        <Box
+          sx={{
+            alignSelf: "stretch",
+            mt: 0.5,
+            display: "flex",
+            flexDirection: mirror ? "row-reverse" : "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+          }}
+        >
+          {/* Byline */}
+          <Box
+            role="link"
+            tabIndex={0}
+            aria-label={`See ${item.creator.username}'s profile`}
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/profile/${item.creator.id}`);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.stopPropagation();
+                navigate(`/profile/${item.creator.id}`);
+              }
+            }}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              color: "rgba(255,255,255,0.75)",
+              fontSize: "0.8125rem",
+              cursor: "pointer",
+              "&:hover": { color: "common.white" },
+            }}
+          >
+            <Avatar
+              src={optimizeImageUrl(item.creator.avatar, 100)}
+              alt=""
+              sx={{ width: 26, height: 26 }}
+            >
+              {item.creator.username.charAt(0).toUpperCase()}
+            </Avatar>
+            by {item.creator.username}
+          </Box>
+
           <Box
             sx={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 8,
               display: "flex",
-              justifyContent: "center",
-              gap: 1.25,
-              pointerEvents: "auto",
-              backgroundColor: "overlay.scrimHeavy",
-              py: 0.5,
-              px: 1,
-              borderRadius: 999,
-              width: "fit-content",
-              mx: "auto",
+              alignItems: "center",
+              gap: 2,
+              flexDirection: mirror ? "row" : "row-reverse",
             }}
-            onClick={(e) => e.stopPropagation()}
           >
-            {images.map((_, idx) => (
+            {slideCount > 1 && (
               <Box
-                key={idx}
-                onClick={() => setCurrentIndex(idx)}
-                sx={{
-                  width: idx === currentIndex ? 12 : 10,
-                  height: idx === currentIndex ? 12 : 10,
-                  borderRadius: "50%",
-                  backgroundColor:
-                    idx === currentIndex ? "overlay.white" : "transparent",
-                  border: "2px solid",
-                  borderColor: "overlay.white",
-                  cursor: "pointer",
-                  transition: "all .2s ease",
-                }}
-              />
-            ))}
+                sx={{ display: "flex", gap: 0.75 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {samples.map((url, idx) => (
+                  <Box
+                    key={url}
+                    component="button"
+                    type="button"
+                    aria-label={`Show sample ${idx + 1}`}
+                    aria-current={idx === slide}
+                    onClick={() => setSlide(idx)}
+                    sx={{
+                      width: 6,
+                      height: 6,
+                      p: 0,
+                      border: 0,
+                      borderRadius: "50%",
+                      bgcolor: "common.white",
+                      opacity: idx === slide ? 1 : 0.35,
+                      transition: "opacity .6s ease",
+                      cursor: "pointer",
+                    }}
+                  />
+                ))}
+              </Box>
+            )}
+            <Button
+              variant="contained"
+              endIcon={<ArrowForwardIcon fontSize="small" />}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(href);
+              }}
+              sx={{
+                borderRadius: 999,
+                px: 2.25,
+                bgcolor: "#f2f2f2",
+                color: "#111",
+                fontWeight: 600,
+                textTransform: "none",
+                whiteSpace: "nowrap",
+                boxShadow: "none",
+                "&:hover": { bgcolor: "common.white", boxShadow: "none" },
+              }}
+            >
+              {isPreset ? "View preset" : "View recipe"}
+            </Button>
           </Box>
-        )}
+        </Box>
       </Box>
     </Box>
   );

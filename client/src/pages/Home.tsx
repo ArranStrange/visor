@@ -5,16 +5,24 @@ import FeaturedListHero from "../components/ui/FeaturedListHero";
 import FeaturedPhotoBackground from "../components/ui/FeaturedPhotoBackground";
 import SearchHero from "../components/ui/SearchHero";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useHomeScrollSnap } from "../hooks/useHomeScrollSnap";
 
 const HomePage: React.FC = () => {
   // Reset the tab title that the previous page set.
   useDocumentMeta({ title: "VISOR" });
+  // Each section fills the screen, and scrolling always lands on a whole one.
+  useHomeScrollSnap();
 
   return (
     <Box>
       <Box
         sx={{
-          minHeight: "90vh",
+          // Fills the screen below the site header. It snaps by its bottom
+          // edge, so the snap point is the very top of the page and the
+          // header stays in view there.
+          // The site header is 56px on phones and 64px from sm up.
+          height: { xs: "calc(100svh - 56px)", sm: "calc(100svh - 64px)" },
+          scrollSnapAlign: "end",
           display: "flex",
           alignItems: "center",
           position: "relative",
@@ -25,17 +33,10 @@ const HomePage: React.FC = () => {
         <SearchHero />
       </Box>
 
-      <Box sx={{ my: { xs: 2, md: 2 } }}>
-        <FeaturedHeroSection type="filmsim" />
-      </Box>
-
-      <Box sx={{ my: { xs: 2, md: 2 } }}>
-        <FeaturedListHero />
-      </Box>
-
-      <Box sx={{ my: { xs: 2, md: 2 } }}>
-        <FeaturedHeroSection type="preset" />
-      </Box>
+      {/* Each renders nothing when nothing is featured. */}
+      <FeaturedHeroSection type="filmsim" />
+      <FeaturedListHero />
+      <FeaturedHeroSection type="preset" />
     </Box>
   );
 };
