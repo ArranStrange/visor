@@ -1,5 +1,6 @@
 import React from "react";
-import { Box, MenuItem, TextField } from "@mui/material";
+import { InputAdornment, MenuItem, TextField } from "@mui/material";
+import SortIcon from "@mui/icons-material/Sort";
 import type { ContentSort } from "@/types/graphql";
 import { useContentType } from "../../context/ContentTypeFilter";
 
@@ -25,34 +26,51 @@ const SORT_OPTIONS: ReadonlyArray<{ value: ContentSort; label: string }> = [
 // never claims "Newest" for a random order.
 const SHUFFLED = "SHUFFLED";
 
+/** Height shared with the controls that sit on the same row. */
+export const FILTER_CONTROL_HEIGHT = 36;
+
 const SortControl: React.FC = () => {
   const { sort, setSort, randomizeOrder, setRandomizeOrder } = useContentType();
 
   return (
-    <Box display="flex" justifyContent="center" mt={2} mb={2}>
-      <TextField
-        select
-        size="small"
-        label="Sort"
-        value={randomizeOrder ? SHUFFLED : sort}
-        onChange={(event) => {
-          const next = event.target.value;
-          if (next === SHUFFLED) setRandomizeOrder(true);
-          else setSort(next as ContentSort);
-        }}
-        // Choosing an order turns shuffle off in the context, so the two
-        // cannot both claim to be ordering the grid.
-        sx={{ minWidth: 200 }}
-        slotProps={{ htmlInput: { "aria-label": "Sort content" } }}
-      >
-        <MenuItem value={SHUFFLED}>Shuffled</MenuItem>
-        {SORT_OPTIONS.map(({ value, label }) => (
-          <MenuItem key={value} value={value}>
-            {label}
-          </MenuItem>
-        ))}
-      </TextField>
-    </Box>
+    <TextField
+      select
+      size="small"
+      value={randomizeOrder ? SHUFFLED : sort}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (next === SHUFFLED) setRandomizeOrder(true);
+        else setSort(next as ContentSort);
+      }}
+      // Choosing an order turns shuffle off in the context, so the two
+      // cannot both claim to be ordering the grid.
+      sx={{
+        flexShrink: 0,
+        "& .MuiOutlinedInput-root": {
+          height: FILTER_CONTROL_HEIGHT,
+          borderRadius: FILTER_CONTROL_HEIGHT / 2,
+          fontSize: "0.875rem",
+          pl: 1.25,
+        },
+      }}
+      slotProps={{
+        htmlInput: { "aria-label": "Sort content" },
+        input: {
+          startAdornment: (
+            <InputAdornment position="start" sx={{ mr: 0.5 }}>
+              <SortIcon fontSize="small" />
+            </InputAdornment>
+          ),
+        },
+      }}
+    >
+      <MenuItem value={SHUFFLED}>Shuffled</MenuItem>
+      {SORT_OPTIONS.map(({ value, label }) => (
+        <MenuItem key={value} value={value}>
+          {label}
+        </MenuItem>
+      ))}
+    </TextField>
   );
 };
 
