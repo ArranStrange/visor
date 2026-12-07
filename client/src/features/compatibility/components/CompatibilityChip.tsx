@@ -86,19 +86,23 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
         data-testid="compatibility-chip"
         data-status={verdict.status}
         size={size}
-        color={color}
         variant="outlined"
         icon={icon}
         label={label}
-        sx={
-          onImage
-            ? {
-                bgcolor: "rgba(0, 0, 0, 0.72)",
-                backdropFilter: "blur(4px)",
-                fontWeight: 600,
-              }
-            : undefined
-        }
+        // White text and outline like the other chips; only the icon carries
+        // the verdict's colour.
+        sx={{
+          color: onImage ? "common.white" : "text.primary",
+          borderColor: onImage ? "common.white" : "text.primary",
+          fontWeight: 600,
+          "& .MuiChip-icon": {
+            color: color === "default" ? "inherit" : `${color}.main`,
+          },
+          ...(onImage && {
+            bgcolor: "rgba(0, 0, 0, 0.72)",
+            backdropFilter: "blur(4px)",
+          }),
+        }}
       />
     </Tooltip>
   );
