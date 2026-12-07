@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Box, Chip, Container, InputBase, Divider } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
+import Tooltip from "@mui/material/Tooltip";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { getSensorByLabel } from "@/features/film-sims/utils/fujifilmSensors";
@@ -16,7 +17,9 @@ import { useCamera } from "@/context/CameraContext";
 
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import ContentTypeToggle from "../components/ui/ContentTypeToggle";
-import SortControl from "../components/ui/SortControl";
+import SortControl, {
+  FILTER_CONTROL_HEIGHT,
+} from "../components/ui/SortControl";
 import ContentGridLoader from "../components/ui/ContentGridLoader";
 import TagsList from "../components/ui/TagsList";
 import { useContentType } from "../context/ContentTypeFilter";
@@ -240,33 +243,66 @@ const SearchView: React.FC = () => {
       )}
 
       {/*
-        Outside the sensor conditional above: in sensor mode the content-type
-        toggle is replaced by the profile card, but the grid still lists film
-        sims that need ordering, so a sort control nested in that branch would
-        simply vanish.
+        One row: the camera toggle on the left, sort on the right. Sort sits
+        outside the sensor conditional above so it survives sensor mode, where
+        the grid still lists film sims that need ordering.
       */}
-      <SortControl />
-
-      {!activeSensor && camera && ENV_CONFIG.ENABLE_CAMERA_FILTER && (
-        // Never narrow the results silently: say which body is filtering and
-        // offer the way out in the same breath.
-        <Box sx={{ mt: 2 }}>
-          {/* A toggle: filled with a tick while it filters, outlined when
-              it doesn't, and the label always says what clicking does. */}
-          <Chip
-            variant={showAllGenerations ? "outlined" : "filled"}
-            color={showAllGenerations ? "default" : "primary"}
-            icon={showAllGenerations ? <CameraAltOutlinedIcon /> : <CheckIcon />}
-            label={
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.5,
+          mt: 2,
+        }}
+      >
+        {!activeSensor && camera && ENV_CONFIG.ENABLE_CAMERA_FILTER ? (
+          // Never narrow the results silently: filled with a tick while it
+          // filters, outlined when it doesn't.
+          <Tooltip
+            title={
               showAllGenerations
                 ? `Only show film sims that fit your ${camera.name}`
-                : `Film sims that fit your ${camera.name}`
+                : `Showing film sims that fit your ${camera.name}. Click to show all.`
             }
-            aria-pressed={!showAllGenerations}
-            onClick={() => setShowAllGenerations(!showAllGenerations)}
-          />
-        </Box>
-      )}
+          >
+            <Chip
+              variant={showAllGenerations ? "outlined" : "filled"}
+              color={showAllGenerations ? "default" : "primary"}
+              icon={
+                showAllGenerations ? (
+                  <CameraAltOutlinedIcon fontSize="small" />
+                ) : (
+                  <CheckIcon fontSize="small" />
+                )
+              }
+              label={`Fits my ${camera.name}`}
+              aria-label={`Only show film sims that fit your ${camera.name}`}
+              aria-pressed={!showAllGenerations}
+              onClick={() => setShowAllGenerations(!showAllGenerations)}
+              sx={{
+                height: FILTER_CONTROL_HEIGHT,
+                borderRadius: FILTER_CONTROL_HEIGHT / 2,
+                px: 0.75,
+                fontSize: "0.875rem",
+                fontWeight: 600,
+                minWidth: 0,
+                transition:
+                  "background-color .15s ease, border-color .15s ease",
+                "& .MuiChip-icon": { ml: 0.5 },
+                ...(showAllGenerations && {
+                  borderColor: "divider",
+                  color: "text.secondary",
+                }),
+              }}
+            />
+          </Tooltip>
+        ) : (
+          <Box />
+        )}
+        <SortControl />
+      </Box>
+
       <Divider sx={{ my: 2 }} />
 
       <ContentGridLoader
