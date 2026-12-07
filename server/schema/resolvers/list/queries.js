@@ -138,6 +138,7 @@ module.exports = {
   getUserLists: async (_, { userId }) => {
     try {
       const lists = await UserList.find({ owner: userId })
+        .populate("owner", "id username avatar")
         .populate({
           path: "presets",
           select: "id title slug afterImage",
@@ -160,9 +161,11 @@ module.exports = {
         return {
           ...listObj,
           id: listObj._id.toString(),
+          // A deleted owner leaves an unpopulated id; keep the id either way.
           owner: {
-            id: listObj.owner.toString(),
-            username: listObj.owner.username || "",
+            id: (listObj.owner?._id || listObj.owner).toString(),
+            username: listObj.owner?.username || "",
+            avatar: listObj.owner?.avatar || null,
           },
           presets:
             listObj.presets?.map((preset) => ({

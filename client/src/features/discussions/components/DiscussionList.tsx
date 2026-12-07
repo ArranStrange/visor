@@ -46,16 +46,21 @@ const DiscussionList: React.FC = () => {
     return () => clearTimeout(timer);
   }, [filters.search]);
 
+  // Uploads open a thread each, so the list skips threads nobody has posted
+  // in. A search still finds them.
+  const listVariables: GetDiscussionsQueryVariables = {
+    search: searchDebounced || undefined,
+    type: filters.type !== "all" ? filters.type : undefined,
+    hideEmpty: !searchDebounced,
+    page: 1,
+    limit: 20,
+  };
+
   const { loading, error, data, refetch } = useQuery<
     GetDiscussionsQueryData,
     GetDiscussionsQueryVariables
   >(GET_DISCUSSIONS, {
-    variables: {
-      search: searchDebounced || undefined,
-      type: filters.type !== "all" ? filters.type : undefined,
-      page: 1,
-      limit: 20,
-    },
+    variables: listVariables,
   });
 
   const [followDiscussion] = useMutation<
@@ -65,12 +70,7 @@ const DiscussionList: React.FC = () => {
     refetchQueries: [
       {
         query: GET_DISCUSSIONS,
-        variables: {
-          search: filters.search || undefined,
-          type: filters.type !== "all" ? filters.type : undefined,
-          page: 1,
-          limit: 20,
-        },
+        variables: listVariables,
       },
     ],
   });
@@ -82,12 +82,7 @@ const DiscussionList: React.FC = () => {
     refetchQueries: [
       {
         query: GET_DISCUSSIONS,
-        variables: {
-          search: filters.search || undefined,
-          type: filters.type !== "all" ? filters.type : undefined,
-          page: 1,
-          limit: 20,
-        },
+        variables: listVariables,
       },
     ],
   });
@@ -99,12 +94,7 @@ const DiscussionList: React.FC = () => {
     refetchQueries: [
       {
         query: GET_DISCUSSIONS,
-        variables: {
-          search: filters.search || undefined,
-          type: filters.type !== "all" ? filters.type : undefined,
-          page: 1,
-          limit: 20,
-        },
+        variables: listVariables,
       },
     ],
   });

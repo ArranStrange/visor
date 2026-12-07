@@ -6,7 +6,10 @@ const { escapeRegExp } = require("../../../utils/escapeRegExp");
 const logger = createLogger("resolvers:discussion");
 
 module.exports = {
-  getDiscussions: async (_, { page, limit, type, search, createdBy }) => {
+  getDiscussions: async (
+    _,
+    { page, limit, type, search, createdBy, hideEmpty }
+  ) => {
     try {
       const { page: safePage, limit: safeLimit, skip } = clampPagination(
         page,
@@ -44,6 +47,12 @@ module.exports = {
 
       if (createdBy) {
         query.createdBy = createdBy;
+      }
+
+      // Every upload opens a thread, so many have no posts. Starting a
+      // discussion takes you straight into it, so the list can skip these.
+      if (hideEmpty) {
+        query["posts.0"] = { $exists: true };
       }
 
       const [discussions, totalCount] = await Promise.all([

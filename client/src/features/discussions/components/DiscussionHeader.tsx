@@ -1,4 +1,5 @@
 import React from "react";
+import { pluralize } from "@/utils/pluralize";
 import {
   Box,
   Typography,
@@ -154,10 +155,10 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
           </Typography>
           <Box display="flex" gap={1}>
             <Typography variant="caption" color="text.secondary">
-              {discussion.posts.length} posts
+              {pluralize(discussion.posts.length, "post")}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {discussion.followers.length} followers
+              {pluralize(discussion.followers.length, "follower")}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Last activity {formatDate(discussion.updatedAt)}

@@ -12,8 +12,10 @@ import {
   Avatar,
   Divider,
   Typography,
+  ListItemIcon,
+  ListItemText,
 } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SearchIcon from "@mui/icons-material/Search";
 import UploadIcon from "@mui/icons-material/CloudUpload";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
@@ -24,6 +26,7 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import LoginIcon from "@mui/icons-material/Login";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import FlagIcon from "@mui/icons-material/Flag";
+import MenuIcon from "@mui/icons-material/Menu";
 import { useAuth } from "../../context/AuthContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import Logo from "../../assets/VISOR.png";
@@ -33,10 +36,15 @@ import PrimaryCameraPicker from "./PrimaryCameraPicker";
 const NavBar: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  // Below md the main sections live in a menu instead of the bar.
+  const showSectionLinks = useMediaQuery(theme.breakpoints.up("md"));
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const isAdmin = useIsAdmin();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [guestMenuAnchor, setGuestMenuAnchor] =
+    React.useState<null | HTMLElement>(null);
   const [isVisible, setIsVisible] = React.useState(true);
   const lastScrollY = React.useRef(0);
 
@@ -55,6 +63,19 @@ const NavBar: React.FC = () => {
     handleMenuClose();
   };
 
+  // Public sections, so visitors who aren't logged in can find them too.
+  const sectionLinks = [
+    { text: "Browse", to: "/search" },
+    { text: "Lists", to: "/browse-lists" },
+    { text: "Discussions", to: "/discussions" },
+  ];
+
+  const goTo = (to: string) => {
+    handleMenuClose();
+    setGuestMenuAnchor(null);
+    navigate(to);
+  };
+
   const menuItems = [
     {
       text: "Profile",
@@ -71,18 +92,22 @@ const NavBar: React.FC = () => {
       text: "Wallet",
       icon: <CameraAltIcon />,
       onClick: handleWalletClick,
-    },
-    {
-      text: "Browse Lists",
-      icon: <ListIcon />,
-      onClick: handleBrowseListsClick,
       divider: true,
     },
-    {
-      text: "Discussions",
-      icon: <ForumIcon />,
-      onClick: handleDiscussionsClick,
-    },
+    ...(showSectionLinks
+      ? []
+      : [
+          {
+            text: "Browse Lists",
+            icon: <ListIcon />,
+            onClick: handleBrowseListsClick,
+          },
+          {
+            text: "Discussions",
+            icon: <ForumIcon />,
+            onClick: handleDiscussionsClick,
+          },
+        ]),
     {
       text: "Notifications",
       icon: <NotificationsIcon />,
@@ -123,6 +148,35 @@ const NavBar: React.FC = () => {
         >
           <img src={Logo} alt="VISOR logo" style={{ height: 28 }} />
         </Box>
+
+        {showSectionLinks && (
+          <Box
+            component="nav"
+            aria-label="Sections"
+            sx={{ display: "flex", gap: 0.5, mr: "auto" }}
+          >
+            {sectionLinks.map((link) => {
+              const active = pathname.startsWith(link.to);
+              return (
+                <Button
+                  key={link.to}
+                  onClick={() => navigate(link.to)}
+                  color="inherit"
+                  size="small"
+                  aria-current={active ? "page" : undefined}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: active ? 700 : 500,
+                    opacity: active ? 1 : 0.75,
+                    "&:hover": { opacity: 1 },
+                  }}
+                >
+                  {link.text}
+                </Button>
+              );
+            })}
+          </Box>
+        )}
 
         <Box
           sx={{ display: "flex", alignItems: "center", gap: isMobile ? 1 : 2 }}
@@ -210,28 +264,54 @@ const NavBar: React.FC = () => {
                 {menuItems.map((item) => (
                   <React.Fragment key={item.text}>
                     <MenuItem onClick={item.onClick}>
-                      {item.icon}
-                      {item.text}
+                      <ListItemIcon>{item.icon}</ListItemIcon>
+                      <ListItemText>{item.text}</ListItemText>
                     </MenuItem>
                     {item.divider && <Divider />}
                   </React.Fragment>
                 ))}
                 <MenuItem onClick={handleLogout}>
-                  <LogoutIcon />
-                  Log Out
+                  <ListItemIcon>
+                    <LogoutIcon />
+                  </ListItemIcon>
+                  <ListItemText>Log Out</ListItemText>
                 </MenuItem>
               </Menu>
             </>
           ) : (
             <>
-              <IconButton
-                aria-label="Log in"
-                onClick={() => navigate("/login")}
-                color="inherit"
-                sx={{ display: { xs: "flex", sm: "none" } }}
-              >
-                <LoginIcon />
-              </IconButton>
+              {!showSectionLinks && (
+                <>
+                  <IconButton
+                    aria-label="Menu"
+                    aria-haspopup="menu"
+                    onClick={(e) => setGuestMenuAnchor(e.currentTarget)}
+                    color="inherit"
+                  >
+                    <MenuIcon />
+                  </IconButton>
+                  <Menu
+                    anchorEl={guestMenuAnchor}
+                    open={Boolean(guestMenuAnchor)}
+                    onClose={() => setGuestMenuAnchor(null)}
+                    transformOrigin={{ horizontal: "right", vertical: "top" }}
+                    anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+                  >
+                    {sectionLinks.map((link) => (
+                      <MenuItem key={link.to} onClick={() => goTo(link.to)}>
+                        {link.text}
+                      </MenuItem>
+                    ))}
+                    <Divider />
+                    <MenuItem onClick={() => goTo("/login")}>
+                      <ListItemIcon>
+                        <LoginIcon />
+                      </ListItemIcon>
+                      <ListItemText>Log in</ListItemText>
+                    </MenuItem>
+                  </Menu>
+                </>
+              )}
               <Button
                 variant="outlined"
                 color="primary"

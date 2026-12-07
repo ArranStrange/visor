@@ -29,6 +29,7 @@ export interface GetDiscussionsQueryVariables {
   type?: DiscussionTargetType;
   search?: string;
   createdBy?: string;
+  hideEmpty?: boolean;
 }
 
 export interface CreateDiscussionMutationData {
@@ -199,6 +200,7 @@ export const GET_DISCUSSIONS = gql`
     $type: DiscussionTargetType
     $search: String
     $createdBy: ID
+    $hideEmpty: Boolean
   ) {
     getDiscussions(
       page: $page
@@ -206,6 +208,7 @@ export const GET_DISCUSSIONS = gql`
       type: $type
       search: $search
       createdBy: $createdBy
+      hideEmpty: $hideEmpty
     ) {
       discussions {
         id

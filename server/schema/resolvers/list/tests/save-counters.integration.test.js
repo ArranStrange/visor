@@ -318,3 +318,22 @@ test("deleting an already-deleted list does not touch counters again", async () 
     "listB's save survives"
   );
 });
+
+test("getUserLists returns the owner's name and avatar, not a bare id", async () => {
+  const owner = await createUser();
+  await User.updateOne(
+    { _id: owner._id },
+    { avatar: "https://res.cloudinary.com/demo/image/upload/a.jpg" }
+  );
+  await createList(owner);
+
+  const queries = require("../queries");
+  const [list] = await queries.getUserLists(null, { userId: owner._id });
+
+  assert.equal(list.owner.id, owner._id.toString());
+  assert.equal(list.owner.username, owner.username);
+  assert.equal(
+    list.owner.avatar,
+    "https://res.cloudinary.com/demo/image/upload/a.jpg"
+  );
+});
