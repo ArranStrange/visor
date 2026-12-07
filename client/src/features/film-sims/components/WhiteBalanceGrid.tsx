@@ -8,7 +8,8 @@ export type WhiteBalanceShift = {
 
 interface WhiteBalanceGridProps {
   value: WhiteBalanceShift;
-  onChange: (value: WhiteBalanceShift) => void;
+  /** Leave out to show the shift read-only. */
+  onChange?: (value: WhiteBalanceShift) => void;
 }
 
 const GRID_SIZE = 19;
@@ -46,13 +47,26 @@ const WhiteBalanceGrid: React.FC<WhiteBalanceGridProps> = ({
   const range = Array.from({ length: GRID_SIZE }, (_, i) => i - 9);
   // B decreases top-to-bottom so +B (blue) sits at the top, as on-camera.
   const rows = [...range].reverse();
+  const editable = !!onChange;
 
   return (
     <Box sx={{ width: "fit-content" }}>
+      {/* +B (blue) is up and +R (red) is right, as on the camera. */}
+      <Typography
+        variant="caption"
+        sx={{
+          display: "block",
+          textAlign: "center",
+          mb: 0.5,
+          color: "#6f8cff",
+          fontWeight: 700,
+        }}
+      >
+        B
+      </Typography>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Typography variant="caption" color="text.secondary">
-          B
-        </Typography>
+        {/* Balances the R label so the grid stays centred. */}
+        <Box sx={{ width: 8 }} />
         <Box
           sx={{
             position: "relative",
@@ -71,22 +85,25 @@ const WhiteBalanceGrid: React.FC<WhiteBalanceGridProps> = ({
               return (
                 <Box
                   key={`${r},${b}`}
-                  onClick={() => onChange({ r, b })}
+                  data-selected={isSelected || undefined}
+                  onClick={editable ? () => onChange({ r, b }) : undefined}
                   sx={{
                     position: "relative",
-                    zIndex: 1,
+                    zIndex: isSelected ? 2 : 1,
                     width: DOT_SIZE,
                     height: DOT_SIZE,
                     borderRadius: "50%",
                     bgcolor: getWBColor(r, b),
                     border: isSelected ? "2px solid" : "1px solid",
                     borderColor: isSelected ? "common.white" : "divider",
-                    cursor: "pointer",
-                    transition: "border 0.1s",
-                    boxShadow: (theme) =>
-                      isSelected
-                        ? `0 0 0 1px ${theme.palette.common.black}`
-                        : undefined,
+                    cursor: editable ? "pointer" : "default",
+                    // The chosen dot grows and gets a dark ring and a glow,
+                    // so it reads at a glance even near the white centre.
+                    transform: isSelected ? "scale(1.8)" : undefined,
+                    transition: "transform 0.12s ease",
+                    boxShadow: isSelected
+                      ? "0 0 0 1px #000, 0 0 6px 2px rgba(255, 255, 255, 0.55)"
+                      : undefined,
                   }}
                 />
               );
@@ -121,15 +138,13 @@ const WhiteBalanceGrid: React.FC<WhiteBalanceGridProps> = ({
             }}
           />
         </Box>
+        <Typography
+          variant="caption"
+          sx={{ width: 8, color: "#ff6b6b", fontWeight: 700 }}
+        >
+          R
+        </Typography>
       </Box>
-
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ display: "block", textAlign: "center", mt: 0.5 }}
-      >
-        R
-      </Typography>
 
       <Typography
         variant="subtitle2"
