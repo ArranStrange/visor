@@ -16,14 +16,7 @@ const FilmSimCreatorNotes: React.FC<FilmSimCreatorNotesProps> = ({
   notes,
   creator,
 }) => (
-  <CreatorNotes
-    title="Creator's Notes"
-    notes={notes}
-    creator={creator}
-    emptyFallback="No notes provided."
-    bodyVariant="body1"
-    sx={{ mt: 4 }}
-  />
+  <CreatorNotes notes={notes} creator={creator} />
 );
 
 export default FilmSimCreatorNotes;

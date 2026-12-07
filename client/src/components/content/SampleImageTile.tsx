@@ -52,16 +52,16 @@ const SampleImageTile: React.FC<SampleImageTileProps> = ({
   const hasActions = actions.length > 0 && !!onAction;
 
   return (
-    <Box sx={{ position: "relative" }}>
+    <Box sx={{ position: "relative", height: "100%" }}>
       <img
-        src={optimizeImageUrl(url, 800)}
-        srcSet={getResponsiveImageSrcSet(url, [300, 600, 800])}
-        sizes="(max-width: 900px) 50vw, 33vw"
+        src={optimizeImageUrl(url, 1200)}
+        srcSet={getResponsiveImageSrcSet(url, [400, 800, 1200, 1600])}
+        sizes="(max-width: 900px) 80vw, 480px"
         loading="lazy"
         alt={alt}
         style={{
           width: "100%",
-          height: 200,
+          height: "100%",
           borderRadius: 12,
           cursor: "pointer",
           objectFit: "cover",

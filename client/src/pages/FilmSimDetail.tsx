@@ -1,11 +1,5 @@
 import React, { useState } from "react";
-import {
-  Container,
-  Box,
-  Divider,
-  CircularProgress,
-  Alert,
-} from "@mui/material";
+import { Container, Box, CircularProgress, Alert } from "@mui/material";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
@@ -23,7 +17,10 @@ import FilmSimCameraSettings from "@/features/film-sims/components/FilmSimCamera
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import EditFilmSimDialog from "@/features/film-sims/components/EditFilmSimDialog";
 import RecommendedPresetsManager from "@/features/film-sims/components/RecommendedPresetsManager";
-import DetailHeader from "../components/content/DetailHeader";
+import DetailOpener from "../components/content/DetailOpener";
+import DetailActionBar from "../components/content/DetailActionBar";
+import MoreLikeThis from "../components/content/MoreLikeThis";
+import SampleSlideshow from "../components/media/SampleSlideshow";
 import ContentActionsMenu from "../components/content/ContentActionsMenu";
 import ReportDialog from "@/features/moderation/components/ReportDialog";
 import DeleteContentDialog from "../components/content/DeleteContentDialog";
@@ -145,83 +142,93 @@ const FilmSimDetails: React.FC = () => {
     currentUser && filmSim.creator && currentUser.id === filmSim.creator.id;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4, position: "relative" }}>
-      <AddToListButton filmSimId={filmSim.id} itemName={filmSim.name} />
-
-      <DetailHeader
-        creator={filmSim.creator}
+    <>
+      <DetailOpener
+        mirror
+        kicker="Film sim recipe"
         title={filmSim.name}
-        featured={!!filmSim.featured}
-        isAdmin={isAdmin}
-        showMenu={!!currentUser}
-        onFeaturedToggle={handleToggleFeatured}
-        onMenuOpen={handleMenuOpen}
-        menuButtonTestId="film-sim-menu-button"
+        creator={filmSim.creator}
+        media={
+          <SampleSlideshow
+            dotsLeft
+            label={filmSim.name}
+            urls={(filmSim.sampleImages ?? [])
+              .map((image) => image?.url)
+              .filter((url): url is string => Boolean(url))}
+          />
+        }
       />
 
-      {/* Signed in only: reporting anonymously would be unattributable. */}
-      {currentUser && (
-        <ContentActionsMenu
-          anchorEl={menuAnchorEl}
-          open={menuOpen}
-          onClose={handleMenuClose}
-          isOwner={!!isOwner}
-          onEdit={handleEditClick}
-          onDelete={handleDeleteClick}
-          onReport={handleReportClick}
-          deleteTestId="film-sim-delete-menu-item"
-        />
-      )}
+      <Container maxWidth="md" sx={{ mb: 12 }}>
+        <DetailActionBar
+          featured={!!filmSim.featured}
+          isAdmin={isAdmin}
+          showMenu={!!currentUser}
+          onFeaturedToggle={handleToggleFeatured}
+          onMenuOpen={handleMenuOpen}
+          menuButtonTestId="film-sim-menu-button"
+        >
+          <AddToListButton filmSimId={filmSim.id} itemName={filmSim.name} />
+          <CompatibilityChip
+            size="medium"
+            showUnverified
+            settings={filmSim.settings}
+            compatibleSensors={filmSim.compatibleSensors}
+          />
+        </DetailActionBar>
 
-      <Box sx={{ mt: 1 }}>
-        <CompatibilityChip
-          size="medium"
-          showUnverified
-          settings={filmSim.settings}
+        {/* Signed in only: reporting anonymously would be unattributable. */}
+        {currentUser && (
+          <ContentActionsMenu
+            anchorEl={menuAnchorEl}
+            open={menuOpen}
+            onClose={handleMenuClose}
+            isOwner={!!isOwner}
+            onEdit={handleEditClick}
+            onDelete={handleDeleteClick}
+            onReport={handleReportClick}
+            deleteTestId="film-sim-delete-menu-item"
+          />
+        )}
+
+        <FilmSimDescription
+          description={filmSim.description}
+          tags={filmSim.tags}
           compatibleSensors={filmSim.compatibleSensors}
         />
-      </Box>
 
-      <FilmSimDescription
-        description={filmSim.description}
-        tags={filmSim.tags}
-        compatibleSensors={filmSim.compatibleSensors}
-      />
+        <FilmSimCameraSettings settings={filmSim.settings} />
 
-      <Divider sx={{ my: 3 }} />
+        <FilmSimSampleImages
+          filmSimName={filmSim.name}
+          sampleImages={filmSim.sampleImages}
+          onImageClick={handleImageClick}
+          showAddButton={!!currentUser}
+          canManagePhotos={!!isOwner}
+          onSetMainPhoto={photoControls.setMainPhoto}
+          onDeletePhoto={photoControls.deletePhoto}
+        />
 
-      <FilmSimCameraSettings settings={filmSim.settings} />
+        <FilmSimCreatorNotes notes={filmSim.notes} creator={filmSim.creator} />
 
-      <Divider sx={{ my: 2 }} />
+        <FilmSimRecommendedPresets
+          presets={filmSim.recommendedPresets}
+          isOwner={!!isOwner}
+          onManageClick={() => setRecommendedPresetsDialogOpen(true)}
+        />
 
-      <FilmSimSampleImages
-        filmSimName={filmSim.name}
-        sampleImages={filmSim.sampleImages}
-        onImageClick={handleImageClick}
-        showAddButton={!!currentUser}
-        canManagePhotos={!!isOwner}
-        onSetMainPhoto={photoControls.setMainPhoto}
-        onDeletePhoto={photoControls.deletePhoto}
-      />
+        <Box mt={6}>
+          <DiscussionThread
+            itemId={filmSim.id}
+            itemType="filmsim"
+            itemTitle={filmSim.name}
+            isEmbedded={true}
+            showPreviewOnly={false}
+            minimalHeader={true}
+          />
+        </Box>
 
-      <FilmSimCreatorNotes notes={filmSim.notes} creator={filmSim.creator} />
-
-      <FilmSimRecommendedPresets
-        presets={filmSim.recommendedPresets}
-        isOwner={!!isOwner}
-        onManageClick={() => setRecommendedPresetsDialogOpen(true)}
-      />
-
-      <Divider sx={{ my: 4 }} />
-
-      <DiscussionThread
-        itemId={filmSim.id}
-        itemType="filmsim"
-        itemTitle={filmSim.name}
-        isEmbedded={true}
-        showPreviewOnly={false}
-        minimalHeader={true}
-      />
+        <MoreLikeThis excludeId={filmSim.id} tagId={filmSim.tags?.[0]?.id} />
 
       <EditFilmSimDialog
         open={editDialogOpen}
@@ -265,7 +272,8 @@ const FilmSimDetails: React.FC = () => {
         filmSimName={filmSim.name}
         currentRecommendedPresets={filmSim.recommendedPresets || []}
       />
-    </Container>
+      </Container>
+    </>
   );
 };
 

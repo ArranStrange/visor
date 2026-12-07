@@ -16,17 +16,7 @@ const PresetCreatorNotes: React.FC<PresetCreatorNotesProps> = ({
   notes,
   creator,
 }) => (
-  <CreatorNotes
-    title="Creator Notes"
-    notes={notes}
-    creator={creator}
-    boldTitle
-    sx={{
-      borderRadius: 1,
-      overflow: "hidden",
-      bgcolor: "background.default",
-    }}
-  />
+  <CreatorNotes notes={notes} creator={creator} />
 );
 
 export default PresetCreatorNotes;

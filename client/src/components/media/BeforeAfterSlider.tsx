@@ -8,7 +8,10 @@ interface BeforeAfterSliderProps {
   afterImageSrcSet?: string;
   sizes?: string;
   loading?: "lazy" | "eager";
-  height?: number;
+  /** A number of pixels, or any CSS height (e.g. "100%"). */
+  height?: number | string;
+  /** Rounded corners; off when the slider runs edge to edge. */
+  rounded?: boolean;
   /** What the photos show, e.g. the preset title; used in the alt text. */
   label?: string;
 }
@@ -27,11 +30,16 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   sizes,
   loading = "lazy",
   height = 400,
+  rounded = true,
   label,
 }) => {
   const [sliderPosition, setSliderPosition] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
+  // Touch: the first movement decides. Sideways drags the divider; up or
+  // down is left to the page, so a full-screen slider never traps scrolling.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const touchAxis = useRef<"x" | "y" | null>(null);
 
   const handleMouseDown = () => {
     isDragging.current = true;
@@ -53,17 +61,30 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    e.preventDefault();
+    const touch = e.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    touchAxis.current = null;
     isDragging.current = true;
   };
 
   const handleTouchMove = (e: TouchEvent) => {
     if (!isDragging.current || !containerRef.current) return;
 
+    const touch = e.touches[0];
+    if (!touchAxis.current && touchStart.current) {
+      const dx = Math.abs(touch.clientX - touchStart.current.x);
+      const dy = Math.abs(touch.clientY - touchStart.current.y);
+      if (dx < 4 && dy < 4) return;
+      touchAxis.current = dx > dy ? "x" : "y";
+    }
+    if (touchAxis.current === "y") {
+      isDragging.current = false;
+      return;
+    }
+
     e.preventDefault();
     const container = containerRef.current;
     const rect = container.getBoundingClientRect();
-    const touch = e.touches[0];
     const x = touch.clientX - rect.left;
     const percentage = (x / rect.width) * 100;
 
@@ -96,10 +117,10 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         width: "100%",
         height: height,
         overflow: "hidden",
-        borderRadius: 2,
+        borderRadius: rounded ? 2 : 0,
         cursor: "col-resize",
         userSelect: "none",
-        touchAction: "none",
+        touchAction: "pan-y",
       }}
       onMouseDown={handleMouseDown}
       onTouchStart={handleTouchStart}

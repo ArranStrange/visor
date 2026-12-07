@@ -1,15 +1,7 @@
 import React from "react";
-import {
-  Box,
-  Typography,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  useTheme,
-} from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useNavigate } from "react-router-dom";
+import { sectionTitleSx } from "./SampleImages";
 
 interface Creator {
   id: string;
@@ -18,8 +10,9 @@ interface Creator {
 }
 
 interface CreatorNotesProps {
-  title: string;
+  title?: string;
   notes?: string;
+  /** Kept for callers; empty notes now hide the section. */
   emptyFallback?: string;
   creator?: Creator;
   boldTitle?: boolean;
@@ -27,73 +20,52 @@ interface CreatorNotesProps {
   sx?: SxProps<Theme>;
 }
 
+/**
+ * The creator's own words, set open as a short passage with a rule down the
+ * side, like a sidebar in a magazine. Hidden when there are none: the byline
+ * already sits in the opener.
+ */
 const CreatorNotes: React.FC<CreatorNotesProps> = ({
-  title,
+  title = "From the creator",
   notes,
-  emptyFallback,
   creator,
-  boldTitle = false,
-  bodyVariant = "body2",
   sx,
 }) => {
-  const theme = useTheme();
-  const navigate = useNavigate();
-
-  if (!notes && !emptyFallback) {
-    return null;
-  }
+  if (!notes?.trim()) return null;
 
   return (
-    <Box sx={sx}>
-      <Accordion>
-        <AccordionSummary
-          expandIcon={<ExpandMoreIcon />}
-          sx={{ backgroundColor: "none" }}
+    <Box component="section" sx={[{ my: { xs: 6, md: 8 } }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      <Typography component="h2" sx={{ ...sectionTitleSx, mb: 2 }}>
+        {title}
+      </Typography>
+      <Box
+        component="blockquote"
+        sx={{
+          m: 0,
+          pl: { xs: 2, md: 2.5 },
+          borderLeft: 2,
+          borderColor: "text.primary",
+          maxWidth: 680,
+        }}
+      >
+        <Typography
+          sx={{
+            fontSize: { xs: "1.0625rem", md: "1.1875rem" },
+            lineHeight: 1.6,
+            whiteSpace: "pre-line",
+          }}
         >
-          <Typography variant="h6" fontWeight={boldTitle ? "bold" : undefined}>
-            {title}
-          </Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-start",
-              gap: 2,
-            }}
+          {notes}
+        </Typography>
+        {creator && (
+          <Typography
+            component="footer"
+            sx={{ mt: 1.5, color: "text.secondary", fontSize: "0.875rem" }}
           >
-            <Typography variant={bodyVariant} color="text.secondary">
-              {notes || emptyFallback}
-            </Typography>
-            {creator && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <img
-                  src={creator.avatar}
-                  alt={creator.username}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    border: `2px solid ${theme.palette.text.primary}`,
-                    cursor: "pointer",
-                  }}
-                  onClick={() => navigate(`/profile/${creator.id}`)}
-                />
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={600}
-                  sx={{ cursor: "pointer" }}
-                  onClick={() => navigate(`/profile/${creator.id}`)}
-                >
-                  {creator.username}
-                </Typography>
-              </Box>
-            )}
-          </Box>
-        </AccordionDetails>
-      </Accordion>
+            {creator.username}
+          </Typography>
+        )}
+      </Box>
     </Box>
   );
 };
