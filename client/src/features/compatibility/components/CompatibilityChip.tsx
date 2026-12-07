@@ -89,19 +89,28 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
         variant="outlined"
         icon={icon}
         label={label}
-        // White text and outline like the other chips; only the icon carries
-        // the verdict's colour.
+        // White text on a dark fill, no outline; only the icon carries the
+        // verdict's colour. The icon gets even room on both sides so the
+        // chip can collapse to a circle around it (cards do this on hover).
         sx={{
           color: onImage ? "common.white" : "text.primary",
-          borderColor: onImage ? "common.white" : "text.primary",
+          border: "none",
+          bgcolor: onImage ? "rgba(0, 0, 0, 0.72)" : "action.selected",
           fontWeight: 600,
+          maxWidth: "100%",
+          ...(onImage && { backdropFilter: "blur(4px)" }),
           "& .MuiChip-icon": {
             color: color === "default" ? "inherit" : `${color}.main`,
+            mx: "3px",
           },
-          ...(onImage && {
-            bgcolor: "rgba(0, 0, 0, 0.72)",
-            backdropFilter: "blur(4px)",
-          }),
+          "& .MuiChip-label": {
+            pl: 0.5,
+            pr: 1.25,
+            maxWidth: 220,
+            whiteSpace: "nowrap",
+            transition:
+              "max-width .25s ease, opacity .2s ease, padding .25s ease",
+          },
         }}
       />
     </Tooltip>

@@ -49,8 +49,21 @@ export const overlayTagsContainerStyles: SxProps<Theme> = {
   justifyContent: "flex-start",
 };
 
+// While the creator avatar shows, the compatibility chip folds down to its
+// icon and steps right of the avatar (32px + 8px gap) instead of sitting
+// under it.
+const compatibilityChipBesideAvatar = {
+  "& .compatibility-chip": { transform: "translateX(40px)" },
+  "& .compatibility-chip .MuiChip-label": {
+    maxWidth: 0,
+    opacity: 0,
+    px: 0,
+  },
+};
+
 // Card hover styles
 export const getCardHoverStyles = (showOptions: boolean) => ({
+  "&:hover": compatibilityChipBesideAvatar,
   "&:hover .tags-overlay": {
     opacity: 1,
   },
@@ -72,5 +85,6 @@ export const getCardHoverStyles = (showOptions: boolean) => ({
     "& .add-to-list-button": {
       opacity: showOptions ? 1 : 0,
     },
+    ...(showOptions ? compatibilityChipBesideAvatar : {}),
   },
 });
