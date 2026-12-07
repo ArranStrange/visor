@@ -130,7 +130,18 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
 
         <Box
           className="compatibility-chip"
-          sx={{ position: "absolute", top: 8, left: 8, zIndex: 1 }}
+          // Lined up with the creator avatar (32px at the same corner); on
+          // hover the card collapses it to its icon beside the avatar.
+          sx={{
+            position: "absolute",
+            top: (theme) => theme.spacing(1.5),
+            left: (theme) => theme.spacing(1.5),
+            height: 32,
+            display: "flex",
+            alignItems: "center",
+            zIndex: 3,
+            transition: "transform .25s ease",
+          }}
           onClick={(e) => e.stopPropagation()}
         >
           <CompatibilityChip
