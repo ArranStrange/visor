@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import {
+  Avatar,
   Container,
   Box,
+  Button,
   CircularProgress,
   Alert as MuiAlert,
-  Paper,
   Snackbar,
 } from "@mui/material";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
   GET_USER_UPLOADS,
@@ -20,7 +21,9 @@ import {
   type GetPublicProfileListsQueryVariables,
 } from "@/features/lists/graphql/lists";
 import { useAuth } from "../context/AuthContext";
-import ProfileHeader from "@/features/profile/components/ProfileHeader";
+import ProfileEditor from "@/features/profile/components/ProfileEditor";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
+import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
 import PublicProfileInfo from "@/features/profile/components/PublicProfileInfo";
 import ProfileListsSection from "@/features/profile/components/ProfileListsSection";
 import ProfileUploadsGrid from "@/features/profile/components/ProfileUploadsGrid";
@@ -34,6 +37,10 @@ const PublicProfile: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editing = searchParams.get("edit") === "1";
+  const setEditing = (on: boolean) =>
+    setSearchParams(on ? { edit: "1" } : {}, { replace: true });
 
   const {
     loading: userLoading,
@@ -118,6 +125,27 @@ const PublicProfile: React.FC = () => {
       0
     );
 
+  // The banner: their most-liked photo, else the newest.
+  const coverImage = [
+    ...presets.map((p) => ({
+      url: getPresetCoverUrl(p),
+      likes: p.likes?.length || 0,
+      at: p.createdAt,
+    })),
+    ...filmSims.map((f) => ({
+      url: f.sampleImages?.[0]?.url,
+      likes: f.likes?.length || 0,
+      at: f.createdAt,
+    })),
+  ]
+    .filter((item): item is { url: string; likes: number; at: string } =>
+      Boolean(item.url)
+    )
+    .sort(
+      (x, y) =>
+        y.likes - x.likes || String(y.at).localeCompare(String(x.at))
+    )[0]?.url;
+
   const handleShare = async () => {
     const shareData = {
       title: `${user.username}'s Profile on VISOR`,
@@ -157,24 +185,33 @@ const PublicProfile: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 1, mb: 4 }}>
-      <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
-        {/* Instagram-style Header */}
+    <>
+      <ProfileCover image={coverImage} />
+      <Container maxWidth="lg" sx={{ mb: 12 }}>
         <Box
           sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "auto 1fr" },
-            gap: { xs: 2, md: 5 },
-            mb: 4,
-            alignItems: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: { xs: 1.5, md: 2 },
+            mt: coverImage ? { xs: -6, md: -9 } : { xs: 3, md: 5 },
+            position: "relative",
           }}
         >
-          <ProfileHeader
-            avatarUrl={user.avatar}
-            avatarAlt={user.username}
-            avatarSize={{ xs: 120, md: 150 }}
-          />
-
+          <Avatar
+            src={optimizeImageUrl(user.avatar, 320)}
+            alt=""
+            sx={{
+              width: { xs: 96, md: 136 },
+              height: { xs: 96, md: 136 },
+              fontSize: { xs: 36, md: 48 },
+              border: 4,
+              borderColor: "background.default",
+              bgcolor: "surface.raised",
+              color: "text.primary",
+            }}
+          >
+            {user.username.charAt(0).toUpperCase()}
+          </Avatar>
           <PublicProfileInfo
             username={user.username}
             bio={user.bio}
@@ -184,23 +221,40 @@ const PublicProfile: React.FC = () => {
             filmSimCount={filmSims.length}
             likeCount={likeCount}
             isOwnProfile={isOwnProfile}
-            onEdit={() => navigate("/profile")}
+            isEditing={editing}
+            onEdit={() => setEditing(true)}
             onShare={handleShare}
           />
         </Box>
 
-        <ProfileListsSection lists={lists} />
+        {editing && <ProfileEditor onDone={() => setEditing(false)} />}
 
         <ProfileUploadsGrid
           presets={presets}
           filmSims={filmSims}
           emptyStateMessage={
             isOwnProfile
-              ? "Start creating presets and film sims to see them here!"
-              : "This user hasn't uploaded any content yet."
+              ? "Nothing shared yet. Your presets and film sims will appear here."
+              : `${user.username} hasn't shared anything yet.`
+          }
+          emptyAction={
+            isOwnProfile ? (
+              <Button
+                variant="contained"
+                onClick={() => navigate("/upload")}
+                sx={{ borderRadius: 999, px: 2.5 }}
+              >
+                Share your first look
+              </Button>
+            ) : undefined
           }
         />
-      </Paper>
+
+        <ProfileListsSection
+          lists={lists}
+          owner={{ id: user.id, username: user.username, avatar: user.avatar }}
+        />
+      </Container>
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={4000}
@@ -215,8 +269,40 @@ const PublicProfile: React.FC = () => {
           {snackbarMessage}
         </MuiAlert>
       </Snackbar>
-    </Container>
+    </>
   );
 };
 
 export default PublicProfile;
+
+/** A wide strip of the person's best photo, fading into the page. */
+const ProfileCover: React.FC<{ image?: string }> = ({ image }) => {
+  if (!image) return null;
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        position: "relative",
+        height: { xs: 180, sm: 260, md: 340 },
+        overflow: "hidden",
+        bgcolor: "surface.sunken",
+      }}
+    >
+      <Box
+        component="img"
+        src={optimizeImageUrl(image, 1600)}
+        srcSet={getResponsiveImageSrcSet(image, [800, 1200, 1600, 2000])}
+        sizes="100vw"
+        alt=""
+        sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+      />
+      <Box
+        sx={(theme) => ({
+          position: "absolute",
+          inset: 0,
+          background: `linear-gradient(to top, ${theme.palette.background.default} 0%, rgba(0,0,0,0) 60%)`,
+        })}
+      />
+    </Box>
+  );
+};
