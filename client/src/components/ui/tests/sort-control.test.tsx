@@ -2,12 +2,15 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { ContentTypeProvider } from "@/context/ContentTypeFilter";
+import { ShuffleProvider } from "@/context/ShuffleContext";
 import SortControl from "../SortControl";
 
 const renderControl = () =>
   render(
     <ContentTypeProvider>
-      <SortControl />
+      <ShuffleProvider>
+        <SortControl />
+      </ShuffleProvider>
     </ContentTypeProvider>
   );
 
