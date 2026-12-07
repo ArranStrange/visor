@@ -1,4 +1,11 @@
-import React, { useState, useEffect, useCallback, useMemo, memo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  memo,
+} from "react";
 import { Box, useMediaQuery } from "@mui/material";
 
 interface AnimatedBeforeAfterSliderProps {
@@ -15,11 +22,39 @@ interface AnimatedBeforeAfterSliderProps {
   label?: string;
 }
 
-const ANIMATION_DURATION = 500;
-const DISPLAY_DURATION = 300;
+// A soft-edged sweep: the before image is revealed through a feathered
+// mask that travels across the photo, like light passing over it.
+const SWEEP_DURATION = 1100;
+// How long the before image holds once fully revealed.
+const HOLD_DURATION = 900;
 // Pause on the "after" image between sweeps, so the loop reads as a
 // deliberate peek rather than a strobe.
-const REST_DURATION = 900;
+const REST_DURATION = 600;
+// Leaving the card eases the before image away faster than a full sweep.
+const LEAVE_DURATION = 400;
+// Width of the soft edge, as a share of the photo's width.
+const FEATHER = 20;
+
+const easeInOut = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+// 0 shows only the after image, 1 only the before. The feathered edge starts
+// fully off the left and ends fully off the right, so neither end leaves a
+// sliver of the other photo.
+const sweepMask = (progress: number) => {
+  const edge = progress * (100 + 2 * FEATHER) - FEATHER;
+  return `linear-gradient(to right, #000 ${edge - FEATHER}%, transparent ${
+    edge + FEATHER
+  }%)`;
+};
+
+const applyMask = (node: HTMLElement | null, progress: number) => {
+  if (!node) return;
+  const mask = sweepMask(progress);
+  node.style.maskImage = mask;
+  node.style.setProperty("-webkit-mask-image", mask);
+};
 
 const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
   memo(
@@ -36,7 +71,13 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
       label,
     }) => {
       const [internalHovered, setInternalHovered] = useState(false);
-      const [sliderPosition, setSliderPosition] = useState(0);
+      // Which photo the sweep is heading to. The mask itself is animated
+      // outside React (one rAF clock writing straight to the element), so a
+      // sweep costs no re-renders and can't stutter on one.
+      const [showBefore, setShowBefore] = useState(false);
+      const [leaving, setLeaving] = useState(false);
+      const beforeNode = useRef<HTMLImageElement | null>(null);
+      const progress = useRef(0);
       const [afterImageLoaded, setAfterImageLoaded] = useState(false);
       const [beforeImageLoaded, setBeforeImageLoaded] = useState(false);
       const [beforeImageErrored, setBeforeImageErrored] = useState(false);
@@ -65,9 +106,18 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
           },
         []
       );
-      const beforeRef = useMemo(
+      const beforeLoadedCheck = useMemo(
         () => attachLoadedCheck(setBeforeImageLoaded),
         [attachLoadedCheck]
+      );
+      const beforeRef = useCallback(
+        (node: HTMLImageElement | null) => {
+          beforeNode.current = node;
+          // Start hidden, wherever the sweep last stood.
+          applyMask(node, progress.current);
+          beforeLoadedCheck(node);
+        },
+        [beforeLoadedCheck]
       );
       const afterRef = useMemo(
         () => attachLoadedCheck(setAfterImageLoaded),
@@ -92,19 +142,22 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
       const imagesReady =
         afterImageLoaded && (!hasBeforeImage || beforeImageLoaded);
 
+      // The schedule: which photo to head for, and when.
       useEffect(() => {
         if (!hasBeforeImage || !imagesReady || !isHovered) {
-          setSliderPosition(0);
+          setLeaving(true);
+          setShowBefore(false);
           return;
         }
+        setLeaving(false);
 
         // Reduced motion: no sweep — hold the comparison while hovered.
         // On mobile "hovered" never ends (tap-to-reveal has no leave
         // event), so show the before briefly and swap back instead of
         // holding it forever.
         if (prefersReducedMotion && !isMobile) {
-          setSliderPosition(100);
-          return () => setSliderPosition(0);
+          setShowBefore(true);
+          return () => setShowBefore(false);
         }
 
         let cancelled = false;
@@ -122,19 +175,15 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
         // navigates. isHovered stays true until the overlays dismiss, so
         // a loop here would sweep forever while the user scrolls.
         //
-        // Desktop: loop while hovered. The old one-shot dead-ended after
-        // a single sweep, so a pointer resting on the card saw nothing
-        // until it fully left and re-entered.
+        // Desktop: loop while hovered, so a pointer resting on the card
+        // keeps seeing the comparison.
         const cycle = () => {
-          setSliderPosition(100);
-          at(() => setSliderPosition(0), ANIMATION_DURATION + DISPLAY_DURATION);
+          setShowBefore(true);
+          at(() => setShowBefore(false), SWEEP_DURATION + HOLD_DURATION);
           if (!isMobile) {
             at(
               cycle,
-              ANIMATION_DURATION +
-                DISPLAY_DURATION +
-                ANIMATION_DURATION +
-                REST_DURATION
+              SWEEP_DURATION + HOLD_DURATION + SWEEP_DURATION + REST_DURATION
             );
           }
         };
@@ -143,7 +192,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
         return () => {
           cancelled = true;
           timers.forEach(clearTimeout);
-          setSliderPosition(0);
+          setShowBefore(false);
         };
       }, [
         isHovered,
@@ -152,6 +201,29 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
         prefersReducedMotion,
         isMobile,
       ]);
+
+      // The motion: ease the mask from wherever it is to the target.
+      useEffect(() => {
+        const target = showBefore ? 1 : 0;
+        const from = progress.current;
+        if (from === target) return;
+        if (prefersReducedMotion) {
+          progress.current = target;
+          applyMask(beforeNode.current, target);
+          return;
+        }
+        const duration =
+          (leaving ? LEAVE_DURATION : SWEEP_DURATION) * Math.abs(target - from);
+        const ease = leaving ? easeOut : easeInOut;
+        const start = performance.now();
+        let frame = requestAnimationFrame(function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          progress.current = from + (target - from) * ease(t);
+          applyMask(beforeNode.current, progress.current);
+          if (t < 1) frame = requestAnimationFrame(step);
+        });
+        return () => cancelAnimationFrame(frame);
+      }, [showBefore, leaving, prefersReducedMotion]);
 
       const handleMouseEnter = useCallback(
         (e: React.MouseEvent) => {
@@ -213,6 +285,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
               sizes={beforeImageSrcSet ? sizes : undefined}
               loading="eager"
               alt={label ? `${label}, before` : "Before"}
+              data-reveal={showBefore ? "before" : "after"}
               onLoad={() => setBeforeImageLoaded(true)}
               onError={() => setBeforeImageErrored(true)}
               sx={{
@@ -222,56 +295,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
                 objectFit: "cover",
                 top: 0,
                 left: 0,
-              }}
-              // style, not sx: these change on every animation tick, and
-              // sx would mint a new emotion class per change.
-              style={{
-                clipPath: `inset(0 ${100 - sliderPosition}% 0 0)`,
-                transition:
-                  hasBeforeImage && imagesReady && !prefersReducedMotion
-                    ? `clip-path ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`
-                    : "none",
-              }}
-            />
-          )}
-
-          {hasBeforeImage && (
-            <Box
-              // Animated values live in style (see the before image).
-              style={{
-                left: `${sliderPosition}%`,
-                // Follows the sweep rather than the hover: hides during
-                // the rest phase between loops instead of parking a
-                // hairline at the card's left edge.
-                opacity: sliderPosition > 0 ? 1 : 0,
-                transition:
-                  imagesReady && !prefersReducedMotion
-                    ? `left ${ANIMATION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease-in-out`
-                    : "none",
-              }}
-              sx={{
-                position: "absolute",
-                top: 0,
-                width: "3px",
-                height: "100%",
-                backgroundColor: "overlay.white",
-                boxShadow: (theme) =>
-                  `0 0 8px ${theme.palette.overlay.whiteSoft}`,
-                transform: "translateX(-50%)",
-                pointerEvents: "none",
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  width: "20px",
-                  height: "20px",
-                  backgroundColor: "overlay.white",
-                  borderRadius: "50%",
-                  boxShadow: (theme) =>
-                    `0 0 6px ${theme.palette.overlay.whiteSoft}, 0 2px 6px ${theme.palette.overlay.scrimMedium}`,
-                },
+                willChange: "mask-image",
               }}
             />
           )}
