@@ -1,5 +1,6 @@
 import React from "react";
 import { Chip, Tooltip } from "@mui/material";
+import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import { useNavigate } from "react-router-dom";
 import { getSensorByLabel } from "@/features/film-sims/utils/fujifilmSensors";
 
@@ -19,9 +20,12 @@ const SensorFilterChip: React.FC<SensorFilterChipProps> = ({ sensor }) => {
           : `See all ${sensor} film sims`
       }
     >
+      {/* Same quiet outline as the tags beside it; the sensor reads as text. */}
       <Chip
         label={sensor}
-        color="secondary"
+        variant="outlined"
+        icon={<CameraAltOutlinedIcon />}
+        sx={{ color: "text.secondary", borderColor: "divider" }}
         clickable
         onClick={() => navigate(`/search?sensor=${encodeURIComponent(sensor)}`)}
       />

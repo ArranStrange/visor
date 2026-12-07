@@ -102,7 +102,7 @@ const attachPresetImages = async (
 const createDiscussionForPreset = async ({ title, tags, presetId, user }) => {
   try {
     const discussion = new Discussion({
-      title: `Discussion: ${title}`,
+      title,
       linkedTo: {
         type: "preset",
         refId: presetId,

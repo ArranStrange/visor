@@ -19,7 +19,7 @@ export interface UserListDetail {
   name: string;
   description?: string | null;
   isPublic?: boolean | null;
-  owner: { id: string; username: string };
+  owner: { id: string; username: string; avatar?: string | null };
   presets: Array<GridContentData & { id: string }>;
   filmSims: Array<GridContentData & { id: string }>;
 }

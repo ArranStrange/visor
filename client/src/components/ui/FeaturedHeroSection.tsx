@@ -4,6 +4,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
+  GET_COVER_FALLBACK,
   GET_FEATURED_ITEMS,
   type GetFeaturedItemsQueryData,
 } from "../../graphql/featured";
@@ -67,8 +68,19 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
   const touchStartX = React.useRef<number | null>(null);
 
   const isPreset = type === "preset";
-  const preset = data?.featuredPreset?.presets?.[0];
-  const filmSim = data?.featuredFilmSim?.filmSims?.[0];
+  const featured = isPreset
+    ? data?.featuredPreset?.presets?.[0]
+    : data?.featuredFilmSim?.filmSims?.[0];
+  // Nothing featured: fall back to the most popular, so the cover never goes
+  // missing from the home page.
+  const { data: fallbackData, loading: fallbackLoading } =
+    useQuery<GetFeaturedItemsQueryData>(GET_COVER_FALLBACK, {
+      skip: loading || !!featured,
+    });
+  const isFallback = !featured;
+  const source = featured ? data : fallbackData;
+  const preset = source?.featuredPreset?.presets?.[0];
+  const filmSim = source?.featuredFilmSim?.filmSims?.[0];
   const item = isPreset ? preset : filmSim;
 
   const samples: string[] = React.useMemo(
@@ -92,7 +104,7 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
 
   // Nothing featured: render nothing, so the page doesn't snap to an empty
   // screen.
-  if (loading || !item) return null;
+  if (loading || fallbackLoading || !item) return null;
 
   const title = preset && isPreset ? preset.title : (filmSim?.name ?? "");
   const href = isPreset ? `/preset/${item.slug}` : `/filmsim/${item.slug}`;
@@ -118,7 +130,7 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
   return (
     <Box
       component="section"
-      aria-label={`${isPreset ? "Featured preset" : "Featured film sim"}: ${title}`}
+      aria-label={`${isFallback ? "Popular" : "Featured"} ${isPreset ? "preset" : "film sim"}: ${title}`}
       sx={{
         ...snapSectionSx,
         position: "relative",
@@ -208,7 +220,8 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
         }}
       >
         <Typography component="p" sx={kickerSx}>
-          {isPreset ? "Featured preset" : "Featured film sim"}
+          {isFallback ? "Popular" : "Featured"}{" "}
+          {isPreset ? "preset" : "film sim"}
         </Typography>
         <Typography component="p" sx={{ ...kickerSx, opacity: 0.7 }}>
           {issueLabel}

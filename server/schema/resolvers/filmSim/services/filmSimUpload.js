@@ -56,7 +56,7 @@ const attachFilmSimSampleImages = async (
 
   try {
     const discussion = new Discussion({
-      title: `Discussion: ${name}`,
+      title: name,
       linkedTo: {
         type: "filmsim",
         refId: filmSim._id,

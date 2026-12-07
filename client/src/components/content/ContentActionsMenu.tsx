@@ -3,6 +3,7 @@ import { Menu, MenuItem, ListItemIcon, ListItemText } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FlagIcon from "@mui/icons-material/Flag";
+import WallpaperIcon from "@mui/icons-material/Wallpaper";
 
 /**
  * The ⋮ menu on a preset or film sim. Owners get edit and delete; everyone
@@ -18,6 +19,10 @@ interface ContentActionsMenuProps {
   onDelete: () => void;
   onReport?: () => void;
   deleteTestId?: string;
+  /** Owners only: put this item's photo across the top of their profile. */
+  onToggleBanner?: () => void;
+  /** True when this item's photo is already the profile banner. */
+  isBanner?: boolean;
 }
 
 const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
@@ -29,6 +34,8 @@ const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
   onDelete,
   onReport,
   deleteTestId,
+  onToggleBanner,
+  isBanner = false,
 }) => {
   return (
     <Menu
@@ -48,6 +55,23 @@ const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
             <EditIcon fontSize="small" />
           </ListItemIcon>
           <ListItemText primary="Edit" />
+        </MenuItem>
+      )}
+      {isOwner && onToggleBanner && (
+        <MenuItem
+          onClick={() => {
+            onToggleBanner();
+            onClose();
+          }}
+        >
+          <ListItemIcon>
+            <WallpaperIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText
+            primary={
+              isBanner ? "Remove as profile banner" : "Use as profile banner"
+            }
+          />
         </MenuItem>
       )}
       {isOwner && (

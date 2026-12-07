@@ -24,6 +24,8 @@ interface XmpSettingsAccordionProps {
     spectrum?: string,
     key?: string
   ) => React.ReactNode;
+  /** Show as an open recipe card instead of a folded accordion. */
+  open?: boolean;
 }
 
 const XmpSettingsAccordion: React.FC<XmpSettingsAccordionProps> = ({
@@ -31,6 +33,7 @@ const XmpSettingsAccordion: React.FC<XmpSettingsAccordionProps> = ({
   settings,
   getNestedValue,
   renderSettingRow,
+  open = false,
 }) => {
   const renderSettings = (settingsList: SettingConfig[], basePath?: string) => {
     return settingsList.map(({ key, label, spectrum, path, divider = 1 }) => {
@@ -66,17 +69,20 @@ const XmpSettingsAccordion: React.FC<XmpSettingsAccordionProps> = ({
 
   const renderSpecialContent = () => {
     switch (section.title) {
-      case "Tone Curve":
-        return (
-          <ToneCurve
-            curves={{
-              rgb: normalizeToneCurve(settings.toneCurve?.rgb, "sampled"),
-              red: normalizeToneCurve(settings.toneCurve?.red, "sampled"),
-              green: normalizeToneCurve(settings.toneCurve?.green, "sampled"),
-              blue: normalizeToneCurve(settings.toneCurve?.blue, "sampled"),
-            }}
-          />
+      case "Tone Curve": {
+        const curves = {
+          rgb: normalizeToneCurve(settings.toneCurve?.rgb, "sampled"),
+          red: normalizeToneCurve(settings.toneCurve?.red, "sampled"),
+          green: normalizeToneCurve(settings.toneCurve?.green, "sampled"),
+          blue: normalizeToneCurve(settings.toneCurve?.blue, "sampled"),
+        };
+        // In the recipe, a straight line says nothing: show "Left as shot".
+        const straight = Object.values(curves).every((points) =>
+          points.every((y, i) => y === [0, 64, 128, 192, 255][i])
         );
+        if (open && straight) return null;
+        return <ToneCurve curves={curves} />;
+      }
 
       case "Color":
         return (
@@ -205,14 +211,53 @@ const XmpSettingsAccordion: React.FC<XmpSettingsAccordionProps> = ({
     }
   };
 
+  if (open) {
+    return (
+      <Box
+        component="section"
+        sx={{ pt: 2, borderTop: 1, borderColor: "divider", minWidth: 0 }}
+      >
+        <Typography
+          component="h3"
+          sx={{ fontWeight: 700, fontSize: "1.0625rem", mb: 1.5 }}
+        >
+          {section.title}
+        </Typography>
+        <Box
+          sx={{
+            "&:empty::after": {
+              content: '"Left as shot"',
+              color: "text.secondary",
+              fontSize: "0.875rem",
+            },
+          }}
+        >
+          {renderSpecialContent()}
+        </Box>
+      </Box>
+    );
+  }
+
   return (
-    <Accordion sx={{ backgroundColor: "background.default" }}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Typography variant="h6" fontWeight="bold">
+    <Accordion
+      disableGutters
+      elevation={0}
+      sx={{
+        backgroundColor: "transparent",
+        borderTop: 1,
+        borderColor: "divider",
+        borderRadius: "0 !important",
+        "&::before": { display: "none" },
+      }}
+    >
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 0 }}>
+        <Typography sx={{ fontWeight: 600, fontSize: "1rem" }}>
           {section.title}
         </Typography>
       </AccordionSummary>
-      <AccordionDetails>{renderSpecialContent()}</AccordionDetails>
+      <AccordionDetails sx={{ px: 0, pb: 3 }}>
+        {renderSpecialContent()}
+      </AccordionDetails>
     </Accordion>
   );
 };

@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Typography } from "@mui/material";
 import ContentTypeToggle from "@/components/ui/ContentTypeToggle";
 import ContentGridLoader from "@/components/ui/ContentGridLoader";
+import { sectionTitleSx } from "@/components/content/SampleImages";
 import { useContentType } from "@/context/ContentTypeFilter";
 import type { UserUploadFilmSim, UserUploadPreset } from "@/features/auth/graphql/users";
 
@@ -17,45 +18,60 @@ export interface ProfileUploadsGridProps {
   filmSims: UserUploadFilmSim[];
   emptyStateMessage: string;
   heading?: string;
+  /** A button under the empty message, e.g. a link to upload. */
+  emptyAction?: React.ReactNode;
 }
 
 const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
   presets,
   filmSims,
   emptyStateMessage,
-  heading = "Contributions",
+  heading = "Work",
+  emptyAction,
 }) => {
   const { contentType } = useContentType();
   const filteredContent = buildFilteredContent(presets, filmSims, contentType);
 
   return (
-    <>
-      <Box sx={{ mb: 3 }}>
-        <ContentTypeToggle />
-      </Box>
-
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" gutterBottom>
+    <Box component="section" sx={{ mt: { xs: 5, md: 7 } }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 2,
+          mb: 2.5,
+        }}
+      >
+        <Typography component="h2" sx={{ ...sectionTitleSx, m: 0 }}>
           {heading}
         </Typography>
+        {presets.length > 0 && filmSims.length > 0 && <ContentTypeToggle />}
       </Box>
 
-      <ContentGridLoader
-        contentType={contentType}
-        customData={filteredContent}
-      />
-
-      {filteredContent.length === 0 && (
-        <Box display="flex" flexDirection="column" alignItems="center" py={8}>
-          <Typography variant="h6" color="text.secondary" gutterBottom>
-            No content yet
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {emptyStateMessage}
-          </Typography>
+      {filteredContent.length > 0 ? (
+        <ContentGridLoader
+          contentType={contentType}
+          customData={filteredContent}
+        />
+      ) : (
+        <Box
+          sx={{
+            py: 6,
+            px: 3,
+            border: 1,
+            borderStyle: "dashed",
+            borderColor: "divider",
+            borderRadius: 1,
+            textAlign: "center",
+            color: "text.secondary",
+          }}
+        >
+          <Typography>{emptyStateMessage}</Typography>
+          {emptyAction && <Box sx={{ mt: 2 }}>{emptyAction}</Box>}
         </Box>
       )}
-    </>
+    </Box>
   );
 };
 

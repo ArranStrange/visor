@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import {
   Box,
   Container,
-  Divider,
   CircularProgress,
   Alert,
+  Typography,
 } from "@mui/material";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@apollo/client";
@@ -26,12 +26,19 @@ import { normalizeToneCurve } from "@/features/settings/utils/xmp-parser";
 import AddToListButton from "@/features/lists/components/AddToListButton";
 import XmpSettingsDisplay from "@/features/settings/components/XmpSettingsDisplay";
 import DiscussionThread from "@/features/discussions/components/DiscussionThread";
-import DetailHeader from "../components/content/DetailHeader";
+import DetailOpener from "../components/content/DetailOpener";
+import DetailActionBar from "../components/content/DetailActionBar";
+import MoreLikeThis from "../components/content/MoreLikeThis";
+import { sectionTitleSx } from "../components/content/SampleImages";
+import BeforeAfterSlider from "../components/media/BeforeAfterSlider";
+import {
+  getResponsiveImageSrcSet,
+  optimizeImageUrl,
+} from "../utils/cloudinary";
 import ContentActionsMenu from "../components/content/ContentActionsMenu";
 import ReportDialog from "@/features/moderation/components/ReportDialog";
 import DeleteContentDialog from "../components/content/DeleteContentDialog";
 import PresetDescription from "@/features/presets/components/PresetDescription";
-import PresetBeforeAfter from "@/features/presets/components/PresetBeforeAfter";
 import PresetSampleImages from "@/features/presets/components/PresetSampleImages";
 import PresetActions from "@/features/presets/components/PresetActions";
 import PresetCreatorNotes from "@/features/presets/components/PresetCreatorNotes";
@@ -45,6 +52,9 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { socialImageUrl } from "../utils/socialImage";
 import { getErrorMessage } from "../utils/errorHandling";
 import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
+import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
+
+const OPENER_WIDTHS = [800, 1200, 1600, 2000, 2560];
 
 const PresetDetails: React.FC = () => {
   const { slug } = useParams();
@@ -60,6 +70,7 @@ const PresetDetails: React.FC = () => {
 
   const preset = data?.getPreset;
   const photoControls = usePresetPhotoControls(preset?.id, refetch);
+  const { banner, setBanner } = useProfileBanner();
 
   // Download counting. The mutation has existed on the server since the
   // beginning and had never been called from anywhere, so downloads sat at
@@ -198,98 +209,111 @@ const PresetDetails: React.FC = () => {
     currentUser && preset.creator && currentUser.id === preset.creator.id;
   const beforeImage = preset.beforeImage?.url;
   const afterImage = preset.afterImage?.url;
+  const bannerUrl = getPresetCoverUrl(preset);
 
   return (
-    <Container maxWidth="md" sx={{ my: 4, position: "relative" }}>
-      <AddToListButton presetId={preset.id} itemName={preset.title} />
-
-      <DetailHeader
+    <>
+      <DetailOpener
+        kicker="Preset"
+        title={preset.title}
         creator={preset.creator}
-        title={preset.title}
-        featured={!!preset.featured}
-        isAdmin={isAdmin}
-        showMenu={!!currentUser}
-        onFeaturedToggle={handleToggleFeatured}
-        onMenuOpen={handleMenuOpen}
+        media={
+          <BeforeAfterSlider
+            beforeImage={optimizeImageUrl(beforeImage, 2000)}
+            afterImage={optimizeImageUrl(afterImage, 2000)}
+            beforeImageSrcSet={getResponsiveImageSrcSet(beforeImage, OPENER_WIDTHS)}
+            afterImageSrcSet={getResponsiveImageSrcSet(afterImage, OPENER_WIDTHS)}
+            sizes="100vw"
+            loading="eager"
+            height="100%"
+            rounded={false}
+            label={preset.title}
+          />
+        }
       />
 
-      {/* Signed in only: reporting anonymously would be unattributable. */}
-      {currentUser && (
-        <ContentActionsMenu
-          anchorEl={menuAnchorEl}
-          open={menuOpen}
-          onClose={handleMenuClose}
-          isOwner={!!isOwner}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onReport={handleReport}
-        />
-      )}
+      <Container maxWidth="md" sx={{ mb: 12 }}>
+        <DetailActionBar
+          featured={!!preset.featured}
+          isAdmin={isAdmin}
+          showMenu={!!currentUser}
+          onFeaturedToggle={handleToggleFeatured}
+          onMenuOpen={handleMenuOpen}
+        >
+          {/* The main thing people come for, so it leads the row. */}
+          <PresetActions
+            isAuthenticated={!!currentUser}
+            onDownload={handleDownloadXMP}
+          />
+          <AddToListButton presetId={preset.id} itemName={preset.title} />
+        </DetailActionBar>
 
-      <PresetDescription description={preset.description} tags={preset.tags} />
-
-      {/* The main thing people come for, so it sits with the title rather
-          than below every settings section. */}
-      <PresetActions
-        isAuthenticated={!!currentUser}
-        onDownload={handleDownloadXMP}
-      />
-
-      <Divider sx={{ my: 3 }} />
-
-      <PresetBeforeAfter
-        beforeImage={beforeImage}
-        afterImage={afterImage}
-        title={preset.title}
-      />
-
-      <Box
-        sx={{
-          borderRadius: 1,
-          overflow: "hidden",
-          bgcolor: "background.default",
-        }}
-      >
-        {preset.settings && (
-          <XmpSettingsDisplay
-            settings={convertPresetSettingsToParsedSettings(
-              preset.settings,
-              preset
-            )}
+        {/* Signed in only: reporting anonymously would be unattributable. */}
+        {currentUser && (
+          <ContentActionsMenu
+            anchorEl={menuAnchorEl}
+            open={menuOpen}
+            onClose={handleMenuClose}
+            isOwner={!!isOwner}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onReport={handleReport}
+            onToggleBanner={
+              bannerUrl
+                ? () => setBanner(banner === bannerUrl ? null : bannerUrl)
+                : undefined
+            }
+            isBanner={!!bannerUrl && banner === bannerUrl}
           />
         )}
-      </Box>
 
-      <Divider sx={{ my: 3 }} />
+        <PresetDescription description={preset.description} tags={preset.tags} />
 
-      <PresetSampleImages
-        afterImage={afterImage}
-        presetTitle={preset.title}
-        sampleImages={preset.sampleImages}
-        onImageClick={handleImageClick}
-        onAddPhotoClick={() => setAddPhotoDialogOpen(true)}
-        showAddButton={!!currentUser}
-        thumbnail={preset.thumbnail}
-        canManagePhotos={!!isOwner || isAdmin}
-        onSetCoverPhoto={photoControls.setCoverPhoto}
-        onResetCoverPhoto={photoControls.resetCoverPhoto}
-        onDeletePhoto={photoControls.deletePhoto}
-      />
+        {preset.settings && (
+          <Box component="section" sx={{ mt: { xs: 5, md: 7 } }}>
+            <Typography component="h2" sx={{ ...sectionTitleSx, mb: 2.5 }}>
+              The recipe
+            </Typography>
+            <XmpSettingsDisplay
+              layout="recipe"
+              settings={convertPresetSettingsToParsedSettings(
+                preset.settings,
+                preset
+              )}
+            />
+          </Box>
+        )}
 
-      {preset.notes && (
-        <PresetCreatorNotes notes={preset.notes} creator={preset.creator} />
-      )}
-
-      <Box mt={4}>
-        <DiscussionThread
-          itemId={preset.id}
-          itemType="preset"
-          itemTitle={preset.title}
-          isEmbedded={true}
-          showPreviewOnly={false}
-          minimalHeader={true}
+        <PresetSampleImages
+          afterImage={afterImage}
+          presetTitle={preset.title}
+          sampleImages={preset.sampleImages}
+          onImageClick={handleImageClick}
+          onAddPhotoClick={() => setAddPhotoDialogOpen(true)}
+          showAddButton={!!currentUser}
+          thumbnail={preset.thumbnail}
+          canManagePhotos={!!isOwner || isAdmin}
+          onSetCoverPhoto={photoControls.setCoverPhoto}
+          onResetCoverPhoto={photoControls.resetCoverPhoto}
+          onDeletePhoto={photoControls.deletePhoto}
         />
-      </Box>
+
+        {preset.notes && (
+          <PresetCreatorNotes notes={preset.notes} creator={preset.creator} />
+        )}
+
+        <Box mt={6}>
+          <DiscussionThread
+            itemId={preset.id}
+            itemType="preset"
+            itemTitle={preset.title}
+            isEmbedded={true}
+            showPreviewOnly={false}
+            minimalHeader={true}
+          />
+        </Box>
+
+        <MoreLikeThis excludeId={preset.id} tagId={preset.tags?.[0]?.id} />
 
       <EditPresetDialog
         open={editDialogOpen}
@@ -343,7 +367,8 @@ const PresetDetails: React.FC = () => {
         onClose={() => setFullscreenImage(null)}
         onFeaturedToggle={handleToggleFeaturedPhoto}
       />
-    </Container>
+      </Container>
+    </>
   );
 };
 

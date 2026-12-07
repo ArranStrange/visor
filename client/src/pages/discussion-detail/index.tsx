@@ -1,4 +1,6 @@
 import React from "react";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { discussionTitle } from "@/features/discussions/utils/discussionTitle";
 import { Container, Box } from "@mui/material";
 import { useQuery, useMutation } from "@apollo/client";
 import { useParams, useNavigate } from "react-router-dom";
@@ -46,6 +48,9 @@ const DiscussionDetail: React.FC = () => {
   );
 
   const discussion = discussionData?.getDiscussion;
+  useDocumentMeta({
+    title: discussion ? discussionTitle(discussion.title) : "Discussion",
+  });
 
   const itemType: "preset" | "filmsim" =
     discussion?.linkedTo?.type === "FILMSIM" ? "filmsim" : "preset";
@@ -103,8 +108,8 @@ const DiscussionDetail: React.FC = () => {
   const linkedImage = getLinkedImage();
 
   return (
-    <Container maxWidth="lg">
-      <Box py={2}>
+    <Container maxWidth="lg" sx={{ mb: 12 }}>
+      <Box py={{ xs: 2, md: 4 }}>
         <DiscussionHeader
           discussion={discussion}
           linkedImage={linkedImage}

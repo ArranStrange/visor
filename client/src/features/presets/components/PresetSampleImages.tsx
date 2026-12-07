@@ -98,8 +98,8 @@ const PresetSampleImages: React.FC<PresetSampleImagesProps> = ({
       onImageClick={onImageClick}
       emptyMessage={
         showAddButton
-          ? "No sample photos yet. Add one taken with this preset."
-          : "No sample photos yet."
+          ? "Shot something with this preset? Add your photo and show others how it looks in the wild."
+          : "Photos people take with this preset will show up here."
       }
       actionButton={
         showAddButton && onAddPhotoClick ? (
@@ -107,9 +107,9 @@ const PresetSampleImages: React.FC<PresetSampleImagesProps> = ({
             variant="outlined"
             startIcon={<AddIcon />}
             onClick={onAddPhotoClick}
-            size="small"
+            sx={{ borderRadius: 999 }}
           >
-            Add Your Photo
+            Add your photo
           </Button>
         ) : undefined
       }

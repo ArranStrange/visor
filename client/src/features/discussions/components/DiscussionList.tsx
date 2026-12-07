@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Box, Typography, CircularProgress } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
 import { useQuery, useMutation } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -174,12 +174,6 @@ const DiscussionList: React.FC = () => {
 
   return (
     <Box>
-      <Box mb={3}>
-        <Typography variant="body1" color="text.secondary">
-          Join the conversation about presets, film simulations, and photography
-        </Typography>
-      </Box>
-
       <DiscussionFiltersComponent
         filters={filters}
         onSearchChange={handleSearchChange}
@@ -195,7 +189,7 @@ const DiscussionList: React.FC = () => {
         resultCount={discussions.length}
       />
 
-      <Box>
+      <Box sx={{ mt: 2 }}>
         {discussions.length === 0 ? (
           <DiscussionEmptyState
             filters={filters}

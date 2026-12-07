@@ -1,37 +1,55 @@
 import React from "react";
-import { Card, CardContent, Typography } from "@mui/material";
-import NotificationsIcon from "@mui/icons-material/Notifications";
+import { Box, Button, Typography } from "@mui/material";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+import { useNavigate } from "react-router-dom";
 
 interface EmptyNotificationsStateProps {
   filter: "all" | "unread" | "read";
 }
 
+// A calm empty state on the page itself, with somewhere to go next.
 const EmptyNotificationsState: React.FC<EmptyNotificationsStateProps> = ({
   filter,
-}) => (
-  <Card>
-    <CardContent sx={{ textAlign: "center", py: 6 }}>
-      <NotificationsIcon
-        sx={{ typography: "display", color: "text.secondary", mb: 2 }}
-      />
-      <Typography variant="h6" color="text.secondary" gutterBottom>
-        No notifications found
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
+}) => {
+  const navigate = useNavigate();
+  return (
+    <Box
+      sx={{
+        py: { xs: 8, md: 12 },
+        borderTop: 1,
+        borderColor: "divider",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: 1.5,
+      }}
+    >
+      <NotificationsNoneIcon sx={{ fontSize: 40, color: "text.disabled" }} />
+      <Typography sx={{ fontSize: "1.25rem", fontWeight: 600 }}>
         {getEmptyMessage(filter)}
       </Typography>
-    </CardContent>
-  </Card>
-);
+      <Typography color="text.secondary" sx={{ maxWidth: 480 }}>
+        Follow a discussion or share a preset, and replies will land here.
+      </Typography>
+      <Button
+        variant="outlined"
+        onClick={() => navigate("/search")}
+        sx={{ borderRadius: 999, mt: 1 }}
+      >
+        Browse presets and film sims
+      </Button>
+    </Box>
+  );
+};
 
 function getEmptyMessage(filter: "all" | "unread" | "read"): string {
   switch (filter) {
     case "unread":
-      return "You have no unread notifications";
+      return "No unread notifications";
     case "read":
-      return "You have no read notifications";
+      return "No read notifications";
     default:
-      return "You have no notifications yet";
+      return "Nothing here yet";
   }
 }
 

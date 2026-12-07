@@ -1,34 +1,21 @@
 import React from "react";
-import {
-  ToggleButton,
-  ToggleButtonGroup,
-  Box,
-  Tooltip,
-  IconButton,
-} from "@mui/material";
+import { ToggleButton, ToggleButtonGroup, Box, Tooltip } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
-import { useShuffle } from "../../context/ShuffleContext";
 
 import DashboardCustomizeIcon from "@mui/icons-material/DashboardCustomize";
-import TuneIcon from "@mui/icons-material/Tune";
-import CameraRollIcon from "@mui/icons-material/CameraRoll";
-import ShuffleIcon from "@mui/icons-material/Shuffle";
+import { CONTENT_TYPE_ICONS } from "./ContentTypeBadge";
+
+const { preset: TuneIcon, filmsim: CameraRollIcon } = CONTENT_TYPE_ICONS;
 
 const ContentTypeToggle: React.FC = () => {
-  const { contentType, setContentType, randomizeOrder, setRandomizeOrder } =
-    useContentType();
-  const { triggerShuffle } = useShuffle();
+  // Shuffle lives in the Sort menu ("Shuffled"), not beside this toggle.
+  const { contentType, setContentType } = useContentType();
 
   const handleChange = (
     _: React.MouseEvent<HTMLElement>,
     newValue: "all" | "presets" | "films" | null
   ) => {
     if (newValue) setContentType(newValue);
-  };
-
-  const handleShuffleClick = () => {
-    setRandomizeOrder(!randomizeOrder);
-    triggerShuffle();
   };
 
   const options = [
@@ -91,29 +78,6 @@ const ContentTypeToggle: React.FC = () => {
           </Tooltip>
         ))}
       </ToggleButtonGroup>
-
-      <Tooltip
-        title={randomizeOrder ? "Disable Random Order" : "Enable Random Order"}
-      >
-        <IconButton
-          onClick={handleShuffleClick}
-          aria-label="Shuffle order"
-          aria-pressed={randomizeOrder}
-          sx={{
-            position: "absolute",
-            right: 0,
-            backgroundColor: "transparent",
-            color: randomizeOrder ? "secondary.main" : "grey.600",
-            opacity: 0.7,
-            "&:hover": {
-              opacity: 1,
-            },
-          }}
-          size="small"
-        >
-          <ShuffleIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
     </Box>
   );
 };

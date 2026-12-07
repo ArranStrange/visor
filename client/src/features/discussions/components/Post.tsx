@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import {
   Box,
-  Card,
-  CardContent,
   Avatar,
   Typography,
   IconButton,
@@ -26,7 +24,10 @@ import { useMutation } from "@apollo/client";
 import { useAuth } from "@/context/AuthContext";
 import { DiscussionPost as PostType } from "@/features/discussions/types/discussions";
 import Reply from "@/features/discussions/components/Reply";
-import { ADMIN_DELETE_POST, GET_DISCUSSION } from "@/features/discussions/graphql/discussions";
+import {
+  ADMIN_DELETE_POST,
+  GET_DISCUSSION,
+} from "@/features/discussions/graphql/discussions";
 import ReportDialog from "@/features/moderation/components/ReportDialog";
 
 interface PostProps {
@@ -128,16 +129,17 @@ const Post: React.FC<PostProps> = ({
   const isLoggedIn = !!user;
 
   return (
-    <Box sx={{ mb: 1.5 }}>
-      <Card
+    <Box>
+      {/* Flat, divided by a rule: no box around each post. */}
+      <Box
         sx={{
           position: "relative",
-          border: "1px solid",
+          borderTop: 1,
           borderColor: "divider",
-          backgroundColor: "background.paper",
+          py: 2.5,
         }}
       >
-        <CardContent sx={{ py: 2, "&:last-child": { pb: 2 } }}>
+        <Box>
           {/* Post Header */}
           <Box display="flex" alignItems="flex-start" gap={2} mb={0.5}>
             <Avatar src={post.avatar} sx={{ width: 32, height: 32 }}>
@@ -296,8 +298,8 @@ const Post: React.FC<PostProps> = ({
               )}
             </Box>
           </Box>
-        </CardContent>
-      </Card>
+        </Box>
+      </Box>
 
       {/* More options menu */}
       <Menu

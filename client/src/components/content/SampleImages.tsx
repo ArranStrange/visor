@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Box, Typography } from "@mui/material";
+import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
 import SampleImageTile, { type SampleImageAction } from "./SampleImageTile";
 import DeleteContentDialog from "./DeleteContentDialog";
 import { getErrorMessage } from "../../utils/errorHandling";
@@ -23,13 +24,23 @@ interface SampleImagesProps {
   onImageClick: (url: string, imageId?: string, isFeatured?: boolean) => void;
   actionButton?: React.ReactNode;
   emptyMessage?: string;
+  title?: string;
 }
+
+export const sectionTitleSx = {
+  fontWeight: 800,
+  letterSpacing: "-0.025em",
+  lineHeight: 1.1,
+  fontSize: { xs: "1.5rem", md: "1.875rem" },
+  m: 0,
+} as const;
 
 const SampleImages: React.FC<SampleImagesProps> = ({
   images,
   onImageClick,
   actionButton,
   emptyMessage = "No sample images yet.",
+  title = "Sample photos",
 }) => {
   const hasImages = images.length > 0;
   const [pendingConfirm, setPendingConfirm] =
@@ -60,15 +71,18 @@ const SampleImages: React.FC<SampleImagesProps> = ({
   };
 
   return (
-    <Box sx={{ mt: 4, mb: 4 }}>
+    <Box component="section" sx={{ my: { xs: 5, md: 7 } }}>
       <Box
         display="flex"
-        alignItems="center"
+        alignItems="flex-end"
         justifyContent="space-between"
-        mb={2}
+        gap={2}
+        mb={2.5}
       >
-        <Typography variant="h6">Sample Images</Typography>
-        {actionButton}
+        <Typography component="h2" sx={sectionTitleSx}>
+          {title}
+        </Typography>
+        {hasImages && actionButton}
       </Box>
       {error && (
         <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 2 }}>
@@ -76,36 +90,71 @@ const SampleImages: React.FC<SampleImagesProps> = ({
         </Alert>
       )}
       {hasImages ? (
+        // A sideways gallery of large photos that snaps one at a time.
         <Box
+          role="list"
           sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr 1fr",
-              md: "1fr 1fr",
-              lg: "repeat(3, 1fr)",
-            },
-            gap: 2,
+            display: "flex",
+            gap: { xs: 1.5, md: 2 },
+            overflowX: "auto",
+            scrollSnapType: "x mandatory",
+            scrollbarWidth: "none",
+            "&::-webkit-scrollbar": { display: "none" },
+            mx: { xs: -2, sm: 0 },
+            px: { xs: 2, sm: 0 },
+            pb: 1,
           }}
         >
           {images.map((image) => (
-            <SampleImageTile
+            <Box
+              role="listitem"
               key={image.key}
-              url={image.url}
-              alt={image.alt}
-              photoId={image.photoId}
-              isFeaturedPhoto={image.isFeaturedPhoto}
-              badge={image.badge}
-              actions={image.actions}
-              busy={busy}
-              onAction={handleAction}
-              onImageClick={onImageClick}
-            />
+              sx={{
+                flex: "0 0 auto",
+                width: images.length === 1
+                  ? { xs: "100%", md: "66%" }
+                  : { xs: "80%", sm: "56%", md: "44%" },
+                aspectRatio: "4 / 5",
+                scrollSnapAlign: "start",
+              }}
+            >
+              <SampleImageTile
+                url={image.url}
+                alt={image.alt}
+                photoId={image.photoId}
+                isFeaturedPhoto={image.isFeaturedPhoto}
+                badge={image.badge}
+                actions={image.actions}
+                busy={busy}
+                onAction={handleAction}
+                onImageClick={onImageClick}
+              />
+            </Box>
           ))}
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-          {emptyMessage}
-        </Typography>
+        <Box
+          sx={{
+            border: "1px dashed",
+            borderColor: "divider",
+            borderRadius: 1,
+            px: { xs: 3, md: 5 },
+            py: { xs: 5, md: 7 },
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: 1.5,
+          }}
+        >
+          <PhotoCameraOutlinedIcon sx={{ fontSize: 32, color: "text.disabled" }} />
+          <Typography sx={{ fontWeight: 600, fontSize: "1.125rem" }}>
+            No photos here yet
+          </Typography>
+          <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
+            {emptyMessage}
+          </Typography>
+          {actionButton && <Box sx={{ mt: 1 }}>{actionButton}</Box>}
+        </Box>
       )}
 
       <DeleteContentDialog

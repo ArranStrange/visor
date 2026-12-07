@@ -1,4 +1,5 @@
 import React, { memo, useCallback } from "react";
+import ContentTypeBadge from "@/components/ui/ContentTypeBadge";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 import {
   Typography,
@@ -125,13 +126,13 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
           <Typography variant="overlayTitle" fontWeight="bold">
             {name}
           </Typography>
-          <Typography variant="overlaySubtitle">Film Sim</Typography>
         </Box>
 
         <Box
           className="compatibility-chip"
-          // Lined up with the creator avatar (32px at the same corner); on
-          // hover the card collapses it to its icon beside the avatar.
+          // Lined up with the creator avatar (32px at the same corner). On
+          // cards it shows as its icon only, so the grid stays quiet; the
+          // tooltip and the detail page carry the words.
           sx={{
             position: "absolute",
             top: (theme) => theme.spacing(1.5),
@@ -148,8 +149,11 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
             settings={settings}
             compatibleSensors={compatibleSensors}
             onImage
+            compact
           />
         </Box>
+
+        <ContentTypeBadge type="filmsim" />
 
         <Box
           className="tags-container"

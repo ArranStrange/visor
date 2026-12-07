@@ -7,9 +7,7 @@ interface DiscussionLoadErrorProps {
   error: ApolloError;
 }
 
-const DiscussionLoadError: React.FC<DiscussionLoadErrorProps> = ({
-  error,
-}) => (
+const DiscussionLoadError: React.FC<DiscussionLoadErrorProps> = ({ error }) => (
   <Container maxWidth="lg">
     <Box py={4}>
       <Alert severity="error">

@@ -15,7 +15,8 @@ export const useCloudinary = (
       thumbnail: CloudinaryOptimizer.getThumbnail(url, aspectRatio),
       progressive: CloudinaryOptimizer.getProgressive(url),
       responsive: CloudinaryOptimizer.getResponsiveSrcSet(url, aspectRatio),
-      srcSet: getResponsiveImageSrcSet(url, [200, 300, 400]),
+      // Up to 1280 so cards stay sharp on retina screens and wide grids.
+      srcSet: getResponsiveImageSrcSet(url, [320, 480, 640, 960, 1280]),
       lazyLoad: CloudinaryOptimizer.getLazyLoadUrl(url, aspectRatio),
     };
   }, [url, aspectRatio]);

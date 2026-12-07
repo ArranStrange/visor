@@ -1,11 +1,5 @@
 import React, { useState } from "react";
-import {
-  Box,
-  TextField,
-  Button,
-  Avatar,
-  Typography,
-} from "@mui/material";
+import { Box, TextField, Button, Avatar, Typography } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
 import { useAuth } from "@/context/AuthContext";
 

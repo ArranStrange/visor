@@ -1,6 +1,7 @@
 import React from "react";
-import { Box, Typography, Button } from "@mui/material";
+import { Button } from "@mui/material";
 import MarkReadIcon from "@mui/icons-material/MarkEmailRead";
+import PageHeader from "../../components/ui/PageHeader";
 
 interface NotificationsHeaderProps {
   unreadCount: number;
@@ -13,21 +14,28 @@ const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
   totalCount,
   onMarkAllAsRead,
 }) => (
-  <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-    <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Notifications
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {unreadCount} unread • {totalCount} total
-      </Typography>
-    </Box>
-    {unreadCount > 0 && (
-      <Button variant="outlined" startIcon={<MarkReadIcon />} onClick={onMarkAllAsRead}>
-        Mark all as read
-      </Button>
-    )}
-  </Box>
+  <PageHeader
+    title="Notifications"
+    standfirst={
+      totalCount === 0
+        ? "Replies, follows and saves will show up here."
+        : unreadCount > 0
+          ? `${unreadCount} unread of ${totalCount}`
+          : "You're all caught up."
+    }
+    actions={
+      unreadCount > 0 ? (
+        <Button
+          variant="outlined"
+          startIcon={<MarkReadIcon />}
+          onClick={onMarkAllAsRead}
+          sx={{ borderRadius: 999 }}
+        >
+          Mark all as read
+        </Button>
+      ) : undefined
+    }
+  />
 );
 
 export default NotificationsHeader;

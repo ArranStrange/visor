@@ -54,6 +54,8 @@ interface CompatibilityChipProps extends CompatibilitySubject {
   showUnverified?: boolean;
   /** Sitting on a photo: give it a dark backing so it reads on any image. */
   onImage?: boolean;
+  /** Icon only (the label stays for screen readers and the tooltip). */
+  compact?: boolean;
 }
 
 const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
@@ -62,6 +64,7 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
   size = "small",
   showUnverified = false,
   onImage = false,
+  compact = false,
 }) => {
   const { cameraKey } = useCamera();
   const verdict = getCompatibilityVerdict(cameraKey, {
@@ -89,6 +92,7 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
         variant="outlined"
         icon={icon}
         label={label}
+        aria-label={label}
         // White text on a dark fill, no outline; only the icon carries the
         // verdict's colour. The icon gets even room on both sides so the
         // chip can collapse to a circle around it (cards do this on hover).
@@ -110,6 +114,7 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
             whiteSpace: "nowrap",
             transition:
               "max-width .25s ease, opacity .2s ease, padding .25s ease",
+            ...(compact && { maxWidth: 0, opacity: 0, px: 0 }),
           },
         }}
       />

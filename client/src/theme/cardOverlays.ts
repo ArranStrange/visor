@@ -40,6 +40,8 @@ export const overlayTagsContainerStyles: SxProps<Theme> = {
   left: 0,
   right: 0,
   p: 1.5,
+  // Keeps the tags clear of the content type badge in the corner.
+  pr: 6,
   background: (theme) => theme.palette.overlay.scrimRamp,
   opacity: 0,
   transition: "opacity 0.3s ease-in-out",

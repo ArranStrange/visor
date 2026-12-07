@@ -1,6 +1,4 @@
 import React from "react";
-import { Button } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
 import SampleImages, {
   SampleImageAction,
   SampleImageItem,
@@ -28,7 +26,6 @@ const FilmSimSampleImages: React.FC<FilmSimSampleImagesProps> = ({
   filmSimName,
   sampleImages = [],
   onImageClick,
-  showAddButton = false,
   canManagePhotos = false,
   onSetMainPhoto,
   onDeletePhoto,
@@ -75,19 +72,6 @@ const FilmSimSampleImages: React.FC<FilmSimSampleImagesProps> = ({
     <SampleImages
       images={images}
       onImageClick={onImageClick}
-      actionButton={
-        showAddButton ? (
-          <Button
-            variant="outlined"
-            startIcon={<AddIcon />}
-            size="small"
-            disabled={true}
-            title="Photo upload feature coming soon"
-          >
-            Add Photo
-          </Button>
-        ) : undefined
-      }
     />
   );
 };

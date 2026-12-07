@@ -321,6 +321,20 @@ module.exports = {
         updateFields.cameras = updateData.cameras;
       if (updateData.avatar !== undefined)
         updateFields.avatar = updateData.avatar;
+      if (updateData.bannerImage !== undefined) {
+        // Only our own Cloudinary images, or empty to clear.
+        const banner = updateData.bannerImage;
+        if (
+          banner !== null &&
+          banner !== "" &&
+          (typeof banner !== "string" ||
+            banner.length > 500 ||
+            !banner.startsWith("https://res.cloudinary.com/"))
+        ) {
+          throw new UserInputError("Banner must be one of your photos");
+        }
+        updateFields.bannerImage = banner || null;
+      }
       if (updateData.primaryCamera !== undefined) {
         updateFields.primaryCamera = normalizePrimaryCamera(
           updateData.primaryCamera

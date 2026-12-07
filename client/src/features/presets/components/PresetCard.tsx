@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useMemo } from "react";
+import ContentTypeBadge from "@/components/ui/ContentTypeBadge";
 import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
 import { Typography, Chip, Box, Avatar, IconButton } from "@mui/material";
 import { useNavigate } from "react-router-dom";
@@ -145,8 +146,9 @@ const PresetCard: React.FC<PresetCardProps> = memo(
           <Typography variant="overlayTitle" fontWeight="bold">
             {title}
           </Typography>
-          <Typography variant="overlaySubtitle">Lightroom Preset</Typography>
         </Box>
+
+        <ContentTypeBadge type="preset" />
 
         <Box className="tags-overlay" sx={overlayTagsContainerStyles}>
           {(tags || [])

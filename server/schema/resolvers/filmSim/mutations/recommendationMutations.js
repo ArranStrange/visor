@@ -84,13 +84,17 @@ module.exports = {
         { $set: { featured: false } }
       );
 
-      const filmSim = await FilmSim.findById(filmSimId);
+      // Set only this field: a full save() re-validates the whole document,
+      // and older film sims carry stray values (e.g. `likes: [0]`) that
+      // fail validation and blocked featuring.
+      const filmSim = await FilmSim.findByIdAndUpdate(
+        filmSimId,
+        { $set: { featured: true } },
+        { new: true }
+      );
       if (!filmSim) {
         throw new UserInputError("Film sim not found");
       }
-
-      filmSim.featured = true;
-      await filmSim.save();
 
       return filmSim;
     } catch (error) {
@@ -103,13 +107,14 @@ module.exports = {
     requireAdmin(user, "Only administrators can remove featured status");
 
     try {
-      const filmSim = await FilmSim.findById(filmSimId);
+      const filmSim = await FilmSim.findByIdAndUpdate(
+        filmSimId,
+        { $set: { featured: false } },
+        { new: true }
+      );
       if (!filmSim) {
         throw new UserInputError("Film sim not found");
       }
-
-      filmSim.featured = false;
-      await filmSim.save();
 
       return filmSim;
     } catch (error) {

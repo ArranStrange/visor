@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery, useMutation } from "@apollo/client";
 import {
-  IconButton,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -18,7 +17,7 @@ import {
   Alert,
   Box,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
+import BookmarkAddOutlinedIcon from "@mui/icons-material/BookmarkAddOutlined";
 import {
   GET_USER_LISTS_FOR_ADD_BUTTON as GET_USER_LISTS,
   ADD_TO_LIST,
@@ -116,21 +115,15 @@ const AddToListButton: React.FC<AddToListButtonProps> = ({
 
   return (
     <>
-      <IconButton
+      <Button
+        variant="outlined"
         onClick={handleClick}
-        aria-label={`Add ${itemName} to a list`}
-        sx={{
-          position: "absolute",
-          top: 16,
-          right: 16,
-          backgroundColor: "background.paper",
-          "&:hover": {
-            backgroundColor: "action.hover",
-          },
-        }}
+        aria-label={`Save ${itemName} to a list`}
+        startIcon={<BookmarkAddOutlinedIcon />}
+        sx={{ borderRadius: 999, px: 2, height: 40 }}
       >
-        <AddIcon />
-      </IconButton>
+        Save
+      </Button>
 
       <Dialog
         open={open}
@@ -138,7 +131,7 @@ const AddToListButton: React.FC<AddToListButtonProps> = ({
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Add {itemName} to List</DialogTitle>
+        <DialogTitle>Save {itemName} to a list</DialogTitle>
         <DialogContent>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>

@@ -1,19 +1,11 @@
 import React from "react";
-import {
-  Box,
-  Breadcrumbs,
-  Link,
-  Card,
-  CardContent,
-  Avatar,
-  Typography,
-  Chip,
-} from "@mui/material";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import CameraIcon from "@mui/icons-material/CameraAlt";
-import PresetIcon from "@mui/icons-material/Palette";
+import { Avatar, Box, Link, Typography } from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { formatDistanceToNow } from "date-fns";
 import { Discussion } from "@/features/discussions/types/discussions";
+import { discussionTitle } from "@/features/discussions/utils/discussionTitle";
+import { pageTitleSx } from "@/components/ui/PageHeader";
+import { pluralize } from "@/utils/pluralize";
 import {
   getResponsiveImageSrcSet,
   optimizeImageUrl,
@@ -26,115 +18,142 @@ interface DiscussionHeaderProps {
   onNavigateToLinkedItem: () => void;
 }
 
+/**
+ * The thread's opener: the photo it's about beside a large title, with what
+ * it's linked to, who started it and how lively it is. No box around it.
+ */
 const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
   discussion,
   linkedImage,
   onBackToDiscussions,
   onNavigateToLinkedItem,
 }) => {
+  const linkedName =
+    discussion.linkedTo?.preset?.title || discussion.linkedTo?.filmSim?.name;
+  const linkedKind =
+    discussion.linkedTo?.type === "FILMSIM" ? "film sim" : "preset";
+
   return (
-    <>
-      <Breadcrumbs
-        separator={<NavigateNextIcon fontSize="small" />}
-        sx={{ mb: 2 }}
+    <Box component="header" sx={{ mb: { xs: 3, md: 5 } }}>
+      <Link
+        href="/discussions"
+        onClick={onBackToDiscussions}
+        underline="hover"
+        sx={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 0.75,
+          color: "text.secondary",
+          fontSize: "0.875rem",
+          mb: { xs: 2, md: 3 },
+        }}
       >
-        <Link color="inherit" href="/discussions" onClick={onBackToDiscussions}>
-          Discussions
-        </Link>
-        <Typography color="text.primary">{discussion.title}</Typography>
-      </Breadcrumbs>
+        <ArrowBackIcon sx={{ fontSize: 16 }} />
+        Discussions
+      </Link>
 
-      <Card sx={{ mb: 2 }}>
-        <CardContent sx={{ pb: 2, "&:last-child": { pb: 2 } }}>
-          <Box display="flex" alignItems="flex-start" gap={2}>
-            {linkedImage && (
-              <Box
-                sx={{
-                  width: 120,
-                  height: 120,
-                  borderRadius: 2,
-                  overflow: "hidden",
-                  flexShrink: 0,
-                  cursor: "pointer",
-                }}
-                onClick={onNavigateToLinkedItem}
-              >
-                <img
-                  src={optimizeImageUrl(linkedImage, 480)}
-                  srcSet={getResponsiveImageSrcSet(linkedImage, [240, 480])}
-                  sizes="120px"
-                  loading="lazy"
-                  alt={
-                    discussion.linkedTo.preset?.title ||
-                    discussion.linkedTo.filmSim?.name ||
-                    ""
-                  }
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
-                />
-              </Box>
-            )}
-            <Box flex={1}>
-              <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>
-                <Avatar
-                  src={discussion.createdBy.avatar}
-                  sx={{ width: 32, height: 32 }}
-                >
-                  {discussion.createdBy.username.charAt(0).toUpperCase()}
-                </Avatar>
-                <Typography variant="body2">
-                  {discussion.createdBy.username}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {formatDate(discussion.createdAt)}
-                </Typography>
-              </Box>
-
-              <Typography variant="h5" component="h1" mb={0.5}>
-                {discussion.title}
-              </Typography>
-
-              {discussion.linkedTo && (
-                <Box display="flex" gap={1} mb={1}>
-                  <Chip
-                    icon={
-                      discussion.linkedTo.type === "PRESET" ? (
-                        <PresetIcon />
-                      ) : (
-                        <CameraIcon />
-                      )
-                    }
-                    label={
-                      discussion.linkedTo.preset?.title ||
-                      discussion.linkedTo.filmSim?.name
-                    }
-                    size="small"
-                    variant="outlined"
-                    onClick={onNavigateToLinkedItem}
-                    sx={{ cursor: "pointer" }}
-                  />
-                </Box>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: linkedImage
+            ? {
+                xs: "minmax(0,1fr)",
+                sm: "200px minmax(0,1fr)",
+                md: "260px minmax(0,1fr)",
+              }
+            : "minmax(0,1fr)",
+          gap: { xs: 2.5, sm: 4 },
+          alignItems: "end",
+        }}
+      >
+        {linkedImage && (
+          <Box
+            component="button"
+            type="button"
+            onClick={onNavigateToLinkedItem}
+            aria-label={linkedName ? `Open ${linkedName}` : "Open linked item"}
+            sx={{
+              p: 0,
+              border: 0,
+              cursor: "pointer",
+              borderRadius: 1,
+              overflow: "hidden",
+              bgcolor: "surface.raised",
+              aspectRatio: { xs: "16 / 9", sm: "4 / 5" },
+              "&:hover img": { transform: "scale(1.03)" },
+            }}
+          >
+            <img
+              src={optimizeImageUrl(linkedImage, 800)}
+              srcSet={getResponsiveImageSrcSet(
+                linkedImage,
+                [400, 600, 800, 1200]
               )}
-
-              <Box display="flex" gap={2} mt={0.5}>
-                <Typography variant="caption" color="text.secondary">
-                  {discussion.posts.length} posts
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {discussion.followers.length} followers
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Last activity {formatDate(discussion.updatedAt)}
-                </Typography>
-              </Box>
-            </Box>
+              sizes="(max-width: 600px) 100vw, 260px"
+              alt=""
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                display: "block",
+                transition: "transform .5s ease",
+              }}
+            />
           </Box>
-        </CardContent>
-      </Card>
-    </>
+        )}
+
+        <Box sx={{ minWidth: 0 }}>
+          {linkedName && (
+            <Link
+              component="button"
+              type="button"
+              onClick={onNavigateToLinkedItem}
+              underline="hover"
+              sx={{
+                color: "text.secondary",
+                fontSize: "0.875rem",
+                mb: 1,
+                display: "block",
+                textAlign: "left",
+              }}
+            >
+              On the {linkedKind} {linkedName}
+            </Link>
+          )}
+          <Typography component="h1" sx={pageTitleSx}>
+            {discussionTitle(discussion.title)}
+          </Typography>
+          <Box
+            sx={{
+              mt: 2,
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              columnGap: 1,
+              rowGap: 0.5,
+              color: "text.secondary",
+              fontSize: "0.875rem",
+            }}
+          >
+            <Avatar
+              src={discussion.createdBy.avatar}
+              alt=""
+              sx={{ width: 24, height: 24, fontSize: 12 }}
+            >
+              {discussion.createdBy.username.charAt(0).toUpperCase()}
+            </Avatar>
+            <span>
+              Started by {discussion.createdBy.username}{" "}
+              {formatDate(discussion.createdAt)}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{pluralize(discussion.posts.length, "post")}</span>
+            <span aria-hidden>·</span>
+            <span>{pluralize(discussion.followers.length, "follower")}</span>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

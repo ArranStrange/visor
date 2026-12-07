@@ -1,8 +1,9 @@
 import React from "react";
-import { Container, Box, Typography, Button } from "@mui/material";
+import { Container, Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 import DiscussionList from "@/features/discussions/components/DiscussionList";
+import PageHeader from "../components/ui/PageHeader";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const Discussions: React.FC = () => {
@@ -10,34 +11,22 @@ const Discussions: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <Container maxWidth="lg">
-      <Box py={4}>
-        <Box
-          display="flex"
-          alignItems={{ xs: "stretch", sm: "center" }}
-          flexDirection={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          mb={3}
-          gap={2}
-        >
-          <Typography variant="h4" component="h1">
-            Discussions
-          </Typography>
+    <Container maxWidth="lg" sx={{ py: 4, mb: 12 }}>
+      <PageHeader
+        title="Discussions"
+        standfirst="Notes, questions and results from people shooting with these presets and recipes."
+        actions={
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => navigate("/discussions/new")}
-            sx={{
-              alignSelf: { xs: "flex-start", sm: "center" },
-              mt: { xs: 2, sm: 0 },
-            }}
+            sx={{ borderRadius: 999, px: 2.25 }}
           >
-            Start Discussion
+            Start a discussion
           </Button>
-        </Box>
-
-        <DiscussionList />
-      </Box>
+        }
+      />
+      <DiscussionList />
     </Container>
   );
 };

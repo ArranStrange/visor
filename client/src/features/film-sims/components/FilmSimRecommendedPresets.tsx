@@ -1,14 +1,5 @@
 import React from "react";
-import {
-  Box,
-  Typography,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Chip,
-  Stack,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Box, Button, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import {
   getResponsiveImageSrcSet,
@@ -16,6 +7,7 @@ import {
 } from "@/utils/cloudinary";
 import type { PresetSummary } from "@/types/graphql";
 import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
+import { sectionTitleSx } from "@/components/content/SampleImages";
 
 interface FilmSimRecommendedPresetsProps {
   presets?: PresetSummary[];
@@ -23,161 +15,123 @@ interface FilmSimRecommendedPresetsProps {
   onManageClick: () => void;
 }
 
+/**
+ * Presets the creator pairs with this recipe, as an open row of photo tiles.
+ * Hidden when there are none, except to the owner, who can add some.
+ */
 const FilmSimRecommendedPresets: React.FC<FilmSimRecommendedPresetsProps> = ({
   presets = [],
   isOwner,
   onManageClick,
 }) => {
   const navigate = useNavigate();
+  if (presets.length === 0 && !isOwner) return null;
 
   return (
-    <Accordion>
-      <AccordionSummary
-        expandIcon={<ExpandMoreIcon />}
-        sx={{ backgroundColor: "none" }}
+    <Box component="section" sx={{ my: { xs: 5, md: 7 } }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 2,
+          mb: 2.5,
+        }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
-        >
-          <Typography variant="h6">Recommended Presets</Typography>
-          {isOwner && (
-            <div onClick={(e) => e.stopPropagation()}>
-              <Typography
-                component="span"
-                variant="body2"
-                onClick={onManageClick}
-                sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  px: 2,
-                  py: 0.5,
-                  border: "1px solid",
-                  borderColor: "primary.main",
-                  borderRadius: 1,
-                  color: "primary.main",
-                  cursor: "pointer",
-                  "&:hover": {
-                    backgroundColor: "primary.main",
-                    color: "white",
-                  },
-                  ml: 2,
-                }}
-              >
-                Manage
-              </Typography>
-            </div>
-          )}
-        </div>
-      </AccordionSummary>
-      <AccordionDetails>
+        <Box>
+          <Typography component="h2" sx={sectionTitleSx}>
+            Pairs well with
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            Lightroom presets the creator recommends with this recipe.
+          </Typography>
+        </Box>
+        {isOwner && (
+          <Button
+            variant="outlined"
+            onClick={onManageClick}
+            sx={{ borderRadius: 999, flexShrink: 0 }}
+          >
+            Manage
+          </Button>
+        )}
+      </Box>
+
+      {presets.length === 0 ? (
+        <Typography color="text.secondary">
+          None yet. Use Manage to suggest presets that suit this recipe.
+        </Typography>
+      ) : (
         <Box
+          role="list"
           sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "1fr 1fr",
-              md: "repeat(3, 1fr)",
-            },
-            gap: 2,
+            display: "flex",
+            gap: { xs: 1.5, md: 2 },
+            overflowX: "auto",
+            scrollSnapType: "x mandatory",
+            scrollbarWidth: "none",
+            "&::-webkit-scrollbar": { display: "none" },
+            pb: 1,
           }}
         >
-          {presets.length > 0 ? (
-            presets.map((preset) => (
+          {presets.map((preset) => {
+            const cover = getPresetCoverUrl(preset);
+            return (
               <Box
                 key={preset.id}
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  bgcolor: "background.default",
-                  boxShadow: 1,
-                  cursor: "pointer",
-                  "&:hover": {
-                    boxShadow: 2,
-                    bgcolor: "action.hover",
-                  },
-                }}
+                role="listitem"
                 onClick={() => navigate(`/preset/${preset.slug}`)}
+                sx={{
+                  flex: "0 0 auto",
+                  width: { xs: "62%", sm: "38%", md: "28%" },
+                  scrollSnapAlign: "start",
+                  cursor: "pointer",
+                  "&:hover img": { transform: "scale(1.04)" },
+                  "&:hover .tile-title": { textDecoration: "underline" },
+                }}
               >
-                {getPresetCoverUrl(preset) && (
-                  <Box
-                    sx={{
-                      width: "100%",
-                      height: 120,
-                      borderRadius: 1,
-                      overflow: "hidden",
-                      mb: 1,
-                    }}
-                  >
+                <Box
+                  sx={{
+                    aspectRatio: "4 / 5",
+                    borderRadius: 1,
+                    overflow: "hidden",
+                    bgcolor: "surface.raised",
+                  }}
+                >
+                  {cover && (
                     <img
-                      src={optimizeImageUrl(getPresetCoverUrl(preset), 600)}
-                      srcSet={getResponsiveImageSrcSet(
-                        getPresetCoverUrl(preset),
-                        [300, 600]
-                      )}
-                      sizes="(max-width: 900px) 100vw, 33vw"
+                      src={optimizeImageUrl(cover, 600)}
+                      srcSet={getResponsiveImageSrcSet(cover, [320, 480, 640, 960])}
+                      sizes="(max-width: 600px) 62vw, 300px"
                       loading="lazy"
-                      alt={preset.title}
+                      alt=""
                       style={{
                         width: "100%",
                         height: "100%",
                         objectFit: "cover",
+                        display: "block",
+                        transition: "transform .5s ease",
                       }}
                     />
-                  </Box>
-                )}
-                <Typography variant="h6" gutterBottom>
+                  )}
+                </Box>
+                <Typography
+                  className="tile-title"
+                  sx={{ mt: 1.25, fontWeight: 700, fontSize: "1.0625rem" }}
+                >
                   {preset.title}
                 </Typography>
                 {preset.creator && (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mb: 1 }}
-                  >
+                  <Typography color="text.secondary" sx={{ fontSize: "0.8125rem" }}>
                     by {preset.creator.username}
                   </Typography>
                 )}
-                {preset.description && (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{
-                      mb: 1,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                    }}
-                  >
-                    {preset.description}
-                  </Typography>
-                )}
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  {preset.tags?.map((tag) => (
-                    <Chip
-                      key={tag.id}
-                      label={tag.displayName}
-                      size="small"
-                      variant="outlined"
-                    />
-                  ))}
-                </Stack>
               </Box>
-            ))
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              No recommended presets available.
-            </Typography>
-          )}
+            );
+          })}
         </Box>
-      </AccordionDetails>
-    </Accordion>
+      )}
+    </Box>
   );
 };
 
