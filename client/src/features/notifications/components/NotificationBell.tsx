@@ -19,7 +19,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@/context/NotificationContext";
-import { Notification, NotificationType } from "@/features/notifications/types/notifications";
+import {
+  Notification,
+  NotificationType,
+} from "@/features/notifications/types/notifications";
 
 const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
@@ -93,6 +96,9 @@ const NotificationBell: React.FC = () => {
     <>
       <IconButton
         onClick={handleOpen}
+        aria-label={
+          unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"
+        }
         color="inherit"
         sx={{ position: "relative" }}
       >
@@ -166,7 +172,11 @@ const NotificationBell: React.FC = () => {
                     Mark all read
                   </Button>
                 )}
-                <IconButton onClick={handleClose} size="small">
+                <IconButton
+                  onClick={handleClose}
+                  size="small"
+                  aria-label="Close notifications"
+                >
                   <CloseIcon />
                 </IconButton>
               </Box>

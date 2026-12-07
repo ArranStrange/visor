@@ -17,8 +17,10 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { CREATE_LIST } from "@/features/lists/graphql/lists";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const CreateList: React.FC = () => {
+  useDocumentMeta({ title: "Create a list" });
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const [formData, setFormData] = useState({

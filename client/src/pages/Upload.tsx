@@ -11,8 +11,10 @@ import {
 import { useNavigate } from "react-router-dom";
 import TuneIcon from "@mui/icons-material/Tune";
 import CameraRollIcon from "@mui/icons-material/CameraRoll";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const Upload: React.FC = () => {
+  useDocumentMeta({ title: "Upload" });
   const navigate = useNavigate();
 
   const options = [

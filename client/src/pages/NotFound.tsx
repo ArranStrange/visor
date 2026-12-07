@@ -1,8 +1,10 @@
 import React from "react";
 import { Container, Typography, Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const NotFound: React.FC = () => {
+  useDocumentMeta({ title: "Page not found" });
   const navigate = useNavigate();
 
   return (

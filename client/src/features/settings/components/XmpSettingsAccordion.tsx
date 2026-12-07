@@ -163,7 +163,7 @@ const XmpSettingsAccordion: React.FC<XmpSettingsAccordionProps> = ({
           </Box>
         );
 
-      case "Effects (Enhanced)":
+      case "Vignette":
         return (
           <Box>
             {section.settings && renderSettings(section.settings)}

@@ -53,13 +53,11 @@ describe("PresetSampleImages photo controls", () => {
     expect(screen.queryByRole("button", { name: /Photo options/ })).toBeNull();
   });
 
-  it("badges the after image as the cover until another is chosen", () => {
+  it("leaves the after image out of the grid; it is in the slider", () => {
     renderPreset();
-    expect(screen.getAllByText("Cover")).toHaveLength(1);
-    // The after image is already the cover, so it has nothing to offer.
-    expect(
-      screen.queryByRole("button", { name: "Photo options for After applying Tropical" })
-    ).toBeNull();
+    expect(screen.queryByAltText("After applying Tropical")).toBeNull();
+    // No custom cover yet, so no badge.
+    expect(screen.queryByText("Cover")).toBeNull();
   });
 
   it("sets a sample photo as the cover", async () => {
@@ -70,14 +68,14 @@ describe("PresetSampleImages photo controls", () => {
     await waitFor(() => expect(onSetCoverPhoto).toHaveBeenCalledWith("s1"));
   });
 
-  it("offers to put the cover back on the after image", async () => {
+  it("badges a chosen cover and offers to go back to the after image", async () => {
     const { onResetCoverPhoto } = renderPreset({ thumbnail: samples[1].url });
+    expect(screen.getAllByText("Cover")).toHaveLength(1);
     openMenu("Market");
-    expect(menuItems()).toEqual(["Delete photo"]);
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-
-    openMenu("After applying Tropical");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Set as cover" }));
+    expect(menuItems()).toEqual(["Use the after image as cover", "Delete photo"]);
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Use the after image as cover" })
+    );
     await waitFor(() => expect(onResetCoverPhoto).toHaveBeenCalled());
   });
 

@@ -14,8 +14,10 @@ import { useMutation } from "@apollo/client";
 import { LOGIN_USER } from "@/features/auth/graphql/users";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const Login: React.FC = () => {
+  useDocumentMeta({ title: "Log in" });
   const navigate = useNavigate();
   const { login } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });

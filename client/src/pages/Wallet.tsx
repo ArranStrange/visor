@@ -42,11 +42,13 @@ import {
 } from "@/features/film-sims/utils/fujifilmSensors";
 import { isUnreachableError } from "@/utils/errorHandling";
 import { formatDate } from "@/utils/dateUtils";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 // The wallet: what's in the camera right now. One loadout is active per
 // body; slots render at stable positions C1..Cn including empties, so the
 // screen always mirrors the physical dial.
 const Wallet: React.FC = () => {
+  useDocumentMeta({ title: "Wallet" });
   const { isAuthenticated, user } = useAuth();
   const { data, loading, error } = useQuery<GetMyLoadoutsData>(
     GET_MY_LOADOUTS,

@@ -17,7 +17,10 @@ import {
 } from "@/features/presets/graphql/presets";
 import { useAuth } from "../context/AuthContext";
 import { useFeatured } from "../hooks/useFeatured";
-import { downloadXMP, type PresetData } from "@/features/presets/utils/xmp-compiler";
+import {
+  downloadXMP,
+  type PresetData,
+} from "@/features/presets/utils/xmp-compiler";
 import { convertPresetSettingsToParsedSettings } from "@/features/presets/utils/presetDetailUtils";
 import { normalizeToneCurve } from "@/features/settings/utils/xmp-parser";
 import AddToListButton from "@/features/lists/components/AddToListButton";
@@ -225,9 +228,20 @@ const PresetDetails: React.FC = () => {
 
       <PresetDescription description={preset.description} tags={preset.tags} />
 
+      {/* The main thing people come for, so it sits with the title rather
+          than below every settings section. */}
+      <PresetActions
+        isAuthenticated={!!currentUser}
+        onDownload={handleDownloadXMP}
+      />
+
       <Divider sx={{ my: 3 }} />
 
-      <PresetBeforeAfter beforeImage={beforeImage} afterImage={afterImage} />
+      <PresetBeforeAfter
+        beforeImage={beforeImage}
+        afterImage={afterImage}
+        title={preset.title}
+      />
 
       <Box
         sx={{
@@ -260,11 +274,6 @@ const PresetDetails: React.FC = () => {
         onSetCoverPhoto={photoControls.setCoverPhoto}
         onResetCoverPhoto={photoControls.resetCoverPhoto}
         onDeletePhoto={photoControls.deletePhoto}
-      />
-
-      <PresetActions
-        isAuthenticated={!!currentUser}
-        onDownload={handleDownloadXMP}
       />
 
       {preset.notes && (

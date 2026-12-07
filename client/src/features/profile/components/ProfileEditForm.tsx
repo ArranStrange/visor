@@ -57,41 +57,61 @@ const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
           Bio
         </Typography>
-        <TextField
-          fullWidth
-          multiline
-          rows={4}
-          name="bio"
-          value={bio}
-          onChange={onFieldChange}
-          disabled={!isEditing}
-          placeholder="Tell us about yourself..."
-        />
+        {/* Plain text until editing, so fields never look editable when
+            they aren't. */}
+        {isEditing ? (
+          <TextField
+            fullWidth
+            multiline
+            rows={4}
+            name="bio"
+            value={bio}
+            onChange={onFieldChange}
+            placeholder="Tell us about yourself..."
+          />
+        ) : (
+          <Typography
+            variant="body1"
+            color={bio ? "text.primary" : "text.secondary"}
+            sx={{ whiteSpace: "pre-line" }}
+          >
+            {bio || "No bio yet."}
+          </Typography>
+        )}
       </Box>
 
       <Box>
         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
           Instagram
         </Typography>
-        <TextField
-          fullWidth
-          name="instagram"
-          value={instagram}
-          onChange={onFieldChange}
-          disabled={!isEditing}
-          placeholder="@username"
-          InputProps={{
-            startAdornment: (
-              <InstagramIcon sx={{ mr: 1, color: "text.secondary" }} />
-            ),
-          }}
-        />
+        {isEditing ? (
+          <TextField
+            fullWidth
+            name="instagram"
+            value={instagram}
+            onChange={onFieldChange}
+            placeholder="@username"
+            InputProps={{
+              startAdornment: (
+                <InstagramIcon sx={{ mr: 1, color: "text.secondary" }} />
+              ),
+            }}
+          />
+        ) : (
+          <Box display="flex" alignItems="center" gap={1}>
+            <InstagramIcon sx={{ color: "text.secondary" }} />
+            <Typography color={instagram ? "text.primary" : "text.secondary"}>
+              {instagram ? `@${instagram.replace(/^@/, "")}` : "Not added"}
+            </Typography>
+          </Box>
+        )}
       </Box>
 
       <Box>
         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
           Cameras
         </Typography>
+        {isEditing && (
         <Box display="flex" gap={1} mb={2}>
           <Autocomplete
             fullWidth
@@ -102,7 +122,6 @@ const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
             }
             inputValue={newCamera}
             onInputChange={(_, value) => onNewCameraChange(value)}
-            disabled={!isEditing}
             renderInput={(params) => (
               <TextField
                 {...params}
@@ -119,11 +138,12 @@ const ProfileEditForm: React.FC<ProfileEditFormProps> = ({
           <Button
             variant="contained"
             onClick={onAddCamera}
-            disabled={!isEditing || !newCamera.trim()}
+            disabled={!newCamera.trim()}
           >
             Add
           </Button>
         </Box>
+        )}
         <CameraChips
           cameras={cameras}
           onRemove={isEditing ? onRemoveCamera : undefined}

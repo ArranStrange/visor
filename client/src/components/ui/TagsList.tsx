@@ -72,6 +72,13 @@ const TagsList: React.FC<TagsListProps> = ({
         sx={{
           overflowX: "auto",
           scrollbarWidth: "none",
+          // Fade the last tags out so the row reads as scrollable rather
+          // than cut off mid-word; padding lets the final tag scroll clear.
+          maskImage:
+            "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
+          pr: 5,
           "&::-webkit-scrollbar": { display: "none" },
           flex: 1,
           scrollSnapType: "x mandatory",

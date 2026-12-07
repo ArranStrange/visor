@@ -118,6 +118,7 @@ const AddToListButton: React.FC<AddToListButtonProps> = ({
     <>
       <IconButton
         onClick={handleClick}
+        aria-label={`Add ${itemName} to a list`}
         sx={{
           position: "absolute",
           top: 16,

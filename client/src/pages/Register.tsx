@@ -20,8 +20,10 @@ import {
   PASSWORD_HINT,
   validatePassword,
 } from "@/features/auth/utils/passwordRules";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const Register: React.FC = () => {
+  useDocumentMeta({ title: "Sign up" });
   const navigate = useNavigate();
   const [form, setForm] = useState({
     username: "",

@@ -16,6 +16,7 @@ import TagsList from "../components/ui/TagsList";
 import SearchIcon from "@mui/icons-material/Search";
 import { useTags } from "../context/TagContext";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 interface UserList {
   id: string;
@@ -65,6 +66,7 @@ interface BrowseUserListsData {
 }
 
 const BrowseLists: React.FC = () => {
+  useDocumentMeta({ title: "Browse lists" });
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeTagId, setActiveTagId] = useState<string | null>(null);

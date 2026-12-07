@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  memo,
-} from "react";
+import React, { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { Box, useMediaQuery } from "@mui/material";
 
 interface AnimatedBeforeAfterSliderProps {
@@ -17,6 +11,8 @@ interface AnimatedBeforeAfterSliderProps {
   height?: number;
   isMobile?: boolean;
   isHovered?: boolean;
+  /** What the photos show, e.g. the preset title; used in the alt text. */
+  label?: string;
 }
 
 const ANIMATION_DURATION = 500;
@@ -37,6 +33,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
       height,
       isMobile = false,
       isHovered: externalIsHovered,
+      label,
     }) => {
       const [internalHovered, setInternalHovered] = useState(false);
       const [sliderPosition, setSliderPosition] = useState(0);
@@ -60,11 +57,12 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
       // false forever for exactly those cards. A callback ref checks
       // completeness at attach time; onLoad still covers the normal path.
       const attachLoadedCheck = useCallback(
-        (setLoaded: (v: boolean) => void) => (node: HTMLImageElement | null) => {
-          if (node && node.complete && node.naturalWidth > 0) {
-            setLoaded(true);
-          }
-        },
+        (setLoaded: (v: boolean) => void) =>
+          (node: HTMLImageElement | null) => {
+            if (node && node.complete && node.naturalWidth > 0) {
+              setLoaded(true);
+            }
+          },
         []
       );
       const beforeRef = useMemo(
@@ -147,7 +145,13 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
           timers.forEach(clearTimeout);
           setSliderPosition(0);
         };
-      }, [isHovered, hasBeforeImage, imagesReady, prefersReducedMotion, isMobile]);
+      }, [
+        isHovered,
+        hasBeforeImage,
+        imagesReady,
+        prefersReducedMotion,
+        isMobile,
+      ]);
 
       const handleMouseEnter = useCallback(
         (e: React.MouseEvent) => {
@@ -188,7 +192,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
             srcSet={afterImageSrcSet}
             sizes={afterImageSrcSet ? sizes : undefined}
             loading={loading}
-            alt="After"
+            alt={label ? `${label}, after` : "After"}
             onLoad={() => setAfterImageLoaded(true)}
             sx={{
               position: "absolute",
@@ -208,7 +212,7 @@ const AnimatedBeforeAfterSlider: React.FC<AnimatedBeforeAfterSliderProps> =
               srcSet={beforeImageSrcSet}
               sizes={beforeImageSrcSet ? sizes : undefined}
               loading="eager"
-              alt="Before"
+              alt={label ? `${label}, before` : "Before"}
               onLoad={() => setBeforeImageLoaded(true)}
               onError={() => setBeforeImageErrored(true)}
               sx={{

@@ -293,3 +293,73 @@ test("Preset.sampleImages returns photos in the preset's order", async () => {
     [samples[2].id, samples[0].id, samples[1].id]
   );
 });
+
+// --- addPhotoToPreset ----------------------------------------------------
+
+const uploadUrl = (name) =>
+  `https://res.cloudinary.com/visor-test/image/upload/v1712345678/presets/${name}.jpg`;
+
+test("addPhotoToPreset lets any member add a photo to the end of the samples", async () => {
+  process.env.CLOUDINARY_CLOUD_NAME = "visor-test";
+  const owner = await createUser();
+  const member = await createUser();
+  const { preset, samples } = await createPresetWithPhotos(owner, 1);
+
+  const image = await Mutation.addPhotoToPreset(
+    null,
+    { presetId: preset.id, imageUrl: uploadUrl("beach"), caption: "  Galle at dusk  " },
+    ctx(member)
+  );
+
+  assert.equal(image.publicId, "presets/beach");
+  assert.equal(image.caption, "Galle at dusk");
+  assert.equal(String(image.uploader), member.id);
+  assert.deepEqual(ids(await Preset.findById(preset._id)), [samples[0].id, image.id]);
+});
+
+test("addPhotoToPreset refuses guests and photos hosted anywhere else", async () => {
+  process.env.CLOUDINARY_CLOUD_NAME = "visor-test";
+  const owner = await createUser();
+  const { preset } = await createPresetWithPhotos(owner, 0);
+
+  await assert.rejects(
+    Mutation.addPhotoToPreset(null, { presetId: preset.id, imageUrl: uploadUrl("x") }, ctx(null)),
+    /logged in/
+  );
+  for (const imageUrl of [
+    "https://evil.example.com/image/upload/x.jpg",
+    "http://res.cloudinary.com/visor-test/image/upload/x.jpg",
+    "https://res.cloudinary.com/someone-else/image/upload/x.jpg",
+    "not a url",
+  ]) {
+    await assert.rejects(
+      Mutation.addPhotoToPreset(null, { presetId: preset.id, imageUrl }, ctx(owner)),
+      /uploaded to VISOR/,
+      imageUrl
+    );
+  }
+  assert.equal(await Image.countDocuments({ "associatedWith.item": preset._id, isBeforeImage: false, isAfterImage: false }), 0);
+});
+
+test("addPhotoToPreset caps captions and the number of photos", async () => {
+  process.env.CLOUDINARY_CLOUD_NAME = "visor-test";
+  const owner = await createUser();
+  const { preset } = await createPresetWithPhotos(owner, 0);
+
+  await assert.rejects(
+    Mutation.addPhotoToPreset(
+      null,
+      { presetId: preset.id, imageUrl: uploadUrl("long"), caption: "x".repeat(201) },
+      ctx(owner)
+    ),
+    /up to 200 characters/
+  );
+
+  const filler = [];
+  for (let i = 0; i < 50; i += 1) filler.push(new mongoose.Types.ObjectId());
+  await Preset.updateOne({ _id: preset._id }, { $set: { sampleImages: filler } });
+  await assert.rejects(
+    Mutation.addPhotoToPreset(null, { presetId: preset.id, imageUrl: uploadUrl("one-more") }, ctx(owner)),
+    /most photos/
+  );
+});

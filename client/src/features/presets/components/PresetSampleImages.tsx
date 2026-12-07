@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Typography, Button } from "@mui/material";
+import { Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SampleImages, {
   SampleImageAction,
@@ -43,20 +43,24 @@ const PresetSampleImages: React.FC<PresetSampleImagesProps> = ({
   onResetCoverPhoto,
   onDeletePhoto,
 }) => {
+  // The after image is already in the before/after slider above, so the
+  // grid holds sample photos only. The cover is the after image unless one of
+  // these was chosen; only a chosen cover gets a badge.
   const coverUrl = thumbnail || afterImage;
-  const photoCount = (afterImage ? 1 : 0) + sampleImages.length;
+  const customCover = !!thumbnail && thumbnail !== afterImage;
   const coverBadge = (url: string) =>
-    photoCount > 1 && url === coverUrl ? "Cover" : undefined;
-
-  const afterImageActions = (): SampleImageAction[] =>
-    canManagePhotos && onResetCoverPhoto && thumbnail && thumbnail !== afterImage
-      ? [{ label: "Set as cover", onSelect: onResetCoverPhoto }]
-      : [];
+    customCover && url === thumbnail ? "Cover" : undefined;
 
   const sampleActions = (image: SampleImage): SampleImageAction[] => {
     if (!canManagePhotos) return [];
     const actions: SampleImageAction[] = [];
-    if (onSetCoverPhoto && image.url !== coverUrl) {
+    const isCover = customCover && image.url === thumbnail;
+    if (isCover && onResetCoverPhoto) {
+      actions.push({
+        label: "Use the after image as cover",
+        onSelect: onResetCoverPhoto,
+      });
+    } else if (onSetCoverPhoto && image.url !== coverUrl) {
       actions.push({
         label: "Set as cover",
         onSelect: () => onSetCoverPhoto(image.id),
@@ -69,55 +73,34 @@ const PresetSampleImages: React.FC<PresetSampleImagesProps> = ({
         onSelect: () => onDeletePhoto(image.id),
         confirm: {
           title: "Delete photo",
-          description:
-            image.url === coverUrl
-              ? "This is the preset's cover. Deleting it puts the cover back on the after image. This can't be undone."
-              : "This removes the photo from the preset. This can't be undone.",
+          description: isCover
+            ? "This is the preset's cover. Deleting it puts the cover back on the after image. This can't be undone."
+            : "This removes the photo from the preset. This can't be undone.",
         },
       });
     }
     return actions;
   };
 
-  const hasImages = !!afterImage || sampleImages.length > 0;
-
-  if (!hasImages && !showAddButton) {
-    return (
-      <Box sx={{ mt: 4, mb: 4 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-          No sample images yet.
-        </Typography>
-      </Box>
-    );
-  }
-
-  const images: SampleImageItem[] = [
-    ...(afterImage
-      ? [
-          {
-            key: "after-image",
-            url: afterImage,
-            alt: `After applying ${presetTitle}`,
-            badge: coverBadge(afterImage),
-            actions: afterImageActions(),
-          },
-        ]
-      : []),
-    ...sampleImages.map((image) => ({
-      key: image.id,
-      url: image.url,
-      alt: image.caption || `Sample image for ${presetTitle}`,
-      photoId: image.id,
-      isFeaturedPhoto: image.isFeaturedPhoto,
-      badge: coverBadge(image.url),
-      actions: sampleActions(image),
-    })),
-  ];
+  const images: SampleImageItem[] = sampleImages.map((image) => ({
+    key: image.id,
+    url: image.url,
+    alt: image.caption || `Sample image for ${presetTitle}`,
+    photoId: image.id,
+    isFeaturedPhoto: image.isFeaturedPhoto,
+    badge: coverBadge(image.url),
+    actions: sampleActions(image),
+  }));
 
   return (
     <SampleImages
       images={images}
       onImageClick={onImageClick}
+      emptyMessage={
+        showAddButton
+          ? "No sample photos yet. Add one taken with this preset."
+          : "No sample photos yet."
+      }
       actionButton={
         showAddButton && onAddPhotoClick ? (
           <Button

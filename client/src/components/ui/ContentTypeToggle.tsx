@@ -97,6 +97,8 @@ const ContentTypeToggle: React.FC = () => {
       >
         <IconButton
           onClick={handleShuffleClick}
+          aria-label="Shuffle order"
+          aria-pressed={randomizeOrder}
           sx={{
             position: "absolute",
             right: 0,

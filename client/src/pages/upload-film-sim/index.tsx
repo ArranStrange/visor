@@ -17,8 +17,10 @@ import {
   type UploadFilmSimMutationData,
   type UploadFilmSimMutationVariables,
 } from "@/features/film-sims/graphql/filmSims";
+import { useDocumentMeta } from "../../hooks/useDocumentMeta";
 
 const UploadFilmSim: React.FC = () => {
+  useDocumentMeta({ title: "Upload a film sim" });
   const { user } = useAuth();
   const navigate = useNavigate();
   const [uploadFilmSim] = useMutation<

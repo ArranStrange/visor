@@ -24,8 +24,10 @@ import {
   type UploadPresetMutationVariables,
 } from "@/features/presets/graphql/presets";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const UploadPreset: React.FC = () => {
+  useDocumentMeta({ title: "Upload a preset" });
   const navigate = useNavigate();
   const [uploadPreset] = useMutation<
     UploadPresetMutationData,
