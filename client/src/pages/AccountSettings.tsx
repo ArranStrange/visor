@@ -32,12 +32,14 @@ import {
 } from "@/features/auth/utils/passwordRules";
 import { useAuth } from "@/context/AuthContext";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 /**
  * Every action here is gated on the current password, because each one either
  * changes how you sign in or ends the account.
  */
 const AccountSettings: React.FC = () => {
+  useDocumentMeta({ title: "Account settings" });
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
 

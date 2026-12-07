@@ -125,6 +125,12 @@ const SearchHero: React.FC = () => {
               flex: 1,
               scrollSnapType: "x mandatory",
               "& > *": { scrollSnapAlign: "start" },
+              // Fade the end so the row reads as scrollable, not cut off.
+              maskImage:
+                "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
+              pr: 5,
             }}
           >
             {allTags.map((tag) => (

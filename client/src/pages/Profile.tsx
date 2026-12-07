@@ -17,6 +17,7 @@ import { GET_USER_PROFILE, UPDATE_USER_PROFILE } from "@/features/auth/graphql/u
 import ProfileHeader from "@/features/profile/components/ProfileHeader";
 import ProfileEditForm from "@/features/profile/components/ProfileEditForm";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 // File validation
 const validateProfileImage = (file: File): boolean => {
@@ -35,6 +36,7 @@ const validateProfileImage = (file: File): boolean => {
 };
 
 const Profile: React.FC = () => {
+  useDocumentMeta({ title: "Your profile" });
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     bio: "",
@@ -243,7 +245,15 @@ const Profile: React.FC = () => {
               onCancelEdit={() => setIsEditing(false)}
             />
 
-            <Box sx={{ mt: 3 }}>
+            <Box
+              sx={{ mt: 3, display: "flex", flexWrap: "wrap", gap: 3 }}
+            >
+              {/* Your uploads and lists live on your public profile. */}
+              {user?.id && (
+                <Link component={RouterLink} to={`/profile/${user.id}`}>
+                  View your public profile and uploads
+                </Link>
+              )}
               <Link component={RouterLink} to="/settings/account">
                 Password, email and account deletion
               </Link>

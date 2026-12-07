@@ -15,7 +15,7 @@ const PresetActions: React.FC<PresetActionsProps> = ({
   const navigate = useNavigate();
 
   return (
-    <Stack direction="row" alignItems="center" spacing={2} my={4}>
+    <Stack direction="row" alignItems="center" spacing={2} mt={2}>
       {isAuthenticated ? (
         <Button
           onClick={onDownload}

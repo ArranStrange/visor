@@ -1,8 +1,5 @@
 import React, { memo, useCallback, useMemo } from "react";
-import {
-  getResponsiveImageSrcSet,
-  optimizeImageUrl,
-} from "@/utils/cloudinary";
+import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
 import { Typography, Chip, Box, Avatar, IconButton } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
@@ -104,6 +101,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
         <Box className="add-to-list-button" sx={overlayButtonStyles}>
           <IconButton
             variant="floating"
+            aria-label={`Add ${title} to a list`}
             onClick={handleAddToList}
             onMouseDown={(e) => e.stopPropagation()}
             onMouseUp={(e) => e.stopPropagation()}
@@ -190,6 +188,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
           loading="lazy"
           isMobile={isMobile}
           isHovered={isHovered}
+          label={title}
         />
       );
     }

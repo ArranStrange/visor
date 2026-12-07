@@ -16,7 +16,7 @@ const openMenu = () => fireEvent.mouseDown(screen.getByRole("combobox"));
 describe("SortControl", () => {
   afterEach(cleanup);
 
-  it("offers the four orders, labelled Popular rather than Trending", () => {
+  it("offers shuffle and the four orders, labelled Popular rather than Trending", () => {
     // Ratified as Q3: the score behind POPULAR has no time decay, so a
     // "Trending" label would promise recency the server does not provide.
     renderControl();
@@ -27,6 +27,7 @@ describe("SortControl", () => {
       .map((option) => option.textContent);
 
     expect(labels).toEqual([
+      "Shuffled",
       "Newest",
       "Popular",
       "Most downloaded",
@@ -35,9 +36,20 @@ describe("SortControl", () => {
     expect(labels).not.toContain("Trending");
   });
 
-  it("starts on Newest", () => {
+  it("says Shuffled while the grid starts shuffled, not Newest", () => {
     renderControl();
+    expect(screen.getByRole("combobox").textContent).toBe("Shuffled");
+  });
+
+  it("choosing Shuffled again turns shuffle back on", () => {
+    renderControl();
+    openMenu();
+    fireEvent.click(screen.getByRole("option", { name: "Newest" }));
     expect(screen.getByRole("combobox").textContent).toBe("Newest");
+
+    openMenu();
+    fireEvent.click(screen.getByRole("option", { name: "Shuffled" }));
+    expect(screen.getByRole("combobox").textContent).toBe("Shuffled");
   });
 
   it("selecting an order updates the control", () => {

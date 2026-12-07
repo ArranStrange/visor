@@ -81,6 +81,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
         <Box className="add-to-list-button" sx={overlayButtonStyles}>
           <IconButton
             variant="floating"
+            aria-label={`Add ${name} to a list`}
             onClick={handleAddToList}
             onMouseDown={(e) => e.stopPropagation()}
             onMouseUp={(e) => e.stopPropagation()}
@@ -135,6 +136,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
           <CompatibilityChip
             settings={settings}
             compatibleSensors={compatibleSensors}
+            onImage
           />
         </Box>
 

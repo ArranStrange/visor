@@ -52,6 +52,8 @@ interface CompatibilityChipProps extends CompatibilitySubject {
   size?: "small" | "medium";
   /** Show the chip even when the verdict is UNVERIFIED. */
   showUnverified?: boolean;
+  /** Sitting on a photo: give it a dark backing so it reads on any image. */
+  onImage?: boolean;
 }
 
 const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
@@ -59,6 +61,7 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
   compatibleSensors,
   size = "small",
   showUnverified = false,
+  onImage = false,
 }) => {
   const { cameraKey } = useCamera();
   const verdict = getCompatibilityVerdict(cameraKey, {
@@ -87,6 +90,15 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
         variant="outlined"
         icon={icon}
         label={label}
+        sx={
+          onImage
+            ? {
+                bgcolor: "rgba(0, 0, 0, 0.72)",
+                backdropFilter: "blur(4px)",
+                fontWeight: 600,
+              }
+            : undefined
+        }
       />
     </Tooltip>
   );

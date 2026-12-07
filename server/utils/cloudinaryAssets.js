@@ -61,4 +61,25 @@ const destroyImage = async (publicId) => {
   }
 };
 
-module.exports = { destroyImage, isConfigured };
+/**
+ * The public id of an image in this app's Cloudinary account, or null when
+ * the URL is not one (another host, another cloud, not an image upload).
+ */
+const cloudinaryPublicId = (imageUrl) => {
+  let url;
+  try {
+    url = new URL(imageUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") return null;
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
+  // /<cloud>/image/upload/[transformations/][v123/]<public id>.<ext>
+  const match = url.pathname.match(/^\/([^/]+)\/image\/upload\/(.+)$/);
+  if (!match || (cloud && match[1] !== cloud)) return null;
+  const rest = match[2].replace(/^(?:[^/]*,[^/]*\/)*/, "").replace(/^v\d+\//, "");
+  const publicId = rest.replace(/\.[a-z0-9]+$/i, "");
+  return publicId || null;
+};
+
+module.exports = { destroyImage, isConfigured, cloudinaryPublicId };

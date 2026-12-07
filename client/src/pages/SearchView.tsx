@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Box, Chip, Container, InputBase, Divider } from "@mui/material";
-import { useSearchParams } from "react-router-dom";
+import CheckIcon from "@mui/icons-material/Check";
+import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import { getSensorByLabel } from "@/features/film-sims/utils/fujifilmSensors";
 import {
@@ -19,9 +21,14 @@ import ContentGridLoader from "../components/ui/ContentGridLoader";
 import TagsList from "../components/ui/TagsList";
 import { useContentType } from "../context/ContentTypeFilter";
 import { useTags } from "../context/TagContext";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const SearchView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  // The header's search button asks for the field to be ready to type in.
+  const focusSearch = !!(
+    useLocation().state as { focusSearch?: boolean } | null
+  )?.focusSearch;
   const [keyword, setKeyword] = useState("");
   const [activeTagId, setActiveTagId] = useState<string | null>(null);
   const { contentType } = useContentType();
@@ -30,6 +37,14 @@ const SearchView: React.FC = () => {
   // a round trip (and a new cache entry) per keystroke.
   const search = useDebouncedValue(keyword).trim() || undefined;
   const { tags, loading: tagsLoading, searchTags } = useTags();
+  const tagParamForTitle = searchParams.get("tag");
+  useDocumentMeta({
+    title: search
+      ? `Search: ${search}`
+      : tagParamForTitle
+        ? `${tagParamForTitle} presets and film sims`
+        : "Browse presets and film sims",
+  });
   const {
     camera,
     sensorKey: cameraSensorKey,
@@ -105,44 +120,69 @@ const SearchView: React.FC = () => {
     searchTags();
   }, [searchTags]);
 
+  // The URL is the source of truth for the tag and the search text, so the
+  // filters on screen always match it: following a link to /search (the
+  // header's search button) clears them, and back/forward restore them.
+  // `writtenQuery` is the last search text this page put in the URL, so a
+  // URL change we caused never overwrites letters typed since.
+  const writtenQuery = useRef<string | null>(null);
   useEffect(() => {
-    const qParam = searchParams.get("q");
-    if (qParam) {
+    const qParam = searchParams.get("q") ?? "";
+    if (qParam !== writtenQuery.current) {
+      writtenQuery.current = qParam;
       setKeyword(qParam);
     }
 
     const tagParam = searchParams.get("tag");
-    if (tagParam) {
+    if (!tagParam) {
+      setActiveTagId(null);
+    } else if (tags.length) {
       const tag = tags.find(
         (t) => t.displayName.toLowerCase() === tagParam.toLowerCase()
       );
-      if (tag) {
-        setActiveTagId(tag.id);
-      }
+      setActiveTagId(tag ? tag.id : null);
     }
   }, [searchParams, tags]);
 
+  // Mirror the (debounced) search text into the URL without adding history.
+  useEffect(() => {
+    const next = search ?? "";
+    if (next === (searchParams.get("q") ?? "")) return;
+    writtenQuery.current = next;
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("q", next);
+    else params.delete("q");
+    setSearchParams(params, { replace: true });
+    // Only the search text drives this; searchParams is read, not watched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  // "all": drop the tag but keep what was typed and any sensor filter.
   const handleClear = () => {
-    setKeyword("");
     setActiveTagId(null);
-    setSearchParams({});
+    const params = new URLSearchParams(searchParams);
+    params.delete("tag");
+    setSearchParams(params);
   };
 
   const handleTagClick = (tagId: string, tagDisplayName: string) => {
     const newActiveTagId = activeTagId === tagId ? null : tagId;
     setActiveTagId(newActiveTagId);
 
-    if (newActiveTagId) {
-      setSearchParams({ tag: tagDisplayName });
-    } else {
-      setSearchParams({});
-    }
+    const params = new URLSearchParams(searchParams);
+    if (newActiveTagId) params.set("tag", tagDisplayName);
+    else params.delete("tag");
+    setSearchParams(params);
   };
 
   return (
     <Container maxWidth="lg" sx={{ py: 4, mb: 20 }}>
       <InputBase
         placeholder="Search presets, film sims, tags…"
+        inputProps={{ "aria-label": "Search presets, film sims and tags" }}
+        autoFocus={focusSearch}
+        // Remount when asked to focus again, e.g. a second click on search.
+        key={focusSearch ? "focus" : "idle"}
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
         fullWidth
@@ -197,13 +237,18 @@ const SearchView: React.FC = () => {
         // Never narrow the results silently: say which body is filtering and
         // offer the way out in the same breath.
         <Box sx={{ mt: 2 }}>
+          {/* A toggle: filled with a tick while it filters, outlined when
+              it doesn't, and the label always says what clicking does. */}
           <Chip
-            variant="outlined"
+            variant={showAllGenerations ? "outlined" : "filled"}
+            color={showAllGenerations ? "default" : "primary"}
+            icon={showAllGenerations ? <CameraAltOutlinedIcon /> : <CheckIcon />}
             label={
               showAllGenerations
-                ? "Showing every generation"
+                ? `Only show film sims that fit your ${camera.name}`
                 : `Film sims that fit your ${camera.name}`
             }
+            aria-pressed={!showAllGenerations}
             onClick={() => setShowAllGenerations(!showAllGenerations)}
           />
         </Box>

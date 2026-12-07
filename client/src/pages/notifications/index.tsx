@@ -21,8 +21,10 @@ import NotificationCard from "./NotificationCard";
 import EmptyNotificationsState from "./EmptyNotificationsState";
 import NotificationActionMenu from "./NotificationActionMenu";
 import { getErrorMessage } from "../../utils/errorHandling";
+import { useDocumentMeta } from "../../hooks/useDocumentMeta";
 
 const Notifications: React.FC = () => {
+  useDocumentMeta({ title: "Notifications" });
   const navigate = useNavigate();
   const { user } = useAuth();
   const { markAsRead, markAllAsRead, refetchNotifications } =
@@ -94,12 +96,15 @@ const Notifications: React.FC = () => {
           onMarkAllAsRead={markAllAsRead}
         />
 
-        <NotificationFilters
-          filter={filter}
-          typeFilter={typeFilter}
-          onFilterChange={setFilter}
-          onTypeFilterChange={setTypeFilter}
-        />
+        {/* Nothing to filter yet: skip the controls. */}
+        {totalCount > 0 && (
+          <NotificationFilters
+            filter={filter}
+            typeFilter={typeFilter}
+            onFilterChange={setFilter}
+            onTypeFilterChange={setTypeFilter}
+          />
+        )}
 
         {filteredNotifications.length === 0 ? (
           <EmptyNotificationsState filter={filter} />

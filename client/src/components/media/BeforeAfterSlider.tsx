@@ -9,6 +9,8 @@ interface BeforeAfterSliderProps {
   sizes?: string;
   loading?: "lazy" | "eager";
   height?: number;
+  /** What the photos show, e.g. the preset title; used in the alt text. */
+  label?: string;
 }
 
 const PLACEHOLDER_BEFORE_IMAGE =
@@ -25,6 +27,7 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   sizes,
   loading = "lazy",
   height = 400,
+  label,
 }) => {
   const [sliderPosition, setSliderPosition] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -107,7 +110,7 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         srcSet={afterImageSrcSet}
         sizes={afterImageSrcSet ? sizes : undefined}
         loading={loading}
-        alt="After"
+        alt={label ? `${label}, after` : "After"}
         sx={{
           position: "absolute",
           width: "100%",
@@ -124,7 +127,7 @@ const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         srcSet={beforeImageSrcSet}
         sizes={beforeImageSrcSet ? sizes : undefined}
         loading={loading}
-        alt="Before"
+        alt={label ? `${label}, before` : "Before"}
         sx={{
           position: "absolute",
           width: "100%",

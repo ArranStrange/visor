@@ -71,6 +71,8 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
               <Button
                 href={`https://instagram.com/${creator.instagram}`}
                 target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${creator.username} on Instagram`}
                 size="small"
                 variant="text"
                 sx={{ ml: 1, minWidth: 0, padding: 0.5 }}
@@ -89,6 +91,10 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
         {isAdmin && (
           <IconButton
             onClick={onFeaturedToggle}
+            aria-label={
+              featured ? "Remove from featured" : "Feature on the home page"
+            }
+            aria-pressed={featured}
             size="small"
             sx={(theme) => ({
               backgroundColor: featured
@@ -111,6 +117,8 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
         {showMenu && (
           <IconButton
             onClick={onMenuOpen}
+            aria-label="More options"
+            aria-haspopup="menu"
             size="small"
             sx={{
               backgroundColor: "overlay.whiteBorder",

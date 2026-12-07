@@ -312,7 +312,7 @@ export const visorTheme = createTheme({
           style: {
             fontSize: "1rem",
             color: overlay.white,
-            textShadow: "2px 2px 4px rgba(0,0,0,0.7)",
+            textShadow: "0 1px 3px rgba(0,0,0,0.9), 0 0 16px rgba(0,0,0,0.6)",
             transition: "color 0.8s ease-in-out",
           },
         },
@@ -321,7 +321,7 @@ export const visorTheme = createTheme({
           style: {
             fontSize: "0.875rem",
             color: overlay.white,
-            textShadow: "1px 1px 2px rgba(0,0,0,0.7)",
+            textShadow: "0 1px 2px rgba(0,0,0,0.9), 0 0 12px rgba(0,0,0,0.6)",
             transition: "color 0.8s ease-in-out",
           },
         },

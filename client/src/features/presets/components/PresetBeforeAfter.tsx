@@ -1,19 +1,19 @@
 import React from "react";
 import { Box, Typography } from "@mui/material";
 import BeforeAfterSlider from "@/components/media/BeforeAfterSlider";
-import {
-  getResponsiveImageSrcSet,
-  optimizeImageUrl,
-} from "@/utils/cloudinary";
+import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
 
 interface PresetBeforeAfterProps {
   beforeImage?: string;
   afterImage?: string;
+  /** The preset title, for the photos' alt text. */
+  title?: string;
 }
 
 const PresetBeforeAfter: React.FC<PresetBeforeAfterProps> = ({
   beforeImage,
   afterImage,
+  title,
 }) => {
   const optimizedBeforeImage = optimizeImageUrl(beforeImage, 1600);
   const optimizedAfterImage = optimizeImageUrl(afterImage, 1600);
@@ -37,6 +37,7 @@ const PresetBeforeAfter: React.FC<PresetBeforeAfterProps> = ({
         sizes="(max-width: 900px) 100vw, 900px"
         loading="lazy"
         height={500}
+        label={title}
       />
     </Box>
   );

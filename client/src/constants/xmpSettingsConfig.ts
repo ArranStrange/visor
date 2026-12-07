@@ -128,7 +128,8 @@ export const XMP_SECTIONS: SectionConfig[] = [
     title: "Tone Curve",
   },
   {
-    title: "Effects",
+    // Lightroom's name for clarity, dehaze and texture.
+    title: "Presence",
     settings: [
       { key: "clarity", label: "Clarity", divider: 100 },
       { key: "dehaze", label: "Dehaze", divider: 100 },
@@ -305,7 +306,7 @@ export const XMP_SECTIONS: SectionConfig[] = [
     ],
   },
   {
-    title: "Effects (Enhanced)",
+    title: "Vignette",
     settings: [
       {
         key: "postCropVignetteAmount",

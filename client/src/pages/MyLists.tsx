@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 import ListRow from "@/features/lists/components/ListRow";
 import { GET_USER_LISTS } from "@/features/lists/graphql/lists";
 import { getErrorMessage } from "../utils/errorHandling";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 interface UserList {
   id: string;
@@ -48,6 +49,7 @@ interface UserList {
 }
 
 const MyLists: React.FC = () => {
+  useDocumentMeta({ title: "My lists" });
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
 

@@ -33,13 +33,9 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
       : data?.featuredFilmSim?.filmSims;
 
   const item = featuredItems?.[0];
-  if (!item) {
-    return (
-      <Box
-        sx={{ width: { xs: "100%", md: "70%" }, mx: "auto", height: "40vh" }}
-      />
-    );
-  }
+  // Nothing featured: render nothing rather than a blank block. The home
+  // page shows the latest uploads instead.
+  if (!item) return null;
 
   const images: string[] =
     type === "preset"
@@ -242,6 +238,7 @@ const FeaturedHeroSection: React.FC<FeaturedHeroSectionProps> = ({ type }) => {
             )}
             sizes="(max-width: 900px) 100vw, 70vw"
             loading="eager"
+            label={item.title}
             isMobile={isMobile}
             isHovered={isHovered}
           />

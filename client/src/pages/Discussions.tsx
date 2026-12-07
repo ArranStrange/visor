@@ -3,8 +3,10 @@ import { Container, Box, Typography, Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 import DiscussionList from "@/features/discussions/components/DiscussionList";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 const Discussions: React.FC = () => {
+  useDocumentMeta({ title: "Discussions" });
   const navigate = useNavigate();
 
   return (

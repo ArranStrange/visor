@@ -128,7 +128,13 @@ const NavBar: React.FC = () => {
           sx={{ display: "flex", alignItems: "center", gap: isMobile ? 1 : 2 }}
         >
           <PrimaryCameraPicker />
-          <IconButton onClick={() => navigate("/search")} color="inherit">
+          <IconButton
+            onClick={() =>
+              navigate("/search", { state: { focusSearch: true } })
+            }
+            color="inherit"
+            aria-label="Search"
+          >
             <SearchIcon />
           </IconButton>
           {isAuthenticated && (
@@ -136,6 +142,7 @@ const NavBar: React.FC = () => {
               <NotificationBell />
               <IconButton
                 data-testid="upload-icon"
+                aria-label="Upload"
                 onClick={() => navigate("/upload")}
                 color="inherit"
               >
@@ -148,6 +155,8 @@ const NavBar: React.FC = () => {
             <>
               <IconButton
                 onClick={handleMenuOpen}
+                aria-label="Account menu"
+                aria-haspopup="menu"
                 color="inherit"
                 sx={{ ml: 1 }}
               >
@@ -216,6 +225,7 @@ const NavBar: React.FC = () => {
           ) : (
             <>
               <IconButton
+                aria-label="Log in"
                 onClick={() => navigate("/login")}
                 color="inherit"
                 sx={{ display: { xs: "flex", sm: "none" } }}

@@ -21,8 +21,12 @@ const SORT_OPTIONS: ReadonlyArray<{ value: ContentSort; label: string }> = [
   { value: "MOST_SAVED", label: "Most saved" },
 ];
 
+// Shown as the selected order while the grid is shuffled, so the control
+// never claims "Newest" for a random order.
+const SHUFFLED = "SHUFFLED";
+
 const SortControl: React.FC = () => {
-  const { sort, setSort } = useContentType();
+  const { sort, setSort, randomizeOrder, setRandomizeOrder } = useContentType();
 
   return (
     <Box display="flex" justifyContent="center" mt={2} mb={2}>
@@ -30,13 +34,18 @@ const SortControl: React.FC = () => {
         select
         size="small"
         label="Sort"
-        value={sort}
-        onChange={(event) => setSort(event.target.value as ContentSort)}
+        value={randomizeOrder ? SHUFFLED : sort}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (next === SHUFFLED) setRandomizeOrder(true);
+          else setSort(next as ContentSort);
+        }}
         // Choosing an order turns shuffle off in the context, so the two
         // cannot both claim to be ordering the grid.
         sx={{ minWidth: 200 }}
         slotProps={{ htmlInput: { "aria-label": "Sort content" } }}
       >
+        <MenuItem value={SHUFFLED}>Shuffled</MenuItem>
         {SORT_OPTIONS.map(({ value, label }) => (
           <MenuItem key={value} value={value}>
             {label}

@@ -55,6 +55,10 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
             <IconButton
               size="small"
               onClick={onFollow}
+              aria-label={
+                isUserFollowing ? "Unfollow discussion" : "Follow discussion"
+              }
+              aria-pressed={isUserFollowing}
               color={isUserFollowing ? "primary" : "default"}
             >
               {isUserFollowing ? <BookmarkIcon /> : <BookmarkBorderIcon />}
@@ -93,6 +97,10 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
             <IconButton
               size="small"
               onClick={onFollow}
+              aria-label={
+                isUserFollowing ? "Unfollow discussion" : "Follow discussion"
+              }
+              aria-pressed={isUserFollowing}
               color={isUserFollowing ? "primary" : "default"}
             >
               {isUserFollowing ? <BookmarkIcon /> : <BookmarkBorderIcon />}

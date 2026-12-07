@@ -21,7 +21,7 @@ const Preset = require("../../models/Preset");
 const Image = require("../../models/Image");
 const { requireAuth, requireOwnership } = require("../../utils/authHelpers");
 const { UserInputError } = require("../../utils/errors");
-const { destroyImage } = require("../../utils/cloudinaryAssets");
+const { destroyImage, cloudinaryPublicId } = require("../../utils/cloudinaryAssets");
 
 const sameId = (a, b) => a != null && b != null && a.toString() === b.toString();
 
@@ -61,8 +61,51 @@ const removeImage = async (image) => {
   await destroyImage(image.publicId);
 };
 
+
+// Members add their own photos to a preset ("Add Your Photo"). The browser
+// uploads to Cloudinary unsigned, so the URL must at least be one of ours:
+// nothing else may be stored and later rendered as a sample image.
+const MAX_PRESET_SAMPLES = 50;
+const MAX_CAPTION_LENGTH = 200;
+
+
 module.exports = {
   Mutation: {
+    addPhotoToPreset: async (_, { presetId, imageUrl, caption }, { user }) => {
+      requireAuth(user, "You must be logged in to add a photo");
+      requireIds(presetId);
+      const publicId = cloudinaryPublicId(imageUrl);
+      if (!publicId) throw new UserInputError("Photo must be uploaded to VISOR");
+      const trimmedCaption = (caption || "").trim();
+      if (trimmedCaption.length > MAX_CAPTION_LENGTH) {
+        throw new UserInputError(`Captions can be up to ${MAX_CAPTION_LENGTH} characters`);
+      }
+
+      const preset = await Preset.findById(presetId).select("_id sampleImages");
+      if (!preset) throw new UserInputError("Preset not found");
+      if ((preset.sampleImages || []).length >= MAX_PRESET_SAMPLES) {
+        throw new UserInputError("This preset already has the most photos it can hold");
+      }
+
+      const image = await Image.create({
+        url: imageUrl,
+        publicId,
+        caption: trimmedCaption || undefined,
+        uploader: user._id || user.id,
+        associatedWith: { kind: "Preset", item: preset._id },
+      });
+      // Atomic cap check, so two uploads at once can't pass the limit.
+      const { modifiedCount } = await Preset.updateOne(
+        { _id: preset._id, [`sampleImages.${MAX_PRESET_SAMPLES - 1}`]: { $exists: false } },
+        { $push: { sampleImages: image._id } }
+      );
+      if (!modifiedCount) {
+        await Image.deleteOne({ _id: image._id });
+        throw new UserInputError("This preset already has the most photos it can hold");
+      }
+      return image;
+    },
+
     setFilmSimMainPhoto: async (_, { filmSimId, imageId }, { user }) => {
       requireIds(filmSimId, imageId);
       const filmSim = await loadFilmSimForOwner(filmSimId, user);

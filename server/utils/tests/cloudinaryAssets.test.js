@@ -88,3 +88,18 @@ test("ignores an empty publicId", async () => {
   assert.equal((await destroyImage("")).deleted, false);
   assert.equal(calls.length, 0);
 });
+
+test("cloudinaryPublicId reads the public id from an upload URL", () => {
+  const { cloudinaryPublicId } = require("../cloudinaryAssets");
+  process.env.CLOUDINARY_CLOUD_NAME = "visor-test";
+  assert.equal(
+    cloudinaryPublicId("https://res.cloudinary.com/visor-test/image/upload/v123/presets/abc.jpg"),
+    "presets/abc"
+  );
+  assert.equal(
+    cloudinaryPublicId("https://res.cloudinary.com/visor-test/image/upload/presets/abc.webp"),
+    "presets/abc"
+  );
+  assert.equal(cloudinaryPublicId("https://res.cloudinary.com/other/image/upload/abc.jpg"), null);
+  assert.equal(cloudinaryPublicId("https://example.com/visor-test/image/upload/abc.jpg"), null);
+});

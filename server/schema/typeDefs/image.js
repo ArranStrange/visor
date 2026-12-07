@@ -9,6 +9,8 @@ module.exports = gql`
 
   extend type Mutation {
     makeFeaturedPhoto(imageId: ID!): Image
+    "Any signed-in member. Adds their photo (an image uploaded to VISOR's Cloudinary) to a preset's samples."
+    addPhotoToPreset(presetId: ID!, imageUrl: String!, caption: String): Image!
     removeFeaturedPhoto(imageId: ID!): Image
 
     "Creator only. Moves the photo to the front of sampleImages, which cards show."
