@@ -11,6 +11,7 @@ import {
   optimizeImageUrl,
 } from "../../utils/cloudinary";
 import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
+import { snapSectionSx } from "./snapSection";
 
 const squareImageStyles = {
   width: "100%",
@@ -46,8 +47,20 @@ const FeaturedListHero: React.FC = () => {
   tiles.splice(Math.min(1, tiles.length), 0, { type: "info" });
 
   return (
-    <Box sx={{ py: { xs: 3, md: 6 } }}>
-      <Container maxWidth={false} sx={{ px: { xs: 2, md: 4 } }}>
+    // A full screen like the covers around it, so snapping never lands
+    // halfway between sections.
+    <Box
+      component="section"
+      aria-label={`Featured list: ${list.name}`}
+      sx={{
+        ...snapSectionSx,
+        display: "flex",
+        alignItems: "center",
+        py: { xs: 3, md: 6 },
+        overflow: "hidden",
+      }}
+    >
+      <Container maxWidth={false} sx={{ px: { xs: 2, md: 4 }, pt: 8 }}>
         {/* Horizontal image scroller */}
         <Box
           sx={{

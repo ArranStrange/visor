@@ -32,8 +32,10 @@ const loadImages = () => {
   fireEvent.load(screen.getByAltText("Before"));
 };
 
+// Which photo the sweep is heading for. The mask itself is animated
+// frame by frame outside React, so the tests follow the schedule.
 const beforeClip = () =>
-  (screen.getByAltText("Before") as HTMLElement).style.clipPath;
+  (screen.getByAltText("Before") as HTMLElement).dataset.reveal;
 
 describe("AnimatedBeforeAfterSlider", () => {
   it("defers the before image entirely until the first hover", () => {
@@ -55,13 +57,13 @@ describe("AnimatedBeforeAfterSlider", () => {
     const { rerender } = renderSlider(false);
     rerender(slider(true));
     loadImages();
-    expect(beforeClip()).toBe("inset(0 0% 0 0)");
+    expect(beforeClip()).toBe("before");
   });
 
   it("stays inert until images are ready", () => {
     renderSlider(true);
     // Hovered, but no load events yet: no reveal.
-    expect(beforeClip()).toBe("inset(0 100% 0 0)");
+    expect(beforeClip()).toBe("after");
   });
 
   it("treats already-complete (cached) images as loaded without onLoad", () => {
@@ -79,7 +81,7 @@ describe("AnimatedBeforeAfterSlider", () => {
     try {
       renderSlider(true);
       // No fireEvent.load anywhere — the ref check alone must arm it.
-      expect(beforeClip()).toBe("inset(0 0% 0 0)");
+      expect(beforeClip()).toBe("before");
     } finally {
       delete (HTMLImageElement.prototype as { complete?: unknown }).complete;
       delete (HTMLImageElement.prototype as { naturalWidth?: unknown })
@@ -91,13 +93,13 @@ describe("AnimatedBeforeAfterSlider", () => {
     vi.useFakeTimers();
     renderSlider(true);
     act(() => loadImages());
-    expect(beforeClip()).toBe("inset(0 0% 0 0)"); // sweep out
+    expect(beforeClip()).toBe("before"); // sweep out
 
-    act(() => vi.advanceTimersByTime(800)); // ANIMATION + DISPLAY
-    expect(beforeClip()).toBe("inset(0 100% 0 0)"); // sweep back
+    act(() => vi.advanceTimersByTime(2000)); // sweep + hold
+    expect(beforeClip()).toBe("after"); // sweep back
 
-    act(() => vi.advanceTimersByTime(1400)); // return + rest → next cycle
-    expect(beforeClip()).toBe("inset(0 0% 0 0)"); // loops
+    act(() => vi.advanceTimersByTime(1700)); // return + rest → next cycle
+    expect(beforeClip()).toBe("before"); // loops
   });
 
   it("resets and stops the loop on unhover", () => {
@@ -106,9 +108,9 @@ describe("AnimatedBeforeAfterSlider", () => {
     act(() => loadImages());
 
     rerender(slider(false));
-    expect(beforeClip()).toBe("inset(0 100% 0 0)");
+    expect(beforeClip()).toBe("after");
     act(() => vi.advanceTimersByTime(5000));
-    expect(beforeClip()).toBe("inset(0 100% 0 0)"); // no zombie timers
+    expect(beforeClip()).toBe("after"); // no zombie timers
   });
 
   it("mobile: the first-tap reveal peeks once and stops — no endless loop", () => {
@@ -117,20 +119,20 @@ describe("AnimatedBeforeAfterSlider", () => {
     vi.useFakeTimers();
     renderSlider(true, true);
     act(() => loadImages());
-    expect(beforeClip()).toBe("inset(0 0% 0 0)"); // peek
+    expect(beforeClip()).toBe("before"); // peek
 
-    act(() => vi.advanceTimersByTime(800)); // sweep back
-    expect(beforeClip()).toBe("inset(0 100% 0 0)");
+    act(() => vi.advanceTimersByTime(2000)); // sweep + hold, then back
+    expect(beforeClip()).toBe("after");
 
     act(() => vi.advanceTimersByTime(10000)); // ...and stays back
-    expect(beforeClip()).toBe("inset(0 100% 0 0)");
+    expect(beforeClip()).toBe("after");
   });
 
   it("a broken before image disables the reveal instead of waiting forever", () => {
     renderSlider(true);
     fireEvent.load(screen.getByAltText("After"));
     fireEvent.error(screen.getByAltText("Before"));
-    expect(beforeClip()).toBe("inset(0 100% 0 0)");
+    expect(beforeClip()).toBe("after");
   });
 
   it("holds the comparison statically under prefers-reduced-motion", () => {
@@ -146,8 +148,6 @@ describe("AnimatedBeforeAfterSlider", () => {
     }));
     renderSlider(true);
     act(() => loadImages());
-    const img = screen.getByAltText("Before") as HTMLElement;
-    expect(img.style.clipPath).toBe("inset(0 0% 0 0)");
-    expect(img.style.transition).toBe("none");
+    expect(beforeClip()).toBe("before");
   });
 });
