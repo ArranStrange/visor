@@ -98,6 +98,8 @@ module.exports = gql`
       type: DiscussionTargetType
       search: String
       createdBy: ID
+      "Leave out threads nobody has posted in yet."
+      hideEmpty: Boolean
     ): DiscussionConnection!
 
     getDiscussion(id: ID!): Discussion

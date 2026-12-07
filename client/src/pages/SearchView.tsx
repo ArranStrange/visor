@@ -165,6 +165,20 @@ const SearchView: React.FC = () => {
     setSearchParams(params);
   };
 
+  const hasFilters =
+    !!search || !!activeTagId || !!activeSensorKey || !!personalSensorKey;
+
+  // Back to everything: search text, tag, sensor and the camera filter.
+  const handleClearFilters = () => {
+    setKeyword("");
+    setActiveTagId(null);
+    if (personalSensorKey) setShowAllGenerations(true);
+    writtenQuery.current = "";
+    const params = new URLSearchParams(searchParams);
+    ["q", "tag", "sensor"].forEach((key) => params.delete(key));
+    setSearchParams(params);
+  };
+
   const handleTagClick = (tagId: string, tagDisplayName: string) => {
     const newActiveTagId = activeTagId === tagId ? null : tagId;
     setActiveTagId(newActiveTagId);
@@ -260,6 +274,7 @@ const SearchView: React.FC = () => {
         search={search}
         presetWhere={presetWhere}
         filmSimWhere={filmSimWhere}
+        onClearFilters={hasFilters ? handleClearFilters : undefined}
       />
     </Container>
   );

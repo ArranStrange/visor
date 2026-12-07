@@ -200,8 +200,8 @@ const ListRow: React.FC<ListRowProps> = ({
               noWrap
               sx={{ display: { xs: "none", sm: "block" } }}
             >
-              {totalItems} {totalItems === 1 ? "item" : "items"} • by{" "}
-              {owner.username}
+              {totalItems} {totalItems === 1 ? "item" : "items"}
+              {owner?.username ? ` • by ${owner.username}` : ""}
             </Typography>
           </Box>
         </Stack>

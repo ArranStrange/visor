@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 import { NetworkStatus, useQuery } from "@apollo/client";
-import { Alert, Box } from "@mui/material";
+import { Alert, Box, Button, Skeleton, Typography } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
 import {
   GET_ALL_PRESETS,
@@ -39,7 +39,40 @@ interface ContentGridLoaderProps {
   search?: string;
   customData?: readonly unknown[];
   renderItem?: (item: GridContentData) => React.ReactNode;
+  /** Shown as a "Clear filters" button when nothing matches. */
+  onClearFilters?: () => void;
 }
+
+// Placeholder tiles while the first page loads, in varied heights so the
+// grid doesn't jump much when the real cards arrive.
+const SKELETON_HEIGHTS = [260, 200, 300, 220, 280, 240, 210, 290];
+
+const GridSkeleton: React.FC = () => (
+  <Box
+    aria-busy="true"
+    aria-label="Loading results"
+    sx={{
+      display: "grid",
+      gridTemplateColumns: {
+        xs: "repeat(2, 1fr)",
+        sm: "repeat(3, 1fr)",
+        md: "repeat(4, 1fr)",
+      },
+      gap: "10px",
+      alignItems: "start",
+    }}
+  >
+    {SKELETON_HEIGHTS.map((height, i) => (
+      <Skeleton
+        key={i}
+        variant="rounded"
+        height={height}
+        animation="wave"
+        sx={{ borderRadius: 2 }}
+      />
+    ))}
+  </Box>
+);
 
 const ITEMS_PER_PAGE = 20;
 
@@ -50,6 +83,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   search,
   customData,
   renderItem,
+  onClearFilters,
 }) => {
   // `sort` comes from the shared filter context, the same place randomizeOrder
   // does, so every querying grid honours the control without each caller
@@ -141,11 +175,28 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   }
 
   if (!content.length && !initialLoading) {
+    // Not an error: nothing matched. Say so plainly and offer the way out.
     return (
-      <Alert severity="error" sx={{ my: 2 }}>
-        No content found. Try adjusting filters or search terms.
-      </Alert>
+      <Box sx={{ textAlign: "center", py: 8, px: 2 }}>
+        <Typography variant="h6" component="p" gutterBottom>
+          Nothing matches
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {onClearFilters
+            ? "Try a different search, or clear the filters to see everything."
+            : "There's nothing here yet."}
+        </Typography>
+        {onClearFilters && (
+          <Button variant="outlined" onClick={onClearFilters} sx={{ mt: 3 }}>
+            Clear filters
+          </Button>
+        )}
+      </Box>
     );
+  }
+
+  if (initialLoading && !content.length) {
+    return <GridSkeleton />;
   }
 
   return (

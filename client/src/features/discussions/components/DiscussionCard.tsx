@@ -1,4 +1,5 @@
 import React from "react";
+import { pluralize } from "@/utils/pluralize";
 import {
   Box,
   Card,
@@ -229,11 +230,11 @@ const DiscussionCard: React.FC<DiscussionCardProps> = ({
               <Box display="flex" alignItems="center" gap={2}>
                 <Typography variant="caption" color="text.secondary">
                   <ChatIcon sx={{ typography: "body2", mr: 0.5 }} />
-                  {discussion.posts.length} posts
+                  {pluralize(discussion.posts.length, "post")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   <BookmarkIcon sx={{ typography: "body2", mr: 0.5 }} />
-                  {discussion.followers.length} followers
+                  {pluralize(discussion.followers.length, "follower")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Last activity {formatDate(discussion.updatedAt)}
