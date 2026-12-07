@@ -31,7 +31,7 @@ export interface GridContentData {
   afterImage?: string | GridImage | null;
   beforeImage?: string | GridImage | null;
   sampleImages?: GridImage[];
-  thumbnail?: string;
+  thumbnail?: string | null;
   tags?: GridTag[];
   creator?: GridCreator | null;
   featured?: boolean;

@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 import type { PresetSummary } from "@/types/graphql";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 interface PresetSearchItemProps {
   preset: PresetSummary;
@@ -26,7 +27,7 @@ const PresetSearchItem: React.FC<PresetSearchItemProps> = ({
     <ListItemButton selected={isSelected} onClick={() => onSelect(preset.id)}>
       <ListItemAvatar>
         <Avatar
-          src={optimizeImageUrl(preset.afterImage?.url, 100)}
+          src={optimizeImageUrl(getPresetCoverUrl(preset), 100)}
           alt={preset.title}
           variant="rounded"
           slotProps={{ img: { loading: "lazy" } }}

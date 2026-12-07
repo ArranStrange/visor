@@ -34,6 +34,7 @@ import FilmSimRecommendedPresets from "@/features/film-sims/components/FilmSimRe
 import FullscreenImageDialog from "@/features/presets/components/dialogs/FullscreenImageDialog";
 import { useFilmSimOperations } from "@/features/film-sims/hooks/useFilmSimOperations";
 import { useContentPhotos } from "../hooks/useContentPhotos";
+import { useFilmSimPhotoControls } from "../hooks/usePhotoControls";
 import { getErrorMessage } from "../utils/errorHandling";
 
 const FilmSimDetails: React.FC = () => {
@@ -67,6 +68,8 @@ const FilmSimDetails: React.FC = () => {
     handleDeleteFilmSim,
     handleToggleFeatured,
   } = useFilmSimOperations(filmSim || { id: "", name: "" }, refetch);
+
+  const photoControls = useFilmSimPhotoControls(filmSim?.id, refetch);
 
   const {
     fullscreenImage,
@@ -196,6 +199,9 @@ const FilmSimDetails: React.FC = () => {
         sampleImages={filmSim.sampleImages}
         onImageClick={handleImageClick}
         showAddButton={!!currentUser}
+        canManagePhotos={!!isOwner}
+        onSetMainPhoto={photoControls.setMainPhoto}
+        onDeletePhoto={photoControls.deletePhoto}
       />
 
       <FilmSimCreatorNotes notes={filmSim.notes} creator={filmSim.creator} />

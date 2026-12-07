@@ -217,6 +217,7 @@ export const GET_DISCUSSIONS = gql`
             id
             title
             slug
+            thumbnail
             afterImage {
               url
             }
@@ -596,6 +597,7 @@ export const ADMIN_UPDATE_DISCUSSION = gql`
           id
           title
           slug
+          thumbnail
           afterImage {
             id
             url

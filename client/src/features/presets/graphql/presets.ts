@@ -144,6 +144,7 @@ export const GET_ALL_PRESETS = gql`
           username
           avatar
         }
+        thumbnail
         afterImage {
           url
         }
@@ -279,6 +280,7 @@ export const GET_PRESET_BY_SLUG = gql`
         url
         publicId
       }
+      thumbnail
       afterImage {
         id
         url
@@ -312,6 +314,7 @@ export const SEARCH_PRESETS = gql`
         title
         slug
         description
+        thumbnail
         afterImage {
           url
         }

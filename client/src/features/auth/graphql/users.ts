@@ -158,6 +158,7 @@ export const GET_USER_UPLOADS = gql`
           name
           displayName
         }
+        thumbnail
         afterImage {
           url
         }

@@ -49,6 +49,7 @@ export const GET_FEATURED_ITEMS = gql`
         slug
         description
         notes
+        thumbnail
         afterImage {
           url
         }
@@ -101,6 +102,7 @@ export const GET_FEATURED_ITEMS = gql`
         id
         title
         slug
+        thumbnail
         afterImage {
           url
         }

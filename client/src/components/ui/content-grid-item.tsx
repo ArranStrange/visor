@@ -22,6 +22,7 @@ export function ContentGridItem({ item, renderItem }: ContentGridItemProps) {
         title={data.title ?? ""}
         afterImage={data.afterImage}
         beforeImage={data.beforeImage}
+        thumbnail={data.thumbnail}
         tags={data.tags ?? []}
         creator={data.creator ?? undefined}
         featured={data.featured}
