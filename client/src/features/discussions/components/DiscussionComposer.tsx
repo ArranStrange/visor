@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, CardContent } from "@mui/material";
+import { Box } from "@mui/material";
 import PostComposer from "@/features/discussions/components/PostComposer";
 
 interface DiscussionComposerProps {
@@ -22,15 +22,13 @@ const DiscussionComposer: React.FC<DiscussionComposerProps> = ({
   }
 
   return (
-    <Card sx={{ mb: 2 }}>
-      <CardContent>
-        <PostComposer
-          onSubmit={onSubmit}
-          placeholder={placeholder}
-          buttonText={isCreating ? "Posting..." : buttonText}
-        />
-      </CardContent>
-    </Card>
+    <Box sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
+      <PostComposer
+        onSubmit={onSubmit}
+        placeholder={placeholder}
+        buttonText={isCreating ? "Posting..." : buttonText}
+      />
+    </Box>
   );
 };
 

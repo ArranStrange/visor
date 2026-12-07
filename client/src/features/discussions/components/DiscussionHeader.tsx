@@ -16,6 +16,7 @@ import PresetIcon from "@mui/icons-material/Palette";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Discussion as DiscussionType } from "@/features/discussions/types/discussions";
+import { discussionTitle } from "@/features/discussions/utils/discussionTitle";
 
 interface DiscussionHeaderProps {
   discussion: DiscussionType;
@@ -48,8 +49,11 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
   if (minimalHeader) {
     return (
       <Box display="flex" alignItems="center" justifyContent="space-between">
-        <Typography variant="h6" gutterBottom>
-          Discussions
+        <Typography
+          component="h2"
+          sx={{ fontWeight: 800, letterSpacing: "-0.02em", fontSize: "1.5rem" }}
+        >
+          Discussion
         </Typography>
         <Box display="flex" alignItems="center" gap={1}>
           <Tooltip title={isUserFollowing ? "Unfollow" : "Follow"}>
@@ -71,8 +75,9 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
               size="small"
               variant="outlined"
               onClick={() => navigate(`/discussions/${discussion.id}`)}
+              sx={{ borderRadius: 999 }}
             >
-              View Full Thread
+              Open thread
             </Button>
           )}
         </Box>
@@ -91,7 +96,7 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
       <Box flex={1}>
         <Box display="flex" alignItems="center" gap={1} mb={1}>
           <Typography variant="h4" component="h1" sx={{ flex: 1 }}>
-            {discussion.title}
+            {discussionTitle(discussion.title)}
           </Typography>
 
           <Tooltip title={isUserFollowing ? "Unfollow" : "Follow"}>
@@ -113,8 +118,9 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
               size="small"
               variant="outlined"
               onClick={() => navigate(`/discussions/${discussion.id}`)}
+              sx={{ borderRadius: 999 }}
             >
-              View Full Thread
+              Open thread
             </Button>
           )}
         </Box>

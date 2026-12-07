@@ -145,7 +145,6 @@ const PresetCard: React.FC<PresetCardProps> = memo(
           <Typography variant="overlayTitle" fontWeight="bold">
             {title}
           </Typography>
-          <Typography variant="overlaySubtitle">Lightroom Preset</Typography>
         </Box>
 
         <Box className="tags-overlay" sx={overlayTagsContainerStyles}>

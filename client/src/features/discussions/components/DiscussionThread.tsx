@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Alert, CircularProgress, Card, CardContent } from "@mui/material";
+import { Box, Alert, CircularProgress } from "@mui/material";
 import { useQuery } from "@apollo/client";
 import { Discussion as DiscussionType } from "@/features/discussions/types/discussions";
 import { GET_DISCUSSION_BY_ITEM } from "@/features/discussions/graphql/discussions";
@@ -84,26 +84,17 @@ const DiscussionThread: React.FC<DiscussionThreadProps> = ({
 
   return (
     <Box>
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <DiscussionHeader
-            discussion={discussion}
-            isUserFollowing={isUserFollowing(discussion)}
-            onFollow={handleFollow}
-            isEmbedded={isEmbedded}
-            minimalHeader={minimalHeader}
-          />
-        </CardContent>
-      </Card>
+      <Box sx={{ mb: 2 }}>
+        <DiscussionHeader
+          discussion={discussion}
+          isUserFollowing={isUserFollowing(discussion)}
+          onFollow={handleFollow}
+          isEmbedded={isEmbedded}
+          minimalHeader={minimalHeader}
+        />
+      </Box>
 
-      <DiscussionComposer
-        onSubmit={handleCreatePost}
-        placeholder="Add to the discussion..."
-        buttonText="Post"
-        isCreating={creatingPost}
-        showPreviewOnly={showPreviewOnly}
-      />
-
+      {/* Posts first, then the reply box, as on the thread page. */}
       <DiscussionPosts
         discussionId={discussion.id}
         posts={discussion.posts || []}
@@ -112,6 +103,14 @@ const DiscussionThread: React.FC<DiscussionThreadProps> = ({
         isEmbedded={isEmbedded}
         deleteError={deleteError}
         onClearDeleteError={() => setDeleteError(null)}
+      />
+
+      <DiscussionComposer
+        onSubmit={handleCreatePost}
+        placeholder="Add to the discussion..."
+        buttonText="Post"
+        isCreating={creatingPost}
+        showPreviewOnly={showPreviewOnly}
       />
     </Box>
   );
