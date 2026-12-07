@@ -37,15 +37,17 @@ import AddPhotoDialog from "@/features/presets/components/dialogs/AddPhotoDialog
 import FullscreenImageDialog from "@/features/presets/components/dialogs/FullscreenImageDialog";
 import { usePresetOperations } from "@/features/presets/hooks/usePresetOperations";
 import { useContentPhotos } from "../hooks/useContentPhotos";
+import { usePresetPhotoControls } from "../hooks/usePhotoControls";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { socialImageUrl } from "../utils/socialImage";
 import { getErrorMessage } from "../utils/errorHandling";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 const PresetDetails: React.FC = () => {
   const { slug } = useParams();
   const { user: currentUser } = useAuth();
   const { isAdmin } = useFeatured();
-  const { loading, error, data } = useQuery<
+  const { loading, error, data, refetch } = useQuery<
     GetPresetQueryData,
     GetPresetQueryVariables
   >(GET_PRESET_BY_SLUG, {
@@ -54,6 +56,7 @@ const PresetDetails: React.FC = () => {
   });
 
   const preset = data?.getPreset;
+  const photoControls = usePresetPhotoControls(preset?.id, refetch);
 
   // Download counting. The mutation has existed on the server since the
   // beginning and had never been called from anywhere, so downloads sat at
@@ -66,7 +69,7 @@ const PresetDetails: React.FC = () => {
   useDocumentMeta({
     title: preset?.title,
     description: preset?.description,
-    image: socialImageUrl(preset?.afterImage?.url),
+    image: socialImageUrl(preset ? getPresetCoverUrl(preset) : undefined),
   });
 
   const {
@@ -252,6 +255,11 @@ const PresetDetails: React.FC = () => {
         onImageClick={handleImageClick}
         onAddPhotoClick={() => setAddPhotoDialogOpen(true)}
         showAddButton={!!currentUser}
+        thumbnail={preset.thumbnail}
+        canManagePhotos={!!isOwner || isAdmin}
+        onSetCoverPhoto={photoControls.setCoverPhoto}
+        onResetCoverPhoto={photoControls.resetCoverPhoto}
+        onDeletePhoto={photoControls.deletePhoto}
       />
 
       <PresetActions

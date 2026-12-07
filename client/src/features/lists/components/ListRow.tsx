@@ -21,6 +21,7 @@ import type {
   PresetSummary,
   UserSummary,
 } from "@/types/graphql";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 interface CachedList extends Record<string, unknown> {
   id: string;
@@ -250,7 +251,7 @@ const ListRow: React.FC<ListRowProps> = ({
             ? `/preset/${item.slug}`
             : `/filmsim/${item.slug}`;
           const src = isPreset
-            ? item.afterImage?.url || "/placeholder-image.jpg"
+            ? getPresetCoverUrl(item) || "/placeholder-image.jpg"
             : item.sampleImages?.[0]?.url || "/placeholder-image.jpg";
 
           return (

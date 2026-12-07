@@ -18,6 +18,7 @@ const reportTypeDefs = require("./typeDefs/report");
 const scalarsResolvers = require("./resolvers/scalars");
 const commentResolvers = require("./resolvers/comment");
 const imageResolvers = require("./resolvers/image");
+const contentPhotoResolvers = require("./resolvers/contentPhotos");
 const presetResolvers = require("./resolvers/preset");
 const filmSimResolvers = require("./resolvers/filmSim");
 const listResolvers = require("./resolvers/list");
@@ -47,6 +48,7 @@ const resolvers = mergeResolvers([
   scalarsResolvers,
   commentResolvers,
   imageResolvers,
+  contentPhotoResolvers,
   presetResolvers,
   filmSimResolvers,
   listResolvers,

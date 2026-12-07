@@ -15,6 +15,7 @@ import {
   optimizeImageUrl,
 } from "@/utils/cloudinary";
 import type { PresetSummary } from "@/types/graphql";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 interface FilmSimRecommendedPresetsProps {
   presets?: PresetSummary[];
@@ -102,7 +103,7 @@ const FilmSimRecommendedPresets: React.FC<FilmSimRecommendedPresetsProps> = ({
                 }}
                 onClick={() => navigate(`/preset/${preset.slug}`)}
               >
-                {preset.afterImage && (
+                {getPresetCoverUrl(preset) && (
                   <Box
                     sx={{
                       width: "100%",
@@ -113,9 +114,9 @@ const FilmSimRecommendedPresets: React.FC<FilmSimRecommendedPresetsProps> = ({
                     }}
                   >
                     <img
-                      src={optimizeImageUrl(preset.afterImage.url, 600)}
+                      src={optimizeImageUrl(getPresetCoverUrl(preset), 600)}
                       srcSet={getResponsiveImageSrcSet(
-                        preset.afterImage.url,
+                        getPresetCoverUrl(preset),
                         [300, 600]
                       )}
                       sizes="(max-width: 900px) 100vw, 33vw"

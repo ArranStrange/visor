@@ -39,6 +39,7 @@ import {
   getResponsiveImageSrcSet,
   optimizeImageUrl,
 } from "@/utils/cloudinary";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 interface DiscussionCardProps {
   discussion: DiscussionType;
@@ -118,11 +119,12 @@ const DiscussionCard: React.FC<DiscussionCardProps> = ({
 
   // Get image URL from linked preset or filmSim
   const getLinkedImage = () => {
-    if (
-      discussion.linkedTo.type === "PRESET" &&
-      discussion.linkedTo.preset?.afterImage?.url
-    ) {
-      return discussion.linkedTo.preset.afterImage.url;
+    const presetCover =
+      discussion.linkedTo.type === "PRESET" && discussion.linkedTo.preset
+        ? getPresetCoverUrl(discussion.linkedTo.preset)
+        : undefined;
+    if (presetCover) {
+      return presetCover;
     }
     if (
       discussion.linkedTo.type === "FILMSIM" &&

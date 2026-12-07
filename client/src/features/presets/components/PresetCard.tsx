@@ -15,6 +15,10 @@ import {
   overlayTitleContainerStyles,
   overlayTagsContainerStyles,
 } from "@/theme/cardOverlays";
+import {
+  getPresetCoverUrl,
+  hasCustomPresetCover,
+} from "@/features/presets/utils/presetCover";
 
 const placeholderImage = "/placeholder-image.jpg";
 
@@ -27,6 +31,8 @@ interface PresetCardProps {
   title: string;
   afterImage?: string | PresetImage | null;
   beforeImage?: string | PresetImage | null;
+  /** The cover photo the creator chose, if any. */
+  thumbnail?: string | null;
   tags: { displayName: string }[];
   creator?: {
     username: string;
@@ -38,19 +44,21 @@ interface PresetCardProps {
 }
 
 const PresetCard: React.FC<PresetCardProps> = memo(
-  ({ slug, title, afterImage, beforeImage, tags, creator, id }) => {
+  ({ slug, title, afterImage, beforeImage, thumbnail, tags, creator, id }) => {
     const navigate = useNavigate();
     const [addToListOpen, setAddToListOpen] = React.useState(false);
 
-    const afterImageUrl = useMemo(() => {
-      if (!afterImage) return placeholderImage;
-      if (typeof afterImage === "string") return afterImage;
-      if (afterImage.url) return afterImage.url;
-      return placeholderImage;
-    }, [afterImage]);
+    // A chosen cover replaces the before/after pair on the card: it shows
+    // on its own, with no comparison on hover.
+    const customCover = hasCustomPresetCover({ thumbnail, afterImage });
+
+    const afterImageUrl = useMemo(
+      () => getPresetCoverUrl({ thumbnail, afterImage }) ?? placeholderImage,
+      [thumbnail, afterImage]
+    );
 
     const beforeImageUrl = useMemo(() => {
-      if (!beforeImage) return null;
+      if (customCover || !beforeImage) return null;
       if (typeof beforeImage === "string") return beforeImage;
       // Check multiple possible structures
       if (beforeImage.url) return beforeImage.url;
@@ -63,7 +71,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
         beforeImage
       );
       return null;
-    }, [beforeImage]);
+    }, [beforeImage, customCover]);
 
     const optimizedAfterImageUrl =
       optimizeImageUrl(afterImageUrl, 800) || afterImageUrl;

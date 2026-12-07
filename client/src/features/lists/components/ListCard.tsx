@@ -8,6 +8,7 @@ import {
   overlayAvatarStyles,
   overlayTitleContainerStyles,
 } from "@/theme/cardOverlays";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 const placeholderImage = "/placeholder-image.jpg";
 
@@ -24,6 +25,7 @@ interface ListCardProps {
     id: string;
     title: string;
     slug: string;
+    thumbnail?: string | null;
     afterImage?: {
       id: string;
       url: string;
@@ -50,8 +52,9 @@ const ListCard: React.FC<ListCardProps> = memo(
 
       // Add preset images
       presets.forEach((preset) => {
-        if (preset.afterImage?.url) {
-          images.push(preset.afterImage.url);
+        const cover = getPresetCoverUrl(preset);
+        if (cover) {
+          images.push(cover);
         }
       });
 

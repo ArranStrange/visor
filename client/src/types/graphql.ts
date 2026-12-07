@@ -90,6 +90,8 @@ export interface PresetSummary {
   title: string;
   slug: string;
   description?: string;
+  /** The cover the creator chose (a URL); cards fall back to afterImage. */
+  thumbnail?: string | null;
   afterImage?: ImageSummary | null;
   beforeImage?: ImageSummary | null;
   creator?: UserSummary;

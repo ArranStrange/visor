@@ -1,6 +1,10 @@
-import React from "react";
-import { Box, Typography } from "@mui/material";
-import SampleImageTile from "./SampleImageTile";
+import React, { useState } from "react";
+import { Alert, Box, Typography } from "@mui/material";
+import SampleImageTile, { type SampleImageAction } from "./SampleImageTile";
+import DeleteContentDialog from "./DeleteContentDialog";
+import { getErrorMessage } from "../../utils/errorHandling";
+
+export type { SampleImageAction } from "./SampleImageTile";
 
 export interface SampleImageItem {
   key: string;
@@ -8,6 +12,10 @@ export interface SampleImageItem {
   alt: string;
   photoId?: string;
   isFeaturedPhoto?: boolean;
+  /** A label pinned to the photo, such as "Main" or "Cover". */
+  badge?: string;
+  /** The photo's ⋮ menu; leave empty for viewers who can't manage photos. */
+  actions?: SampleImageAction[];
 }
 
 interface SampleImagesProps {
@@ -24,6 +32,32 @@ const SampleImages: React.FC<SampleImagesProps> = ({
   emptyMessage = "No sample images yet.",
 }) => {
   const hasImages = images.length > 0;
+  const [pendingConfirm, setPendingConfirm] =
+    useState<SampleImageAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (action: SampleImageAction) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action.onSelect();
+      setPendingConfirm(null);
+    } catch (err) {
+      setPendingConfirm(null);
+      setError(getErrorMessage(err, `Couldn't ${action.label.toLowerCase()}`));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAction = (action: SampleImageAction) => {
+    if (action.confirm) {
+      setPendingConfirm(action);
+    } else {
+      void run(action);
+    }
+  };
 
   return (
     <Box sx={{ mt: 4, mb: 4 }}>
@@ -36,6 +70,11 @@ const SampleImages: React.FC<SampleImagesProps> = ({
         <Typography variant="h6">Sample Images</Typography>
         {actionButton}
       </Box>
+      {error && (
+        <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
       {hasImages ? (
         <Box
           sx={{
@@ -55,6 +94,10 @@ const SampleImages: React.FC<SampleImagesProps> = ({
               alt={image.alt}
               photoId={image.photoId}
               isFeaturedPhoto={image.isFeaturedPhoto}
+              badge={image.badge}
+              actions={image.actions}
+              busy={busy}
+              onAction={handleAction}
               onImageClick={onImageClick}
             />
           ))}
@@ -64,6 +107,15 @@ const SampleImages: React.FC<SampleImagesProps> = ({
           {emptyMessage}
         </Typography>
       )}
+
+      <DeleteContentDialog
+        open={!!pendingConfirm}
+        title={pendingConfirm?.confirm?.title ?? ""}
+        description={pendingConfirm?.confirm?.description ?? ""}
+        deleting={busy}
+        onClose={() => !busy && setPendingConfirm(null)}
+        onConfirm={() => pendingConfirm && void run(pendingConfirm)}
+      />
     </Box>
   );
 };

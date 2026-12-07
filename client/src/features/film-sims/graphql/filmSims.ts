@@ -213,6 +213,7 @@ export const GET_FILMSIM_BY_SLUG = gql`
         title
         slug
         description
+        thumbnail
         afterImage {
           url
         }
@@ -327,6 +328,7 @@ export const ADD_RECOMMENDED_PRESET = gql`
         title
         slug
         description
+        thumbnail
         afterImage {
           url
         }
@@ -356,6 +358,7 @@ export const REMOVE_RECOMMENDED_PRESET = gql`
         title
         slug
         description
+        thumbnail
         afterImage {
           url
         }

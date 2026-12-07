@@ -59,6 +59,7 @@ export const BROWSE_USER_LISTS = gql`
           id
           title
           slug
+          thumbnail
           afterImage {
             id
             url
@@ -104,6 +105,7 @@ export const GET_USER_LISTS = gql`
         id
         title
         slug
+        thumbnail
         afterImage {
           url
         }
@@ -182,6 +184,7 @@ export const GET_USER_LISTS_FOR_PUBLIC_PROFILE = gql`
         id
         title
         slug
+        thumbnail
         afterImage {
           url
         }
@@ -213,6 +216,7 @@ export const GET_LIST = gql`
         id
         title
         slug
+        thumbnail
         afterImage {
           url
         }

@@ -10,6 +10,7 @@ import {
   getResponsiveImageSrcSet,
   optimizeImageUrl,
 } from "../../utils/cloudinary";
+import { getPresetCoverUrl } from "@/features/presets/utils/presetCover";
 
 const squareImageStyles = {
   width: "100%",
@@ -31,7 +32,7 @@ const FeaturedListHero: React.FC = () => {
 
   const images: string[] = [
     ...(list.presets || [])
-      .map((preset) => preset.afterImage?.url)
+      .map((preset) => getPresetCoverUrl(preset))
       .filter((url): url is string => Boolean(url)),
     ...(list.filmSims || [])
       .map((filmSim) => filmSim.sampleImages?.[0]?.url)
