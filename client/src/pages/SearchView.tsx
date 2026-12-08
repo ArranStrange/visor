@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Box, Chip, Container, InputBase, Divider } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
+import AutoAwesomeMosaicOutlinedIcon from "@mui/icons-material/AutoAwesomeMosaicOutlined";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import Tooltip from "@mui/material/Tooltip";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -68,6 +69,21 @@ const SearchView: React.FC = () => {
   const activeSensorKey = sensorParam
     ? (activeSensorInfo?.key ?? sensorParam)
     : null;
+
+  // "More like this" from a card: the wall rebuilt around one look's tag
+  // and type, named in a chip. It lives in the URL, so back returns to the
+  // wall you came from (at the spot you left).
+  const likeTitle = searchParams.get("like");
+  const likeKindParam = searchParams.get("kind");
+  const likeKind =
+    likeTitle && (likeKindParam === "presets" || likeKindParam === "films")
+      ? likeKindParam
+      : null;
+  const clearLike = () => {
+    const params = new URLSearchParams(searchParams);
+    ["like", "kind", "tag"].forEach((key) => params.delete(key));
+    setSearchParams(params);
+  };
 
   const clearSensor = () => {
     searchParams.delete("sensor");
@@ -164,7 +180,8 @@ const SearchView: React.FC = () => {
   const handleClear = () => {
     setActiveTagId(null);
     const params = new URLSearchParams(searchParams);
-    params.delete("tag");
+    // Picking a different tag leaves "More like this" behind.
+    ["tag", "like", "kind"].forEach((key) => params.delete(key));
     setSearchParams(params);
   };
 
@@ -178,7 +195,7 @@ const SearchView: React.FC = () => {
     if (personalSensorKey) setShowAllGenerations(true);
     writtenQuery.current = "";
     const params = new URLSearchParams(searchParams);
-    ["q", "tag", "sensor"].forEach((key) => params.delete(key));
+    ["q", "tag", "sensor", "like", "kind"].forEach((key) => params.delete(key));
     setSearchParams(params);
   };
 
@@ -187,6 +204,8 @@ const SearchView: React.FC = () => {
     setActiveTagId(newActiveTagId);
 
     const params = new URLSearchParams(searchParams);
+    params.delete("like");
+    params.delete("kind");
     if (newActiveTagId) params.set("tag", tagDisplayName);
     else params.delete("tag");
     setSearchParams(params);
@@ -238,6 +257,15 @@ const SearchView: React.FC = () => {
             onDelete={clearSensor}
           />
         )
+      ) : likeTitle ? (
+        <Box sx={{ display: "flex", justifyContent: "center" }}>
+          <Chip
+            icon={<AutoAwesomeMosaicOutlinedIcon fontSize="small" />}
+            label={`More like ${likeTitle}`}
+            onDelete={clearLike}
+            sx={{ fontWeight: 600, px: 0.5, height: 36, borderRadius: 18 }}
+          />
+        </Box>
       ) : (
         <ContentTypeToggle />
       )}
@@ -306,7 +334,7 @@ const SearchView: React.FC = () => {
       <Divider sx={{ my: 2 }} />
 
       <ContentGridLoader
-        contentType={activeSensor ? "films" : contentType}
+        contentType={activeSensor ? "films" : (likeKind ?? contentType)}
         search={search}
         presetWhere={presetWhere}
         filmSimWhere={filmSimWhere}

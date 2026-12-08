@@ -8,6 +8,7 @@ import AddToListDialog from "@/features/lists/components/AddToListDialog";
 import AnimatedBeforeAfterSlider from "@/components/media/AnimatedBeforeAfterSlider";
 import CardShell, { CardShellRenderState } from "@/components/cards/CardShell";
 import CardDetails from "@/components/cards/CardDetails";
+import { moreLikeThisHref } from "@/components/cards/moreLikeThis";
 import {
   getPresetCoverUrl,
   hasCustomPresetCover,
@@ -37,7 +38,7 @@ interface PresetCardProps {
 }
 
 const PresetCard: React.FC<PresetCardProps> = memo(
-  ({ slug, title, afterImage, beforeImage, thumbnail, creator, id }) => {
+  ({ slug, title, afterImage, beforeImage, thumbnail, tags, creator, id }) => {
     const [addToListOpen, setAddToListOpen] = React.useState(false);
 
     // A chosen cover replaces the before/after pair on the card: it shows
@@ -99,6 +100,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
           kind="Preset"
           creator={creator}
           onSave={handleAddToList}
+          moreLikeThisHref={moreLikeThisHref(title, "presets", tags)}
         />
 
         <AddToListDialog

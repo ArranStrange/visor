@@ -1,5 +1,6 @@
 import React from "react";
-import { Avatar, Box, ButtonBase, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Tooltip, Typography } from "@mui/material";
+import AutoAwesomeMosaicOutlinedIcon from "@mui/icons-material/AutoAwesomeMosaicOutlined";
 import { useNavigate } from "react-router-dom";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 import { captionStyles, savePillStyles } from "@/theme/cardOverlays";
@@ -10,6 +11,11 @@ interface CardDetailsProps {
   kind: string;
   creator?: { username: string; avatar?: string; id?: string };
   onSave: (e: React.MouseEvent) => void;
+  /**
+   * Where "More like this" goes: the search wall rebuilt around this look's
+   * tag and type. Leave out to hide the button (a look with no tags).
+   */
+  moreLikeThisHref?: string;
 }
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -25,12 +31,46 @@ const CardDetails: React.FC<CardDetailsProps> = ({
   kind,
   creator,
   onSave,
+  moreLikeThisHref,
 }) => {
   const navigate = useNavigate();
 
   return (
     <>
-      <Box className="card-reveal" sx={savePillStyles}>
+      <Box
+        className="card-reveal"
+        sx={{ ...savePillStyles, display: "flex", gap: 0.75 }}
+      >
+        {moreLikeThisHref && (
+          <Tooltip title="More like this">
+            <ButtonBase
+              aria-label={`More like ${title}`}
+              onClick={(e) => {
+                stop(e);
+                navigate(moreLikeThisHref);
+                window.scrollTo({ top: 0 });
+              }}
+              onMouseDown={stop}
+              onMouseUp={stop}
+              sx={{
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                bgcolor: "rgba(0,0,0,0.55)",
+                backdropFilter: "blur(6px)",
+                color: "common.white",
+                transition: "transform 0.15s ease, background-color 0.15s ease",
+                "&:hover": {
+                  transform: "scale(1.06)",
+                  bgcolor: "rgba(0,0,0,0.75)",
+                },
+                "&:focus-visible": { outline: "2px solid", outlineOffset: 2 },
+              }}
+            >
+              <AutoAwesomeMosaicOutlinedIcon sx={{ fontSize: 17 }} />
+            </ButtonBase>
+          </Tooltip>
+        )}
         <ButtonBase
           aria-label={`Save ${title} to a list`}
           onClick={onSave}

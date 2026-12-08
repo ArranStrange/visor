@@ -5,6 +5,7 @@ import { blurPlaceholderUrl } from "@/utils/cloudinary";
 import ImageOptimizer from "@/components/media/ImageOptimizer";
 import CardShell, { CardShellRenderState } from "@/components/cards/CardShell";
 import CardDetails from "@/components/cards/CardDetails";
+import { moreLikeThisHref } from "@/components/cards/moreLikeThis";
 import HoverPhotoCycle from "@/components/cards/HoverPhotoCycle";
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import type { RecipeCompatibilitySettings } from "@/features/compatibility";
@@ -44,6 +45,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
     slug,
     thumbnail,
     photos = [],
+    tags,
     creator,
     compatibleSensors,
     settings,
@@ -89,6 +91,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
           kind="Film sim"
           creator={creator}
           onSave={handleAddToList}
+          moreLikeThisHref={moreLikeThisHref(name, "films", tags)}
         />
 
         <AddToListDialog
