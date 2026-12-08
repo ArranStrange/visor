@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Card,
-  CardContent,
-  Box,
-  Avatar,
-  Typography,
-  Chip,
-  IconButton,
-} from "@mui/material";
+import { Box, Avatar, Typography, Chip, IconButton } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { formatDistanceToNow } from "date-fns";
 import { Notification } from "@/features/notifications/types/notifications";
@@ -32,8 +24,8 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
   onMenuOpen,
 }) => {
   return (
-    <Card sx={{ mb: 2 }}>
-      <CardContent>
+    <Box sx={{ py: 2.5, borderBottom: 1, borderColor: "divider" }}>
+      <>
         <Box display="flex" alignItems="flex-start" gap={2}>
           <Avatar
             sx={{
@@ -88,8 +80,8 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
             </Typography>
           </Box>
         </Box>
-      </CardContent>
-    </Card>
+      </>
+    </Box>
   );
 
   function handleClick() {

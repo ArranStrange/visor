@@ -7,7 +7,6 @@ import {
   Stack,
   Alert,
   CircularProgress,
-  Paper,
 } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@apollo/client";
@@ -127,7 +126,7 @@ const EmailVerification: React.FC = () => {
 
   return (
     <Container maxWidth="sm" sx={{ mt: 10 }}>
-      <Paper elevation={3} sx={{ p: 4, textAlign: "center" }}>
+      <Box sx={{ py: { xs: 2, md: 4 }, textAlign: "center" }}>
         <Box sx={{ mb: 3 }}>
           {verifying ? <CircularProgress size={64} /> : getStatusIcon()}
         </Box>
@@ -201,7 +200,7 @@ const EmailVerification: React.FC = () => {
             </>
           )}
         </Stack>
-      </Paper>
+      </Box>
     </Container>
   );
 };

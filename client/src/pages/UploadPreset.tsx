@@ -4,7 +4,6 @@ import {
   Typography,
   Button,
   Box,
-  Paper,
   CircularProgress,
   Alert,
 } from "@mui/material";
@@ -133,7 +132,7 @@ const UploadPreset: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Paper sx={{ p: 4 }}>
+      <Box sx={{ py: { xs: 2, md: 3 } }}>
         <Typography variant="h4" gutterBottom>
           Upload Preset
         </Typography>
@@ -187,7 +186,7 @@ const UploadPreset: React.FC = () => {
             </Box>
           </Box>
         </form>
-      </Paper>
+      </Box>
     </Container>
   );
 };

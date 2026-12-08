@@ -15,7 +15,6 @@ interface FilmSimSampleImagesProps {
   filmSimName: string;
   sampleImages?: SampleImage[];
   onImageClick: (url: string, imageId?: string, isFeatured?: boolean) => void;
-  showAddButton?: boolean;
   /** Shows each photo's menu. The server allows only the creator. */
   canManagePhotos?: boolean;
   onSetMainPhoto?: (imageId: string) => Promise<unknown>;

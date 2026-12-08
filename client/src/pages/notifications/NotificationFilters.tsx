@@ -1,7 +1,5 @@
 import React from "react";
 import {
-  Card,
-  CardContent,
   Box,
   FormControl,
   InputLabel,
@@ -28,8 +26,8 @@ const NotificationFilters: React.FC<NotificationFiltersProps> = ({
   onTypeFilterChange,
 }) => {
   return (
-    <Card sx={{ mb: 3 }}>
-      <CardContent>
+    <Box sx={{ mb: 3 }}>
+      <>
         <Box display="flex" flexDirection={{ xs: "column", sm: "row" }} gap={2}>
           <FormControl fullWidth size="small" sx={{ minWidth: 200 }}>
             <InputLabel>Status</InputLabel>
@@ -55,8 +53,8 @@ const NotificationFilters: React.FC<NotificationFiltersProps> = ({
             </Select>
           </FormControl>
         </Box>
-      </CardContent>
-    </Card>
+      </>
+    </Box>
   );
 
   function handleStatusChange(e: SelectChangeEvent) {

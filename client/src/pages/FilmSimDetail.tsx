@@ -212,7 +212,6 @@ const FilmSimDetails: React.FC = () => {
           filmSimName={filmSim.name}
           sampleImages={filmSim.sampleImages}
           onImageClick={handleImageClick}
-          showAddButton={!!currentUser}
           canManagePhotos={!!isOwner}
           onSetMainPhoto={photoControls.setMainPhoto}
           onDeletePhoto={photoControls.deletePhoto}

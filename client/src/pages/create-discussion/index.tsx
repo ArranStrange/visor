@@ -5,8 +5,6 @@ import {
   Typography,
   TextField,
   Button,
-  Card,
-  CardContent,
   Breadcrumbs,
   Link,
 } from "@mui/material";
@@ -70,8 +68,8 @@ const CreateDiscussion: React.FC = () => {
           Create a new discussion about a preset or film simulation
         </Typography>
 
-        <Card>
-          <CardContent>
+        <Box>
+          <>
             <Box component="form" onSubmit={handleSubmit}>
               <TextField
                 fullWidth
@@ -111,8 +109,8 @@ const CreateDiscussion: React.FC = () => {
                 </Button>
               </Box>
             </Box>
-          </CardContent>
-        </Card>
+          </>
+        </Box>
       </Box>
     </Container>
   );

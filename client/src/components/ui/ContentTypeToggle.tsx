@@ -7,7 +7,14 @@ import { CONTENT_TYPE_ICONS } from "./ContentTypeBadge";
 
 const { preset: TuneIcon, filmsim: CameraRollIcon } = CONTENT_TYPE_ICONS;
 
-const ContentTypeToggle: React.FC = () => {
+interface ContentTypeToggleProps {
+  /** Small, with no margins, for sitting beside a heading. */
+  compact?: boolean;
+}
+
+const ContentTypeToggle: React.FC<ContentTypeToggleProps> = ({
+  compact = false,
+}) => {
   // Shuffle lives in the Sort menu ("Shuffled"), not beside this toggle.
   const { contentType, setContentType } = useContentType();
 
@@ -30,8 +37,9 @@ const ContentTypeToggle: React.FC = () => {
       display="flex"
       justifyContent="center"
       alignItems="center"
-      mt={2}
-      mb={2}
+      mt={compact ? 0 : 2}
+      mb={compact ? 0 : 2}
+      flexShrink={0}
     >
       <ToggleButtonGroup
         value={contentType}
@@ -41,20 +49,22 @@ const ContentTypeToggle: React.FC = () => {
           backgroundColor: "background.default",
           borderRadius: "999px",
           boxShadow: 1,
-          p: 0.5,
-          gap: 0.5,
+          p: compact ? 0.25 : 0.5,
+          gap: compact ? 0.25 : 0.5,
         }}
       >
         {options.map(({ value, icon, title }) => (
           <Tooltip key={value} title={title} arrow>
             <ToggleButton
               value={value}
+              aria-label={title}
               sx={{
                 border: "none",
                 borderRadius: "999px",
                 textTransform: "none",
-                px: 3,
-                py: 1,
+                px: compact ? 1.25 : 3,
+                py: compact ? 0.5 : 1,
+                "& svg": { fontSize: compact ? 18 : undefined },
                 typography: "body2",
                 fontWeight: "medium",
                 color: (theme) =>

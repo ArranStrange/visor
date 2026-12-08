@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Container, Typography, Paper, Alert } from "@mui/material";
+import { Container, Typography, Alert, Box } from "@mui/material";
 import { ApolloError, useMutation } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -51,7 +51,7 @@ const UploadFilmSim: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Paper sx={{ p: 4 }}>
+      <Box sx={{ py: { xs: 2, md: 3 } }}>
         <Typography variant="h4" gutterBottom>
           Upload Film Simulation
         </Typography>
@@ -82,7 +82,7 @@ const UploadFilmSim: React.FC = () => {
           onNotesChange={handleNotesChange}
           onClearErrors={handleClearErrors}
         />
-      </Paper>
+      </Box>
     </Container>
   );
 

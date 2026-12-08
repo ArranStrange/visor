@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Box, Chip, Stack, Typography } from "@mui/material";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import CheckIcon from "@mui/icons-material/Check";
 import {
@@ -37,13 +37,12 @@ const SensorProfileCard: React.FC<SensorProfileCardProps> = ({
   const unsupported = featureKeys.filter((key) => !sensor.features[key]);
 
   return (
-    <Paper
+    <Box
       sx={{
-        p: { xs: 2, md: 3 },
-        borderRadius: 2,
-        backgroundColor: "surface.raised",
-        border: "1px solid",
-        borderColor: "surface.border",
+        py: { xs: 2, md: 3 },
+        borderTop: 1,
+        borderBottom: 1,
+        borderColor: "divider",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
@@ -121,7 +120,7 @@ const SensorProfileCard: React.FC<SensorProfileCardProps> = ({
           )}
         </Box>
       </Box>
-    </Paper>
+    </Box>
   );
 };
 
