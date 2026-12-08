@@ -22,3 +22,31 @@ export const distributeItemsAcrossColumns = (
 
   return columns;
 };
+
+/**
+ * Puts each item in whichever column is currently shortest, as Pinterest
+ * does, so columns stay level instead of drifting apart. Heights are
+ * estimates (each card's height as a multiple of its width), which is all
+ * the cards need: they have fixed shapes.
+ */
+export const distributeByHeight = (
+  itemIndices: number[],
+  columnCount: number,
+  aspectOf: (itemIndex: number) => number
+): number[][] => {
+  const columns: number[][] = Array.from({ length: columnCount }, () => []);
+  const heights = new Array<number>(columnCount).fill(0);
+
+  itemIndices.forEach((itemIndex) => {
+    let shortest = 0;
+    for (let c = 1; c < columnCount; c += 1) {
+      // A small tolerance keeps the left-to-right reading order when
+      // columns are close to level.
+      if (heights[c] < heights[shortest] - 0.01) shortest = c;
+    }
+    columns[shortest].push(itemIndex);
+    heights[shortest] += aspectOf(itemIndex);
+  });
+
+  return columns;
+};

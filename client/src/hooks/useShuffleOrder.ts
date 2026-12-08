@@ -12,13 +12,15 @@ export const useShuffleOrder = ({
   shuffleCounter,
 }: UseShuffleOrderProps) => {
   const shuffledIndices = useMemo(
-    () =>
-      createShuffleOrder(childrenLength, randomizeOrder, shuffleCounter),
+    () => createShuffleOrder(childrenLength, randomizeOrder, shuffleCounter),
     [childrenLength, randomizeOrder, shuffleCounter]
   );
 
   return shuffledIndices;
 };
+
+/** Cards per independently shuffled block: one page of each kind. */
+const SHUFFLE_BLOCK = 20;
 
 export function createShuffleOrder(
   childrenLength: number,
@@ -32,7 +34,15 @@ export function createShuffleOrder(
   const itemIndices = Array.from({ length: childrenLength }, (_, i) => i);
 
   if (randomizeOrder) {
-    return shuffle(itemIndices, shuffleCounter);
+    // Shuffle page-sized blocks on their own. Shuffling the whole list
+    // again each time a page arrived reordered every card already on
+    // screen, so the wall jumped under you as you scrolled.
+    const shuffled: number[] = [];
+    for (let start = 0; start < itemIndices.length; start += SHUFFLE_BLOCK) {
+      const block = itemIndices.slice(start, start + SHUFFLE_BLOCK);
+      shuffled.push(...shuffle(block, shuffleCounter + start));
+    }
+    return shuffled;
   }
 
   return itemIndices;

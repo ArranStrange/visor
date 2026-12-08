@@ -114,6 +114,11 @@ const ScrollFade: React.FC = () => (
 
 const ITEMS_PER_PAGE = 20;
 
+// Card heights as a multiple of their width, for level columns. These match
+// the cards' fixed shapes (CardShell aspectRatio).
+const aspectOf = (item: { type: string }) =>
+  item.type === "film" ? 3 / 2 : item.type === "buymeacoffee" ? 4 / 5 : 5 / 4;
+
 const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   contentType = "all",
   presetWhere,
@@ -251,6 +256,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
         hasMore={hasMore}
         isLoading={isLoadingMore}
         randomizeOrder={randomizeOrder}
+        itemAspects={content.map(aspectOf)}
       >
         {content.map(renderContentItem)}
       </StaggeredGrid>
