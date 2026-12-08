@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from "react";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import HoverPhotoCycle from "../HoverPhotoCycle";

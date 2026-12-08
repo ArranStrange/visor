@@ -86,6 +86,9 @@ const SearchView: React.FC = () => {
   // scroll back up, folded while you scroll down the wall. The Filters
   // button pins it either way until the scroll direction next changes.
   const scrollDirection = useScrollDirection();
+  // The header slides away as you scroll down (with the same thresholds as
+  // this) and the bar takes its place at the top, so nothing shows through.
+  const headerHidden = useScrollDirection(10, 5) === "down";
   const [filtersPinned, setFiltersPinnedState] = useState<boolean | null>(null);
   const [pinnedAt, setPinnedAt] = useState(scrollDirection);
   if (filtersPinned !== null && pinnedAt !== scrollDirection) {
@@ -274,7 +277,8 @@ const SearchView: React.FC = () => {
         aria-label="Search and filters"
         sx={{
           position: "sticky",
-          top: { xs: 56, sm: 64 },
+          top: headerHidden ? 0 : { xs: 56, sm: 64 },
+          transition: "top 0.2s ease-in-out",
           zIndex: 10,
           mx: { xs: -2, sm: -3 },
           px: { xs: 2, sm: 3 },
