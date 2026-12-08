@@ -36,6 +36,9 @@ export function ContentGridItem({ item, renderItem }: ContentGridItemProps) {
       name={data.name ?? ""}
       slug={data.slug ?? ""}
       thumbnail={data.thumbnail ?? ""}
+      photos={(data.sampleImages ?? [])
+        .map((image) => image?.url)
+        .filter((url): url is string => Boolean(url))}
       tags={data.tags}
       creator={data.creator ?? undefined}
       featured={data.featured}

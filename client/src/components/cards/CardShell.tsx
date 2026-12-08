@@ -3,7 +3,7 @@ import { Card } from "@mui/material";
 import { SystemStyleObject, Theme } from "@mui/system";
 import { useNavigate } from "react-router-dom";
 import { useMobileDetection } from "@/hooks/useMobileDetection";
-import { getCardHoverStyles } from "../../theme/cardOverlays";
+import { cardRadius, getCardHoverStyles } from "../../theme/cardOverlays";
 
 export interface CardShellRenderState {
   isHovered: boolean;
@@ -70,7 +70,7 @@ function CardShell({
     () => ({
       position: "relative" as const,
       aspectRatio,
-      borderRadius: 1,
+      borderRadius: cardRadius,
       cursor: "pointer",
       overflow: "hidden",
       ...getCardHoverStyles(showOptions),

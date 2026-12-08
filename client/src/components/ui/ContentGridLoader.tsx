@@ -13,6 +13,7 @@ import {
   type ListFilmSimsQueryVariables,
 } from "@/features/film-sims/graphql/filmSims";
 import StaggeredGrid from "./StaggeredGrid";
+import { cardRadius } from "@/theme/cardOverlays";
 import { ContentGridItem } from "./content-grid-item";
 import { fetchNextContentPages } from "./content-grid-pagination";
 import {
@@ -58,7 +59,7 @@ const GridSkeleton: React.FC = () => (
         sm: "repeat(3, 1fr)",
         md: "repeat(4, 1fr)",
       },
-      gap: "10px",
+      gap: { xs: "8px", sm: "14px" },
       alignItems: "start",
     }}
   >
@@ -68,10 +69,29 @@ const GridSkeleton: React.FC = () => (
         variant="rounded"
         height={height}
         animation="wave"
-        sx={{ borderRadius: 2 }}
+        sx={{ borderRadius: cardRadius }}
       />
     ))}
   </Box>
+);
+
+// A soft fade pinned to the bottom of the screen over the grid, so a cut-off
+// row reads as "keep scrolling" rather than the end. It sits in its own space
+// after the grid, so once you reach the end it settles there and covers
+// nothing.
+const ScrollFade: React.FC = () => (
+  <Box
+    aria-hidden
+    sx={{
+      position: "sticky",
+      bottom: 0,
+      height: { xs: 72, sm: 120 },
+      pointerEvents: "none",
+      zIndex: 2,
+      background: (theme) =>
+        `linear-gradient(to bottom, transparent, ${theme.palette.background.default} 92%)`,
+    }}
+  />
 );
 
 const ITEMS_PER_PAGE = 20;
@@ -200,7 +220,9 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   }
 
   return (
-    <Box sx={{ width: "100%", maxWidth: "100vw", overflow: "hidden" }}>
+    // overflowX "clip" rather than "hidden": hidden would make this box a
+    // scroll container and stop the bottom fade from sticking.
+    <Box sx={{ width: "100%", maxWidth: "100vw", overflowX: "clip" }}>
       <StaggeredGrid
         // Remount on a sort change as well as a content-type change, so the
         // grid's stagger and shuffle state does not carry over from the
@@ -214,6 +236,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
       >
         {content.map(renderContentItem)}
       </StaggeredGrid>
+      <ScrollFade />
     </Box>
   );
 

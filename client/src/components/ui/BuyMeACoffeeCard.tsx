@@ -1,3 +1,4 @@
+import { cardRadius } from "@/theme/cardOverlays";
 import React, { useEffect } from "react";
 import { Card, Typography, Box, Chip, Stack } from "@mui/material";
 import { useMobileDetection } from "../../hooks/useMobileDetection";
@@ -37,7 +38,7 @@ const BuyMeACoffeeCard: React.FC<BuyMeACoffeeCardProps> = () => {
       sx={{
         position: "relative",
         aspectRatio: "5/4",
-        borderRadius: 1,
+        borderRadius: cardRadius,
         overflow: "hidden",
         cursor: "pointer",
         "&:hover .tags-container": {

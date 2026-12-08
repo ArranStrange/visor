@@ -1,5 +1,10 @@
 import React, { useMemo, memo, useEffect } from "react";
-import { Box, CircularProgress } from "@mui/material";
+import {
+  Box,
+  CircularProgress,
+  useMediaQuery,
+  type Theme,
+} from "@mui/material";
 import { motion, AnimatePresence } from "framer-motion";
 import { useShuffle } from "../../context/ShuffleContext";
 import { useColumnCount } from "../../hooks/useColumnCount";
@@ -21,8 +26,8 @@ interface StaggeredGridProps {
 const StaggeredGrid: React.FC<StaggeredGridProps> = memo(
   ({
     children,
-    minWidth = 200,
-    gap = 10,
+    minWidth = 220,
+    gap: gapProp,
     randomizeOrder = false,
     loading = false,
     onLoadMore,
@@ -30,6 +35,11 @@ const StaggeredGrid: React.FC<StaggeredGridProps> = memo(
     isLoading = false,
   }) => {
     const { shuffleCounter } = useShuffle();
+    // Tighter gutters on phones, roomier ones once there's space.
+    const isNarrow = useMediaQuery((theme: Theme) =>
+      theme.breakpoints.down("sm")
+    );
+    const gap = gapProp ?? (isNarrow ? 8 : 14);
 
     const { containerRef, columnCount, refreshColumns } = useColumnCount({
       minWidth,
