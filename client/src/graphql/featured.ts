@@ -106,6 +106,9 @@ export const GET_FEATURED_ITEMS = gql`
         afterImage {
           url
         }
+        sampleImages {
+          url
+        }
       }
       filmSims {
         id

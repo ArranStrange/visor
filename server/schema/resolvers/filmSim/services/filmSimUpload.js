@@ -11,9 +11,10 @@ const createFilmSimTags = async (tagNames) => {
       const existingTag = await Tag.findOneAndUpdate(
         { name: tagName.toLowerCase() },
         {
-          name: tagName.toLowerCase(),
-          displayName: tagName,
-          category: "filmsim",
+          $set: { displayName: tagName },
+          // "film" is the Tag model's value for film sims. Set only when the
+          // tag is new: a tag presets already use keeps its category.
+          $setOnInsert: { category: "film" },
         },
         { new: true, upsert: true }
       );

@@ -3,8 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   CircularProgress,
   Container,
   Dialog,
@@ -187,8 +185,8 @@ const AccountSettings: React.FC = () => {
           </Typography>
         </Stack>
 
-        <Card>
-          <CardContent>
+        <Box sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "divider" }}>
+          <>
             <Box component="form" onSubmit={handlePasswordSubmit} noValidate>
               <Stack spacing={2}>
                 <Typography variant="h6" component="h2">
@@ -275,11 +273,11 @@ const AccountSettings: React.FC = () => {
                 </Box>
               </Stack>
             </Box>
-          </CardContent>
-        </Card>
+          </>
+        </Box>
 
-        <Card>
-          <CardContent>
+        <Box sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "divider" }}>
+          <>
             <Box component="form" onSubmit={handleEmailSubmit} noValidate>
               <Stack spacing={2}>
                 <Typography variant="h6" component="h2">
@@ -338,13 +336,13 @@ const AccountSettings: React.FC = () => {
                 </Box>
               </Stack>
             </Box>
-          </CardContent>
-        </Card>
+          </>
+        </Box>
 
         <Divider />
 
-        <Card variant="outlined" sx={{ borderColor: "error.main" }}>
-          <CardContent>
+        <Box sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "error.main" }}>
+          <>
             <Stack spacing={2}>
               <Typography variant="h6" component="h2" color="error.main">
                 Delete account
@@ -369,8 +367,8 @@ const AccountSettings: React.FC = () => {
                 </Button>
               </Box>
             </Stack>
-          </CardContent>
-        </Card>
+          </>
+        </Box>
       </Stack>
 
       <Dialog

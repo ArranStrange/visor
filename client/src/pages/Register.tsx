@@ -9,7 +9,6 @@ import {
   Alert,
   CircularProgress,
   FormHelperText,
-  Paper,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@apollo/client";
@@ -107,7 +106,7 @@ const Register: React.FC = () => {
   if (registrationSuccess) {
     return (
       <Container maxWidth="sm" sx={{ mt: 10 }}>
-        <Paper elevation={3} sx={{ p: 4, textAlign: "center" }}>
+        <Box sx={{ py: { xs: 2, md: 4 }, textAlign: "center" }}>
           <Email sx={{ typography: "display", color: "primary.main", mb: 3 }} />
 
           <Typography
@@ -154,7 +153,7 @@ const Register: React.FC = () => {
               Register Another Account
             </Button>
           </Stack>
-        </Paper>
+        </Box>
       </Container>
     );
   }

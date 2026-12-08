@@ -19,6 +19,8 @@ interface DetailOpenerProps {
   creator?: Creator;
   /** Text on the right, matching the film sim cover on the home page. */
   mirror?: boolean;
+  /** Controls set above the kicker, such as a list's photo strip. */
+  above?: React.ReactNode;
 }
 
 /**
@@ -33,6 +35,7 @@ const DetailOpener: React.FC<DetailOpenerProps> = ({
   title,
   creator,
   mirror = false,
+  above,
 }) => {
   const navigate = useNavigate();
   const goToProfile = () => creator && navigate(`/profile/${creator.id}`);
@@ -79,6 +82,11 @@ const DetailOpener: React.FC<DetailOpenerProps> = ({
           pointerEvents: "none",
         }}
       >
+        {above && (
+          <Box sx={{ pointerEvents: "auto", maxWidth: "100%", mb: { xs: 0.5, md: 1 } }}>
+            {above}
+          </Box>
+        )}
         <Typography
           component="p"
           sx={{

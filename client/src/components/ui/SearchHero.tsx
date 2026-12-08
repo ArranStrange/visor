@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Container, InputBase, Stack, Typography } from "@mui/material";
+import { Box, Container, InputBase, Stack, type Theme } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
@@ -12,6 +12,37 @@ import {
   type GetFeaturedPhotoQueryData,
 } from "../../graphql/featured";
 import type { TagSummary } from "../../types/graphql";
+
+/** A tag shortcut: plain text that is still a real, focusable button. */
+const tagSx = (onPhoto: boolean) => ({
+  appearance: "none",
+  border: 0,
+  background: "none",
+  font: "inherit",
+  fontSize: "1rem",
+  cursor: "pointer",
+  px: 0.75,
+  py: 0.5,
+  borderRadius: 1,
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+  textTransform: "lowercase" as const,
+  color: onPhoto ? "overlay.white" : "text.primary",
+  opacity: 0.8,
+  transition: "opacity 0.2s",
+  textShadow: (theme: Theme) =>
+    onPhoto ? `0 1px 3px ${theme.palette.overlay.scrimStrong}` : "none",
+  "&:hover": {
+    opacity: 1,
+    textDecoration: "underline",
+    textUnderlineOffset: "4px",
+  },
+  "&:focus-visible": {
+    opacity: 1,
+    outline: "2px solid currentColor",
+    outlineOffset: "-2px",
+  },
+});
 
 const SearchHero: React.FC = () => {
   const navigate = useNavigate();
@@ -30,6 +61,30 @@ const SearchHero: React.FC = () => {
   const { data: featuredPhotoData } =
     useQuery<GetFeaturedPhotoQueryData>(GET_FEATURED_PHOTO);
   const featuredPhoto = featuredPhotoData?.getFeaturedPhoto;
+
+  // Which ends of the tag row have tags scrolled out of view.
+  const rowRef = React.useRef<HTMLDivElement>(null);
+  const [fades, setFades] = React.useState({ start: false, end: false });
+  const updateFades = React.useCallback(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const start = row.scrollLeft > 1;
+    const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setFades((prev) =>
+      prev.start === start && prev.end === end ? prev : { start, end }
+    );
+  }, []);
+  React.useEffect(() => {
+    updateFades();
+    const row = rowRef.current;
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateFades);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [updateFades, allTags.length]);
+  const rowMask = `linear-gradient(to right, ${
+    fades.start ? "transparent, #000 40px" : "#000"
+  }, ${fades.end ? "#000 calc(100% - 40px), transparent" : "#000"})`;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,75 +143,52 @@ const SearchHero: React.FC = () => {
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: 2,
+            gap: 1,
             width: { xs: "100%", sm: "80%", md: 600 },
             mx: "auto",
           }}
         >
-          <Typography
+          <Box
+            component="button"
+            type="button"
             onClick={() => navigate("/search")}
-            sx={{
-              cursor: "pointer",
-              opacity: 0.8,
-              transition: "opacity 0.2s",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-              color: featuredPhoto ? "overlay.white" : "inherit",
-              textShadow: (theme) =>
-                featuredPhoto
-                  ? `0 1px 3px ${theme.palette.overlay.scrimStrong}`
-                  : "none",
-              "&:hover": {
-                textDecoration: "underline",
-                textUnderlineOffset: "4px",
-              },
-            }}
+            sx={{ ...tagSx(Boolean(featuredPhoto)), flexShrink: 0 }}
           >
             all
-          </Typography>
+          </Box>
 
-          <Stack
-            direction="row"
-            spacing={2}
+          <Box
+            ref={rowRef}
+            onScroll={updateFades}
             sx={{
+              display: "flex",
+              gap: 1,
               overflowX: "auto",
               scrollbarWidth: "none",
               "&::-webkit-scrollbar": { display: "none" },
               flex: 1,
-              scrollSnapType: "x mandatory",
+              scrollSnapType: "x proximity",
               "& > *": { scrollSnapAlign: "start" },
-              // Fade the end so the row reads as scrollable, not cut off.
-              maskImage:
-                "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
-              WebkitMaskImage:
-                "linear-gradient(to right, #000 calc(100% - 48px), transparent)",
-              pr: 5,
+              // Fade whichever edge has more tags past it, so the row reads
+              // as scrollable rather than cut off.
+              maskImage: rowMask,
+              WebkitMaskImage: rowMask,
             }}
           >
             {allTags.map((tag) => (
-              <Typography
+              <Box
+                component="button"
+                type="button"
                 key={tag.id}
                 onClick={() =>
                   navigate(`/search?tag=${encodeURIComponent(tag.displayName)}`)
                 }
-                sx={{
-                  cursor: "pointer",
-                  opacity: 0.8,
-                  transition: "opacity 0.2s",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                  textTransform: "lowercase",
-                  color: featuredPhoto ? "overlay.white" : "inherit",
-                  textShadow: (theme) =>
-                    featuredPhoto
-                      ? `0 1px 3px ${theme.palette.overlay.scrimStrong}`
-                      : "none",
-                }}
+                sx={tagSx(Boolean(featuredPhoto))}
               >
                 {tag.displayName.toLowerCase()}
-              </Typography>
+              </Box>
             ))}
-          </Stack>
+          </Box>
         </Box>
       </Stack>
     </Container>

@@ -12,8 +12,10 @@ const createTagDocuments = async (tagNames) => {
         const tag = await Tag.findOneAndUpdate(
           { name: tagName.toLowerCase() },
           {
-            name: tagName.toLowerCase(),
-            displayName: tagName,
+            $set: { displayName: tagName },
+            // category is required on Tag; set it only when the tag is new,
+            // so a tag film sims already use keeps its category.
+            $setOnInsert: { category: "preset" },
           },
           { upsert: true, new: true }
         );

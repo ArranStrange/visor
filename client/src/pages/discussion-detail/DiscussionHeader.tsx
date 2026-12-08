@@ -146,10 +146,25 @@ const DiscussionHeader: React.FC<DiscussionHeaderProps> = ({
               Started by {discussion.createdBy.username}{" "}
               {formatDate(discussion.createdAt)}
             </span>
-            <span aria-hidden>·</span>
-            <span>{pluralize(discussion.posts.length, "post")}</span>
-            <span aria-hidden>·</span>
-            <span>{pluralize(discussion.followers.length, "follower")}</span>
+            {/* On phones the counts take their own line, so no dot is left
+                dangling at the end of the first. */}
+            <Box
+              component="span"
+              sx={{
+                whiteSpace: "nowrap",
+                flexBasis: { xs: "100%", sm: "auto" },
+              }}
+            >
+              <Box
+                component="span"
+                aria-hidden
+                sx={{ display: { xs: "none", sm: "inline" }, mr: 1 }}
+              >
+                ·
+              </Box>
+              {pluralize(discussion.posts.length, "post")} ·{" "}
+              {pluralize(discussion.followers.length, "follower")}
+            </Box>
           </Box>
         </Box>
       </Box>

@@ -295,7 +295,15 @@ const ProfileCover: React.FC<{ image?: string }> = ({ image }) => {
         srcSet={getResponsiveImageSrcSet(image, [800, 1200, 1600, 2000])}
         sizes="100vw"
         alt=""
-        sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        sx={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          // Aim above the middle: in a portrait photo used as a banner the
+          // subject is usually in the upper part, not the centre strip.
+          objectPosition: "center 35%",
+          display: "block",
+        }}
       />
       <Box
         sx={(theme) => ({

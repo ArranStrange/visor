@@ -12,3 +12,11 @@ export const snapSectionSx = {
   scrollSnapAlign: "start",
   scrollSnapStop: "always",
 } as const satisfies SxProps<Theme>;
+
+/** The small capitals above a home section's headline. */
+export const homeKickerSx = {
+  fontSize: "0.6875rem",
+  fontWeight: 600,
+  letterSpacing: "0.18em",
+  textTransform: "uppercase",
+} as const satisfies SxProps<Theme>;

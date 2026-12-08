@@ -5,7 +5,6 @@ import {
   Container,
   Box,
   Typography,
-  Paper,
   TextField,
   Button,
   Switch,
@@ -87,7 +86,7 @@ const CreateList: React.FC = () => {
         </Alert>
       )}
 
-      <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+      <Box sx={{ py: { xs: 2, md: 3 } }}>
         <Typography variant="h5" gutterBottom>
           Create New List
         </Typography>
@@ -145,7 +144,7 @@ const CreateList: React.FC = () => {
             </Box>
           </Stack>
         </Box>
-      </Paper>
+      </Box>
     </Container>
   );
 };

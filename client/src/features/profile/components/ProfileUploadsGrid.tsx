@@ -46,7 +46,9 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
         <Typography component="h2" sx={{ ...sectionTitleSx, m: 0 }}>
           {heading}
         </Typography>
-        {presets.length > 0 && filmSims.length > 0 && <ContentTypeToggle />}
+        {presets.length > 0 && filmSims.length > 0 && (
+          <ContentTypeToggle compact />
+        )}
       </Box>
 
       {filteredContent.length > 0 ? (

@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, CardContent, Typography } from "@mui/material";
+import { Typography, Box } from "@mui/material";
 import DiscussionComposer from "@/features/discussions/components/DiscussionComposer";
 import type { UserSummary } from "@/types/graphql";
 
@@ -19,8 +19,8 @@ const DiscussionThreadEmptyState: React.FC<DiscussionThreadEmptyStateProps> = ({
   isCreating = false,
 }) => {
   return (
-    <Card sx={{ mb: 2 }}>
-      <CardContent>
+    <Box component="section" sx={{ mb: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
+      <>
         <Typography variant="h6" gutterBottom>
           Discussions
         </Typography>
@@ -37,8 +37,8 @@ const DiscussionThreadEmptyState: React.FC<DiscussionThreadEmptyStateProps> = ({
             isCreating={isCreating}
           />
         )}
-      </CardContent>
-    </Card>
+      </>
+    </Box>
   );
 };
 

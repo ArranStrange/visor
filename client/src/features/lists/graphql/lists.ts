@@ -64,6 +64,9 @@ export const BROWSE_USER_LISTS = gql`
             id
             url
           }
+          sampleImages {
+            url
+          }
           tags {
             id
             name
@@ -219,6 +222,9 @@ export const GET_LIST = gql`
         slug
         thumbnail
         afterImage {
+          url
+        }
+        sampleImages {
           url
         }
       }
