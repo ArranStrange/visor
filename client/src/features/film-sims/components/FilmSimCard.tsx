@@ -124,6 +124,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
             photos={photos}
             alt={name}
             active={isHovered && !isMobile}
+            swipeable={isMobile}
           />
         </>
       );
