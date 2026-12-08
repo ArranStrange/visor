@@ -4,10 +4,11 @@ import {
   Badge,
   Box,
   Chip,
-  Collapse,
   Container,
   IconButton,
   InputBase,
+  useMediaQuery,
+  type Theme,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
@@ -38,6 +39,13 @@ import TagsList from "../components/ui/TagsList";
 import { useContentType } from "../context/ContentTypeFilter";
 import { useTags } from "../context/TagContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+
+// The frosted strip shared by the search row and the floating filters.
+const frostedBar = {
+  px: { xs: 2, sm: 3 },
+  bgcolor: (theme: Theme) => alpha(theme.palette.background.default, 0.86),
+  backdropFilter: "blur(14px) saturate(1.2)",
+} as const;
 
 const SearchView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -100,6 +108,21 @@ const SearchView: React.FC = () => {
     setPinnedAt(scrollDirection);
   };
   const filtersOpen = filtersPinned ?? scrollDirection === "up";
+  // The full prompt doesn't fit the search pill on a phone.
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down("sm"));
+
+  // The floating filters panel's height, reserved beneath the bar.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(() =>
+      setPanelHeight(panel.offsetHeight)
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
 
   // "More like this" from a card: the wall rebuilt around one look's tag
   // and type, named in a chip. It lives in the URL, so back returns to the
@@ -281,82 +304,115 @@ const SearchView: React.FC = () => {
           transition: "top 0.2s ease-in-out",
           zIndex: 10,
           mx: { xs: -2, sm: -3 },
-          px: { xs: 2, sm: 3 },
-          pt: 1.5,
-          pb: 1.5,
-          mb: 2,
-          bgcolor: (theme) => alpha(theme.palette.background.default, 0.86),
-          backdropFilter: "blur(14px) saturate(1.2)",
-          borderBottom: 1,
-          borderColor: "divider",
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <InputBase
-            placeholder="Search presets, film sims, tags…"
-            inputProps={{ "aria-label": "Search presets, film sims and tags" }}
-            autoFocus={focusSearch}
-            // Remount when asked to focus again, e.g. a second click on search.
-            key={focusSearch ? "focus" : "idle"}
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            startAdornment={
-              <SearchIcon
-                fontSize="small"
-                sx={{ color: "text.secondary", mr: 1, flexShrink: 0 }}
-              />
-            }
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              height: 44,
-              px: 2,
-              borderRadius: 99,
-              backgroundColor: "action.hover",
-              color: "text.primary",
-            }}
-          />
-          {likeTitle ? (
-            <Chip
-              icon={<AutoAwesomeMosaicOutlinedIcon fontSize="small" />}
-              label={`More like ${likeTitle}`}
-              onDelete={clearLike}
+        <Box
+          sx={{
+            ...frostedBar,
+            pt: 1.5,
+            pb: 1.5,
+            borderBottom: 1,
+            // The open panel carries the bottom line instead.
+            borderColor: filtersOpen ? "transparent" : "divider",
+            transition: "border-color 0.2s ease",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <InputBase
+              placeholder={
+                isPhone ? "Search" : "Search presets, film sims, tags…"
+              }
+              inputProps={{
+                "aria-label": "Search presets, film sims and tags",
+              }}
+              autoFocus={focusSearch}
+              // Remount when asked to focus again, e.g. a second click on search.
+              key={focusSearch ? "focus" : "idle"}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              startAdornment={
+                <SearchIcon
+                  fontSize="small"
+                  sx={{ color: "text.secondary", mr: 1, flexShrink: 0 }}
+                />
+              }
               sx={{
-                fontWeight: 600,
-                height: 40,
-                borderRadius: 20,
-                maxWidth: { xs: 170, sm: 320 },
+                flex: 1,
+                minWidth: 0,
+                height: 44,
+                px: 2,
+                borderRadius: 99,
+                backgroundColor: "action.hover",
+                color: "text.primary",
               }}
             />
-          ) : (
-            !activeSensor && <ContentTypeToggle compact />
-          )}
-          <Tooltip title={filtersOpen ? "Hide filters" : "Show filters"}>
-            <IconButton
-              aria-label={filtersOpen ? "Hide filters" : "Show filters"}
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersPinned(!filtersOpen)}
-              sx={{
-                width: 40,
-                height: 40,
-                border: 1,
-                borderColor: "divider",
-                flexShrink: 0,
-              }}
-            >
-              <Badge
-                color="primary"
-                variant="dot"
-                invisible={filtersOpen || activeFilterCount === 0}
+            {likeTitle ? (
+              <Chip
+                icon={<AutoAwesomeMosaicOutlinedIcon fontSize="small" />}
+                label={`More like ${likeTitle}`}
+                onDelete={clearLike}
+                sx={{
+                  fontWeight: 600,
+                  height: 40,
+                  borderRadius: 20,
+                  maxWidth: { xs: 170, sm: 320 },
+                }}
+              />
+            ) : (
+              !activeSensor && <ContentTypeToggle compact />
+            )}
+            <Tooltip title={filtersOpen ? "Hide filters" : "Show filters"}>
+              <IconButton
+                aria-label={filtersOpen ? "Hide filters" : "Show filters"}
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersPinned(!filtersOpen)}
+                sx={{
+                  width: 40,
+                  height: 40,
+                  border: 1,
+                  borderColor: "divider",
+                  flexShrink: 0,
+                }}
               >
-                <TuneRoundedIcon fontSize="small" />
-              </Badge>
-            </IconButton>
-          </Tooltip>
+                <Badge
+                  color="primary"
+                  variant="dot"
+                  invisible={filtersOpen || activeFilterCount === 0}
+                >
+                  <TuneRoundedIcon fontSize="small" />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Box>
 
-        <Collapse in={filtersOpen} timeout={220}>
-          <Box sx={{ pt: 1.5 }}>
+        {/*
+          The filters float over the wall rather than sitting in the page,
+          so folding them away never moves the content. When they pushed the
+          wall up and down, the browser corrected the scroll position by the
+          same amount, which read as a scroll the other way and folded them
+          straight back: on phones the bar jumped about on every scroll up.
+        */}
+        <Box
+          ref={panelRef}
+          sx={{
+            ...frostedBar,
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            right: 0,
+            pb: 1.5,
+            borderBottom: 1,
+            borderColor: "divider",
+            opacity: filtersOpen ? 1 : 0,
+            visibility: filtersOpen ? "visible" : "hidden",
+            transform: filtersOpen ? "none" : "translateY(-8px)",
+            transition: filtersOpen
+              ? "opacity 0.2s ease, transform 0.2s ease"
+              : "opacity 0.15s ease, transform 0.15s ease, visibility 0s 0.15s",
+          }}
+        >
+          <Box>
             <TagsList
               tags={tags}
               activeTagId={activeTagId}
@@ -420,8 +476,10 @@ const SearchView: React.FC = () => {
               <SortControl />
             </Box>
           </Box>
-        </Collapse>
+        </Box>
       </Box>
+      {/* Keeps the open panel off the first row at the top of the page. */}
+      <Box aria-hidden sx={{ height: panelHeight, mb: 2 }} />
 
       <ContentGridLoader
         contentType={activeSensor ? "films" : (likeKind ?? contentType)}
