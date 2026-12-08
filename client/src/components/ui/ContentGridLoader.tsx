@@ -15,6 +15,7 @@ import {
 } from "@/features/film-sims/graphql/filmSims";
 import StaggeredGrid from "./StaggeredGrid";
 import WallEnd from "./WallEnd";
+import { useWallBreaks } from "./useWallBreaks";
 import { useShuffle } from "../../context/ShuffleContext";
 import { cardRadius } from "@/theme/cardOverlays";
 import { ContentGridItem } from "./content-grid-item";
@@ -46,6 +47,11 @@ interface ContentGridLoaderProps {
   renderItem?: (item: GridContentData) => React.ReactNode;
   /** Shown as a "Clear filters" button when nothing matches. */
   onClearFilters?: () => void;
+  /**
+   * Set full-width editorial breaks (a featured look, a list, a creator)
+   * into the wall every couple of dozen cards. For browsing, not results.
+   */
+  editorial?: boolean;
 }
 
 // Placeholder tiles while the first page loads, in varied heights so the
@@ -155,6 +161,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   customData,
   renderItem,
   onClearFilters,
+  editorial = false,
 }) => {
   // `sort` comes from the shared filter context, the same place randomizeOrder
   // does, so every querying grid honours the control without each caller
@@ -240,6 +247,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
     );
   const error = presetQuery.error ?? filmSimQuery.error;
   useWallScrollRestoration(content.length > 0 && !initialLoading);
+  const renderBreak = useWallBreaks(content, editorial && !hasCustomData);
 
   if (error && !content.length) {
     return (
@@ -289,6 +297,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
         isLoading={isLoadingMore}
         randomizeOrder={randomizeOrder}
         itemAspects={content.map(aspectOf)}
+        renderBreak={renderBreak}
         footer={
           hasCustomData ? undefined : (
             <WallEnd

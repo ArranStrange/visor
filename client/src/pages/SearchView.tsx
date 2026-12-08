@@ -339,6 +339,9 @@ const SearchView: React.FC = () => {
         presetWhere={presetWhere}
         filmSimWhere={filmSimWhere}
         onClearFilters={hasFilters ? handleClearFilters : undefined}
+        // Magazine breaks for browsing; a search or "more like this" is
+        // after results, so it gets the plain wall.
+        editorial={!search && !likeTitle && !activeSensor}
       />
     </Container>
   );
