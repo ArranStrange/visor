@@ -23,6 +23,7 @@ import {
 } from "./content-grid-data";
 import type { FilmSimFilterInput, PresetFilterInput } from "@/types/graphql";
 import { getErrorMessage } from "../../utils/errorHandling";
+import { useWallScrollRestoration } from "../../hooks/useWallScrollRestoration";
 
 interface ContentGridLoaderProps {
   contentType?: GridContentType;
@@ -208,6 +209,7 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
       filmSimQuery.data?.listFilmSims.hasNextPage
     );
   const error = presetQuery.error ?? filmSimQuery.error;
+  useWallScrollRestoration(content.length > 0 && !initialLoading);
 
   if (error && !content.length) {
     return (
