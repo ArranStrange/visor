@@ -85,7 +85,7 @@ const ScrollFade: React.FC = () => (
     sx={{
       position: "sticky",
       bottom: 0,
-      height: { xs: 64, sm: 96 },
+      height: { xs: 48, sm: 72 },
       pointerEvents: "none",
       zIndex: 2,
       background: (theme) =>
