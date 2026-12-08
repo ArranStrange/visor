@@ -13,7 +13,7 @@
     "lint": "eslint src",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "deploy": "npm run build:prod && firebase deploy --only hosting",
+    "deploy": "npm run build:prod && npx -y firebase-tools@15 deploy --only hosting",
     "sitemap": "node scripts/generate-sitemap.mjs"
   },
   "dependencies": {
