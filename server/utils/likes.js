@@ -79,4 +79,31 @@ const removeLike = async (model, id, user, label) => {
   return true;
 };
 
-module.exports = { addLike, removeLike, requireValidId };
+/**
+ * The users behind a Preset's or FilmSim's `likes`, for the `likes: [User]`
+ * field.
+ *
+ * `likes` is stored as user ids. Queries that don't populate it (getPreset,
+ * for one) handed those raw ObjectIds to the User type, whose `id` then read
+ * ObjectId#id, the 12-byte buffer, and the whole page failed with "ID cannot
+ * represent value: Buffer" as soon as anything had a like. This accepts ids
+ * or already-populated users and always returns User documents, in the
+ * order they were liked. Deleted accounts are left out.
+ */
+const resolveLikers = async (parent) => {
+  const ids = (parent.likes || []).map((like) =>
+    String(like && like._id ? like._id : like)
+  );
+  if (ids.length === 0) return [];
+  // Required here, not at the top: models/User pulls in more than this
+  // module needs at load time.
+  const User = require("../models/User");
+  const users = await User.find(
+    { _id: { $in: ids }, deletedAt: null },
+    "username avatar"
+  );
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
+};
+
+module.exports = { addLike, removeLike, requireValidId, resolveLikers };
