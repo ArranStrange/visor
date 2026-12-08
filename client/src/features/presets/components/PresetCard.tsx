@@ -1,5 +1,9 @@
 import React, { memo, useCallback, useMemo } from "react";
-import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
+import {
+  blurPlaceholderUrl,
+  getResponsiveImageSrcSet,
+  optimizeImageUrl,
+} from "@/utils/cloudinary";
 import AddToListDialog from "@/features/lists/components/AddToListDialog";
 import AnimatedBeforeAfterSlider from "@/components/media/AnimatedBeforeAfterSlider";
 import CardShell, { CardShellRenderState } from "@/components/cards/CardShell";
@@ -88,6 +92,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
         navigateTo={`/preset/${slug}`}
         navigationBlocked={addToListOpen}
         renderMedia={renderMedia}
+        placeholderUrl={blurPlaceholderUrl(afterImageUrl)}
       >
         <CardDetails
           title={title}

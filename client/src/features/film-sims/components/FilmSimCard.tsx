@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from "react";
 import { Box } from "@mui/material";
 import AddToListDialog from "@/features/lists/components/AddToListDialog";
+import { blurPlaceholderUrl } from "@/utils/cloudinary";
 import ImageOptimizer from "@/components/media/ImageOptimizer";
 import CardShell, { CardShellRenderState } from "@/components/cards/CardShell";
 import CardDetails from "@/components/cards/CardDetails";
@@ -65,6 +66,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
         navigationBlocked={addToListOpen}
         cardSx={filmSimCardStyles}
         renderMedia={renderMedia}
+        placeholderUrl={blurPlaceholderUrl(thumbnail)}
       >
         {/* Always on show when a camera is set (the chip renders nothing
             otherwise): what suits your camera is the one thing worth
