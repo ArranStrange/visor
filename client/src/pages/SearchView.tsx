@@ -1,6 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Box, Chip, Container, InputBase, Divider } from "@mui/material";
+import {
+  alpha,
+  Badge,
+  Box,
+  Chip,
+  Collapse,
+  Container,
+  IconButton,
+  InputBase,
+} from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import CheckIcon from "@mui/icons-material/Check";
+import AutoAwesomeMosaicOutlinedIcon from "@mui/icons-material/AutoAwesomeMosaicOutlined";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import Tooltip from "@mui/material/Tooltip";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -16,6 +28,7 @@ import { ENV_CONFIG } from "@/config/environment";
 import { useCamera } from "@/context/CameraContext";
 
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useScrollDirection } from "../hooks/useScrollDirection";
 import ContentTypeToggle from "../components/ui/ContentTypeToggle";
 import SortControl, {
   FILTER_CONTROL_HEIGHT,
@@ -68,6 +81,40 @@ const SearchView: React.FC = () => {
   const activeSensorKey = sensorParam
     ? (activeSensorInfo?.key ?? sensorParam)
     : null;
+
+  // The filter drawer in the sticky bar: open near the top and whenever you
+  // scroll back up, folded while you scroll down the wall. The Filters
+  // button pins it either way until the scroll direction next changes.
+  const scrollDirection = useScrollDirection();
+  // The header slides away as you scroll down (with the same thresholds as
+  // this) and the bar takes its place at the top, so nothing shows through.
+  const headerHidden = useScrollDirection(10, 5) === "down";
+  const [filtersPinned, setFiltersPinnedState] = useState<boolean | null>(null);
+  const [pinnedAt, setPinnedAt] = useState(scrollDirection);
+  if (filtersPinned !== null && pinnedAt !== scrollDirection) {
+    setFiltersPinnedState(null);
+    setPinnedAt(scrollDirection);
+  }
+  const setFiltersPinned = (open: boolean) => {
+    setFiltersPinnedState(open);
+    setPinnedAt(scrollDirection);
+  };
+  const filtersOpen = filtersPinned ?? scrollDirection === "up";
+
+  // "More like this" from a card: the wall rebuilt around one look's tag
+  // and type, named in a chip. It lives in the URL, so back returns to the
+  // wall you came from (at the spot you left).
+  const likeTitle = searchParams.get("like");
+  const likeKindParam = searchParams.get("kind");
+  const likeKind =
+    likeTitle && (likeKindParam === "presets" || likeKindParam === "films")
+      ? likeKindParam
+      : null;
+  const clearLike = () => {
+    const params = new URLSearchParams(searchParams);
+    ["like", "kind", "tag"].forEach((key) => params.delete(key));
+    setSearchParams(params);
+  };
 
   const clearSensor = () => {
     searchParams.delete("sensor");
@@ -164,9 +211,12 @@ const SearchView: React.FC = () => {
   const handleClear = () => {
     setActiveTagId(null);
     const params = new URLSearchParams(searchParams);
-    params.delete("tag");
+    // Picking a different tag leaves "More like this" behind.
+    ["tag", "like", "kind"].forEach((key) => params.delete(key));
     setSearchParams(params);
   };
+
+  const activeFilterCount = (activeTagId ? 1 : 0) + (personalSensorKey ? 1 : 0);
 
   const hasFilters =
     !!search || !!activeTagId || !!activeSensorKey || !!personalSensorKey;
@@ -178,7 +228,7 @@ const SearchView: React.FC = () => {
     if (personalSensorKey) setShowAllGenerations(true);
     writtenQuery.current = "";
     const params = new URLSearchParams(searchParams);
-    ["q", "tag", "sensor"].forEach((key) => params.delete(key));
+    ["q", "tag", "sensor", "like", "kind"].forEach((key) => params.delete(key));
     setSearchParams(params);
   };
 
@@ -187,130 +237,201 @@ const SearchView: React.FC = () => {
     setActiveTagId(newActiveTagId);
 
     const params = new URLSearchParams(searchParams);
+    params.delete("like");
+    params.delete("kind");
     if (newActiveTagId) params.set("tag", tagDisplayName);
     else params.delete("tag");
     setSearchParams(params);
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4, mb: 20 }}>
-      <InputBase
-        placeholder="Search presets, film sims, tags…"
-        inputProps={{ "aria-label": "Search presets, film sims and tags" }}
-        autoFocus={focusSearch}
-        // Remount when asked to focus again, e.g. a second click on search.
-        key={focusSearch ? "focus" : "idle"}
-        value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
-        fullWidth
-        sx={{
-          px: 2,
-          py: 1,
-          borderRadius: 2,
-          backgroundColor: "action.hover",
-          color: "white",
-          mb: 2,
-        }}
-      />
-
-      <Box sx={{ mb: 2 }}>
-        <TagsList
-          tags={tags}
-          activeTagId={activeTagId}
-          onTagClick={handleTagClick}
-          onClear={handleClear}
-          isLoading={tagsLoading}
-        />
-      </Box>
-
-      {activeSensor ? (
-        activeSensorInfo ? (
-          <SensorProfileCard
-            sensor={activeSensorInfo}
-            filmSimCount={sensorFilmSimCount}
-          />
-        ) : (
-          // Sensor value not in the canonical list (hand-edited URL) — plain
-          // filter chip without profile details.
-          <Chip
-            label={`Film sims for ${activeSensor}`}
-            color="secondary"
-            onDelete={clearSensor}
-          />
-        )
-      ) : (
-        <ContentTypeToggle />
+    <Container maxWidth="xl" sx={{ pt: { xs: 2, md: 3 }, pb: 4, mb: 20 }}>
+      {activeSensor && (
+        <Box sx={{ mb: 2 }}>
+          {activeSensorInfo ? (
+            <SensorProfileCard
+              sensor={activeSensorInfo}
+              filmSimCount={sensorFilmSimCount}
+            />
+          ) : (
+            // Sensor value not in the canonical list (hand-edited URL): a
+            // plain filter chip without profile details.
+            <Chip
+              label={`Film sims for ${activeSensor}`}
+              color="secondary"
+              onDelete={clearSensor}
+            />
+          )}
+        </Box>
       )}
 
       {/*
-        One row: the camera toggle on the left, sort on the right. Sort sits
-        outside the sensor conditional above so it survives sensor mode, where
-        the grid still lists film sims that need ordering.
+        One slim bar that sticks under the header: search and the type
+        toggle always, the tags, camera filter and sort beneath. Those fold
+        away as you scroll down the wall and come back as you scroll up (or
+        from the Filters button), so changing a filter never means a trip
+        back to the top.
       */}
       <Box
+        component="section"
+        aria-label="Search and filters"
         sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 1.5,
-          mt: 2,
+          position: "sticky",
+          top: headerHidden ? 0 : { xs: 56, sm: 64 },
+          transition: "top 0.2s ease-in-out",
+          zIndex: 10,
+          mx: { xs: -2, sm: -3 },
+          px: { xs: 2, sm: 3 },
+          pt: 1.5,
+          pb: 1.5,
+          mb: 2,
+          bgcolor: (theme) => alpha(theme.palette.background.default, 0.86),
+          backdropFilter: "blur(14px) saturate(1.2)",
+          borderBottom: 1,
+          borderColor: "divider",
         }}
       >
-        {!activeSensor && camera && ENV_CONFIG.ENABLE_CAMERA_FILTER ? (
-          // Never narrow the results silently: filled with a tick while it
-          // filters, outlined when it doesn't.
-          <Tooltip
-            title={
-              showAllGenerations
-                ? `Only show film sims that fit your ${camera.name}`
-                : `Showing film sims that fit your ${camera.name}. Click to show all.`
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <InputBase
+            placeholder="Search presets, film sims, tags…"
+            inputProps={{ "aria-label": "Search presets, film sims and tags" }}
+            autoFocus={focusSearch}
+            // Remount when asked to focus again, e.g. a second click on search.
+            key={focusSearch ? "focus" : "idle"}
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            startAdornment={
+              <SearchIcon
+                fontSize="small"
+                sx={{ color: "text.secondary", mr: 1, flexShrink: 0 }}
+              />
             }
-          >
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              height: 44,
+              px: 2,
+              borderRadius: 99,
+              backgroundColor: "action.hover",
+              color: "text.primary",
+            }}
+          />
+          {likeTitle ? (
             <Chip
-              variant={showAllGenerations ? "outlined" : "filled"}
-              color={showAllGenerations ? "default" : "primary"}
-              icon={
-                showAllGenerations ? (
-                  <CameraAltOutlinedIcon fontSize="small" />
-                ) : (
-                  <CheckIcon fontSize="small" />
-                )
-              }
-              label={`Fits my ${camera.name}`}
-              aria-label={`Only show film sims that fit your ${camera.name}`}
-              aria-pressed={!showAllGenerations}
-              onClick={() => setShowAllGenerations(!showAllGenerations)}
+              icon={<AutoAwesomeMosaicOutlinedIcon fontSize="small" />}
+              label={`More like ${likeTitle}`}
+              onDelete={clearLike}
               sx={{
-                height: FILTER_CONTROL_HEIGHT,
-                borderRadius: FILTER_CONTROL_HEIGHT / 2,
-                px: 0.75,
-                fontSize: "0.875rem",
                 fontWeight: 600,
-                minWidth: 0,
-                transition:
-                  "background-color .15s ease, border-color .15s ease",
-                "& .MuiChip-icon": { ml: 0.5 },
-                ...(showAllGenerations && {
-                  borderColor: "divider",
-                  color: "text.secondary",
-                }),
+                height: 40,
+                borderRadius: 20,
+                maxWidth: { xs: 170, sm: 320 },
               }}
             />
+          ) : (
+            !activeSensor && <ContentTypeToggle compact />
+          )}
+          <Tooltip title={filtersOpen ? "Hide filters" : "Show filters"}>
+            <IconButton
+              aria-label={filtersOpen ? "Hide filters" : "Show filters"}
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersPinned(!filtersOpen)}
+              sx={{
+                width: 40,
+                height: 40,
+                border: 1,
+                borderColor: "divider",
+                flexShrink: 0,
+              }}
+            >
+              <Badge
+                color="primary"
+                variant="dot"
+                invisible={filtersOpen || activeFilterCount === 0}
+              >
+                <TuneRoundedIcon fontSize="small" />
+              </Badge>
+            </IconButton>
           </Tooltip>
-        ) : (
-          <Box />
-        )}
-        <SortControl />
+        </Box>
+
+        <Collapse in={filtersOpen} timeout={220}>
+          <Box sx={{ pt: 1.5 }}>
+            <TagsList
+              tags={tags}
+              activeTagId={activeTagId}
+              onTagClick={handleTagClick}
+              onClear={handleClear}
+              isLoading={tagsLoading}
+            />
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1.5,
+                mt: 1.5,
+              }}
+            >
+              {!activeSensor && camera && ENV_CONFIG.ENABLE_CAMERA_FILTER ? (
+                // Never narrow the results silently: filled with a tick while it
+                // filters, outlined when it doesn't.
+                <Tooltip
+                  title={
+                    showAllGenerations
+                      ? `Only show film sims that fit your ${camera.name}`
+                      : `Showing film sims that fit your ${camera.name}. Click to show all.`
+                  }
+                >
+                  <Chip
+                    variant={showAllGenerations ? "outlined" : "filled"}
+                    color={showAllGenerations ? "default" : "primary"}
+                    icon={
+                      showAllGenerations ? (
+                        <CameraAltOutlinedIcon fontSize="small" />
+                      ) : (
+                        <CheckIcon fontSize="small" />
+                      )
+                    }
+                    label={`Fits my ${camera.name}`}
+                    aria-label={`Only show film sims that fit your ${camera.name}`}
+                    aria-pressed={!showAllGenerations}
+                    onClick={() => setShowAllGenerations(!showAllGenerations)}
+                    sx={{
+                      height: FILTER_CONTROL_HEIGHT,
+                      borderRadius: FILTER_CONTROL_HEIGHT / 2,
+                      px: 0.75,
+                      fontSize: "0.875rem",
+                      fontWeight: 600,
+                      minWidth: 0,
+                      transition:
+                        "background-color .15s ease, border-color .15s ease",
+                      "& .MuiChip-icon": { ml: 0.5 },
+                      ...(showAllGenerations && {
+                        borderColor: "divider",
+                        color: "text.secondary",
+                      }),
+                    }}
+                  />
+                </Tooltip>
+              ) : (
+                <Box />
+              )}
+              <SortControl />
+            </Box>
+          </Box>
+        </Collapse>
       </Box>
 
-      <Divider sx={{ my: 2 }} />
-
       <ContentGridLoader
-        contentType={activeSensor ? "films" : contentType}
+        contentType={activeSensor ? "films" : (likeKind ?? contentType)}
         search={search}
         presetWhere={presetWhere}
         filmSimWhere={filmSimWhere}
         onClearFilters={hasFilters ? handleClearFilters : undefined}
+        // Magazine breaks for browsing; a search or "more like this" is
+        // after results, so it gets the plain wall.
+        editorial={!search && !likeTitle && !activeSensor}
       />
     </Container>
   );

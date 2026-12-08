@@ -18,6 +18,16 @@ describe("useShuffleOrder", () => {
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
     ]);
   });
+
+  it("keeps cards already on screen in place when the next page arrives", () => {
+    const firstPage = createOrder(20, 7);
+    const twoPages = createOrder(40, 7);
+
+    expect(twoPages.slice(0, 20)).toEqual(firstPage);
+    expect([...twoPages.slice(20)].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 20 }, (_, i) => i + 20)
+    );
+  });
 });
 
 function createOrder(childrenLength: number, shuffleCounter: number) {

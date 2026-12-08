@@ -1,18 +1,14 @@
 import React, { memo, useCallback, useMemo } from "react";
-import ContentTypeBadge from "@/components/ui/ContentTypeBadge";
-import { getResponsiveImageSrcSet, optimizeImageUrl } from "@/utils/cloudinary";
-import { Typography, Chip, Box, Avatar, IconButton } from "@mui/material";
-import { useNavigate } from "react-router-dom";
-import AddIcon from "@mui/icons-material/Add";
+import {
+  blurPlaceholderUrl,
+  getResponsiveImageSrcSet,
+  optimizeImageUrl,
+} from "@/utils/cloudinary";
 import AddToListDialog from "@/features/lists/components/AddToListDialog";
 import AnimatedBeforeAfterSlider from "@/components/media/AnimatedBeforeAfterSlider";
 import CardShell, { CardShellRenderState } from "@/components/cards/CardShell";
-import {
-  overlayButtonStyles,
-  overlayAvatarStyles,
-  overlayTitleContainerStyles,
-  overlayTagsContainerStyles,
-} from "@/theme/cardOverlays";
+import CardDetails from "@/components/cards/CardDetails";
+import { moreLikeThisHref } from "@/components/cards/moreLikeThis";
 import {
   getPresetCoverUrl,
   hasCustomPresetCover,
@@ -43,7 +39,6 @@ interface PresetCardProps {
 
 const PresetCard: React.FC<PresetCardProps> = memo(
   ({ slug, title, afterImage, beforeImage, thumbnail, tags, creator, id }) => {
-    const navigate = useNavigate();
     const [addToListOpen, setAddToListOpen] = React.useState(false);
 
     // A chosen cover replaces the before/after pair on the card: it shows
@@ -98,77 +93,15 @@ const PresetCard: React.FC<PresetCardProps> = memo(
         navigateTo={`/preset/${slug}`}
         navigationBlocked={addToListOpen}
         renderMedia={renderMedia}
+        placeholderUrl={blurPlaceholderUrl(afterImageUrl)}
       >
-        <Box className="add-to-list-button" sx={overlayButtonStyles}>
-          <IconButton
-            variant="floating"
-            aria-label={`Add ${title} to a list`}
-            onClick={handleAddToList}
-            onMouseDown={(e) => e.stopPropagation()}
-            onMouseUp={(e) => e.stopPropagation()}
-          >
-            <AddIcon fontSize="small" />
-          </IconButton>
-        </Box>
-
-        {creator && (
-          <Box
-            sx={overlayAvatarStyles}
-            className="creator-avatar"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (creator.id) {
-                navigate(`/profile/${creator.id}`);
-              }
-            }}
-          >
-            <Avatar
-              variant="creator"
-              src={optimizeImageUrl(creator.avatar, 100)}
-              alt={creator.username}
-              sx={{
-                width: 32,
-                height: 32,
-              }}
-            >
-              {creator.username.charAt(0).toUpperCase()}
-            </Avatar>
-          </Box>
-        )}
-
-        <Box
-          className="title-overlay"
-          sx={{
-            ...overlayTitleContainerStyles,
-            backgroundColor: "overlay.scrimSubtle",
-          }}
-        >
-          <Typography variant="overlayTitle" fontWeight="bold">
-            {title}
-          </Typography>
-        </Box>
-
-        <ContentTypeBadge type="preset" />
-
-        <Box className="tags-overlay" sx={overlayTagsContainerStyles}>
-          {(tags || [])
-            .slice(0, 3)
-            .reverse()
-            .map((tag, index) => (
-              <Chip
-                key={index}
-                variant="overlay"
-                label={tag.displayName}
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(
-                    `/search?tag=${encodeURIComponent(tag.displayName)}`
-                  );
-                }}
-              />
-            ))}
-        </Box>
+        <CardDetails
+          title={title}
+          kind="Preset"
+          creator={creator}
+          onSave={handleAddToList}
+          moreLikeThisHref={moreLikeThisHref(title, "presets", tags)}
+        />
 
         <AddToListDialog
           open={addToListOpen}

@@ -1,92 +1,82 @@
 import { SxProps, Theme } from "@mui/material/styles";
 
-export const overlayButtonStyles: SxProps<Theme> = {
+// Grid cards are a clean wall of photos: nothing sits on the photo until
+// you hover it. Anything with the `card-reveal` class fades in on hover;
+// the caption (title, creator, type) slides up from the foot.
+//
+// On touch screens there is no hover, so the caption's title always shows
+// (a wall of unlabelled photos is hard to use on a phone), and the first
+// tap reveals the rest: the creator line, Save and the compatibility chip.
+
+export const cardRadius = { xs: "12px", sm: "16px" };
+
+/** Inset from the card edge for overlay controls. */
+const INSET = "10px";
+
+/** Leaves room for the photo progress bars along the top edge. */
+const TOP_INSET = "18px";
+
+export const savePillStyles: SxProps<Theme> = {
   position: "absolute",
-  top: (theme) => theme.spacing(1.5),
-  right: (theme) => theme.spacing(1.5),
+  top: TOP_INSET,
+  right: INSET,
   zIndex: 10,
-  opacity: 0,
-  transition: "opacity 0.3s ease-in-out",
 };
 
-export const overlayAvatarStyles: SxProps<Theme> = {
+export const overlayTopLeftStyles: SxProps<Theme> = {
   position: "absolute",
-  top: (theme) => theme.spacing(1.5),
-  left: (theme) => theme.spacing(1.5),
-  zIndex: 2,
-  opacity: 0,
-  transition: "opacity 0.3s ease-in-out",
-  cursor: "pointer",
-};
-
-export const overlayTitleContainerStyles: SxProps<Theme> = {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
+  top: TOP_INSET,
+  left: INSET,
+  zIndex: 3,
+  height: 32,
   display: "flex",
-  flexDirection: "column",
-  justifyContent: "center",
   alignItems: "center",
-  textAlign: "center",
-  transition: "background-color 0.3s ease-in-out",
-  p: 2,
 };
 
-export const overlayTagsContainerStyles: SxProps<Theme> = {
+export const captionStyles: SxProps<Theme> = {
   position: "absolute",
-  bottom: 0,
   left: 0,
   right: 0,
-  p: 1.5,
-  // Keeps the tags clear of the content type badge in the corner.
-  pr: 6,
+  bottom: 0,
+  zIndex: 2,
+  px: { xs: 1.25, sm: 1.5 },
+  pb: { xs: 1, sm: 1.5 },
+  pt: { xs: 4, sm: 7 },
   background: (theme) => theme.palette.overlay.scrimRamp,
-  opacity: 0,
-  transition: "opacity 0.3s ease-in-out",
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 0.5,
-  justifyContent: "flex-start",
+  color: "common.white",
+  // The caption itself lets clicks through to the card; the creator link
+  // inside turns them back on.
+  pointerEvents: "none",
 };
 
-// While the creator avatar shows, the compatibility chip folds down to its
-// icon and steps right of the avatar (32px + 8px gap) instead of sitting
-// under it.
-const compatibilityChipBesideAvatar = {
-  "& .compatibility-chip": { transform: "translateX(40px)" },
-  "& .compatibility-chip .MuiChip-label": {
-    maxWidth: 0,
-    opacity: 0,
-    px: 0,
-  },
-};
+const REVEAL_TRANSITION =
+  "opacity 0.25s ease, transform 0.25s ease, max-height 0.25s ease";
 
-// Card hover styles
+const shown = { opacity: 1, transform: "none" };
+// The compatibility chip sits as an icon; on hover it spells out its verdict.
+const chipLabelShown = { maxWidth: 220, opacity: 1, pl: 0.5, pr: 1.25 };
+const shownControls = { ...shown, pointerEvents: "auto" };
+
 export const getCardHoverStyles = (showOptions: boolean) => ({
-  "&:hover": compatibilityChipBesideAvatar,
-  "&:hover .tags-overlay": {
-    opacity: 1,
+  "& .card-reveal, & .card-caption": {
+    opacity: 0,
+    transform: "translateY(6px)",
+    transition: REVEAL_TRANSITION,
   },
-  // No darkening on hover — the creator avatar and slider animation
-  // already signal the hover state, and dimming fights the photo.
-  "&:hover .creator-avatar": {
-    opacity: 1,
+  // A hidden Save pill must not take clicks meant for the photo.
+  "& .card-reveal": { pointerEvents: "none" },
+  "@media (prefers-reduced-motion: reduce)": {
+    "& .card-reveal, & .card-caption": { transform: "none" },
   },
-  "&:hover .add-to-list-button": {
-    opacity: 1,
+  "@media (hover: hover)": {
+    "&:hover .compatibility-chip .MuiChip-label": chipLabelShown,
+    "&:hover .card-caption": shown,
+    "&:hover .card-reveal": shownControls,
   },
   "@media (hover: none)": {
-    "& .tags-overlay": {
-      opacity: showOptions ? 1 : 0,
-    },
-    "& .creator-avatar": {
-      opacity: showOptions ? 1 : 0,
-    },
-    "& .add-to-list-button": {
-      opacity: showOptions ? 1 : 0,
-    },
-    ...(showOptions ? compatibilityChipBesideAvatar : {}),
+    "& .compatibility-chip .MuiChip-label": showOptions ? chipLabelShown : {},
+    "& .card-caption": shown,
+    "& .card-caption-meta": { display: showOptions ? "flex" : "none" },
+    "& .card-reveal": showOptions ? shownControls : {},
   },
 });

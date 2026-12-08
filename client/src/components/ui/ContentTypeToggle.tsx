@@ -3,7 +3,7 @@ import { ToggleButton, ToggleButtonGroup, Box, Tooltip } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
 
 import DashboardCustomizeIcon from "@mui/icons-material/DashboardCustomize";
-import { CONTENT_TYPE_ICONS } from "./ContentTypeBadge";
+import { CONTENT_TYPE_ICONS } from "./contentTypeIcons";
 
 const { preset: TuneIcon, filmsim: CameraRollIcon } = CONTENT_TYPE_ICONS;
 

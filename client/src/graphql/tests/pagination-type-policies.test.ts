@@ -52,7 +52,10 @@ const GET_DISCUSSION = gql`
 // This is pinned because losing that one line breaks nothing loudly: no test
 // fails, no type errors, discussions just start merging differently.
 describe("DiscussionPost normalisation", () => {
-  const discussion = (id: string, posts: Array<{ id: string; content: string }>) => ({
+  const discussion = (
+    id: string,
+    posts: Array<{ id: string; content: string }>
+  ) => ({
     __typename: "Discussion",
     id,
     title: `Discussion ${id}`,
@@ -75,7 +78,9 @@ describe("DiscussionPost normalisation", () => {
 
     const entityKeys = Object.keys(cache.extract());
 
-    expect(entityKeys.filter((key) => key.startsWith("DiscussionPost"))).toEqual([]);
+    expect(
+      entityKeys.filter((key) => key.startsWith("DiscussionPost"))
+    ).toEqual([]);
     expect(entityKeys).toContain("Discussion:d1");
   });
 
@@ -198,6 +203,27 @@ describe("preset pagination field policy", () => {
       "3",
       "4",
     ]);
+  });
+
+  it("keeps the page counter when an earlier page is refetched", () => {
+    // Coming back to a wall refetches page 1 while pages 1-2 are cached;
+    // the next fetchMore must ask for page 3, not page 2 again.
+    const firstPage = presetPolicy.merge(undefined, connection(1, ["1", "2"]), {
+      args: { page: 1, limit: 2 },
+    });
+    const secondPage = presetPolicy.merge(
+      firstPage,
+      connection(2, ["3", "4"]),
+      { args: { page: 2, limit: 2 } }
+    );
+    const refetched = presetPolicy.merge(
+      secondPage,
+      connection(1, ["1", "2"]),
+      { args: { page: 1, limit: 2 } }
+    );
+
+    expect(refetched.currentPage).toBe(2);
+    expect(refetched.hasNextPage).toBe(secondPage.hasNextPage);
   });
 
   it("compacts holes when pages arrive out of order", () => {

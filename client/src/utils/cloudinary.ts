@@ -231,3 +231,18 @@ export const getResponsiveImageSrcSet = (
     .map((width) => `${optimizeImageUrl(url, width)} ${width}w`)
     .join(", ");
 };
+
+/**
+ * A tiny, pre-blurred copy of a Cloudinary photo (well under 1KB) to sit
+ * behind a card while the real image loads, so the wall looks full at once.
+ * Undefined for anything that isn't a Cloudinary upload.
+ */
+export const blurPlaceholderUrl = (
+  url: string | null | undefined
+): string | undefined => {
+  if (typeof url !== "string") return undefined;
+  if (!url.includes("res.cloudinary.com/") || !url.includes("/upload/v")) {
+    return undefined;
+  }
+  return url.replace("/upload/", "/upload/f_auto,q_30,w_40,e_blur:300/");
+};

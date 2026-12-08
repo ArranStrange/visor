@@ -3,7 +3,7 @@ import { Card } from "@mui/material";
 import { SystemStyleObject, Theme } from "@mui/system";
 import { useNavigate } from "react-router-dom";
 import { useMobileDetection } from "@/hooks/useMobileDetection";
-import { getCardHoverStyles } from "../../theme/cardOverlays";
+import { cardRadius, getCardHoverStyles } from "../../theme/cardOverlays";
 
 export interface CardShellRenderState {
   isHovered: boolean;
@@ -20,6 +20,8 @@ interface CardShellProps {
   revealOnMobileTap?: boolean;
   revealOptionsOnHover?: boolean;
   cardSx?: SystemStyleObject<Theme>;
+  /** A tiny blurred copy of the photo, shown while the real one loads. */
+  placeholderUrl?: string;
 }
 
 function CardShell({
@@ -31,6 +33,7 @@ function CardShell({
   revealOnMobileTap = true,
   revealOptionsOnHover = false,
   cardSx,
+  placeholderUrl,
 }: CardShellProps) {
   const navigate = useNavigate();
   const isMobile = useMobileDetection();
@@ -70,13 +73,26 @@ function CardShell({
     () => ({
       position: "relative" as const,
       aspectRatio,
-      borderRadius: 1,
+      borderRadius: cardRadius,
       cursor: "pointer",
       overflow: "hidden",
       ...getCardHoverStyles(showOptions),
+      ...(placeholderUrl && {
+        // Softened again in CSS: a 40px image scaled up shows its pixels.
+        // Bled past the edges so the blur doesn't fade out at the rim.
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          inset: -16,
+          backgroundImage: `url("${placeholderUrl}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          filter: "blur(16px)",
+        },
+      }),
       ...cardSx,
     }),
-    [aspectRatio, cardSx, showOptions]
+    [aspectRatio, cardSx, showOptions, placeholderUrl]
   );
 
   const renderState = { isHovered, isMobile, showOptions };

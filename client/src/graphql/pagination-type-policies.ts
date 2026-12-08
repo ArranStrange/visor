@@ -78,6 +78,21 @@ function createPageMerge<TKey extends string>(itemsKey: TKey) {
       mergedItems[offset + index] = item;
     });
 
+    // A refetch of an early page (coming back to a wall whose later pages
+    // are still cached) must not wind the page counter back: the next
+    // fetchMore would load page 2 again rather than the page after the
+    // last one held.
+    if (existing && existing.currentPage > page) {
+      return {
+        ...existing,
+        ...incoming,
+        currentPage: existing.currentPage,
+        hasNextPage: existing.hasNextPage,
+        hasPreviousPage: existing.hasPreviousPage,
+        [itemsKey]: mergedItems,
+      };
+    }
+
     return {
       ...existing,
       ...incoming,
