@@ -20,6 +20,7 @@ export default defineConfig({
       // bundled module, so the glob below is what gets them precached.
       includeAssets: [
         "favicon.ico",
+        "favicon.svg",
         "favicon-16x16.png",
         "favicon-32x32.png",
         "apple-touch-icon.png",
