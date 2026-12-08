@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 import { NetworkStatus, useQuery } from "@apollo/client";
-import { Alert, Box, Button, Skeleton, Typography } from "@mui/material";
+import { Alert, Box, Button, Skeleton, Typography, alpha } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
 import {
   GET_ALL_PRESETS,
@@ -85,11 +85,11 @@ const ScrollFade: React.FC = () => (
     sx={{
       position: "sticky",
       bottom: 0,
-      height: { xs: 72, sm: 120 },
+      height: { xs: 64, sm: 96 },
       pointerEvents: "none",
       zIndex: 2,
       background: (theme) =>
-        `linear-gradient(to bottom, transparent, ${theme.palette.background.default} 92%)`,
+        `linear-gradient(to bottom, ${alpha(theme.palette.background.default, 0)}, ${alpha(theme.palette.background.default, 0.9)})`,
     }}
   />
 );

@@ -53,6 +53,8 @@ const REVEAL_TRANSITION =
   "opacity 0.25s ease, transform 0.25s ease, max-height 0.25s ease";
 
 const shown = { opacity: 1, transform: "none" };
+// The compatibility chip sits as an icon; on hover it spells out its verdict.
+const chipLabelShown = { maxWidth: 220, opacity: 1, pl: 0.5, pr: 1.25 };
 const shownControls = { ...shown, pointerEvents: "auto" };
 
 export const getCardHoverStyles = (showOptions: boolean) => ({
@@ -67,10 +69,12 @@ export const getCardHoverStyles = (showOptions: boolean) => ({
     "& .card-reveal, & .card-caption": { transform: "none" },
   },
   "@media (hover: hover)": {
+    "&:hover .compatibility-chip .MuiChip-label": chipLabelShown,
     "&:hover .card-caption": shown,
     "&:hover .card-reveal": shownControls,
   },
   "@media (hover: none)": {
+    "& .compatibility-chip .MuiChip-label": showOptions ? chipLabelShown : {},
     "& .card-caption": shown,
     "& .card-caption-meta": { display: showOptions ? "flex" : "none" },
     "& .card-reveal": showOptions ? shownControls : {},

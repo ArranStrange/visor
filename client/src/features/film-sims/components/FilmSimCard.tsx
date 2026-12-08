@@ -66,8 +66,11 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
         cardSx={filmSimCardStyles}
         renderMedia={renderMedia}
       >
+        {/* Always on show when a camera is set (the chip renders nothing
+            otherwise): what suits your camera is the one thing worth
+            putting on the clean wall. Hover spells out the verdict. */}
         <Box
-          className="card-reveal"
+          className="compatibility-chip"
           sx={overlayTopLeftStyles}
           onClick={(e) => e.stopPropagation()}
         >
