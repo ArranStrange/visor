@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import FeaturedHeroSection from "../components/ui/FeaturedHeroSection";
 import FeaturedListHero from "../components/ui/FeaturedListHero";
 import FeaturedPhotoBackground from "../components/ui/FeaturedPhotoBackground";
+import HomeDiscussionQuote from "../components/ui/HomeDiscussionQuote";
 import SearchHero from "../components/ui/SearchHero";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useHomeScrollSnap } from "../hooks/useHomeScrollSnap";
@@ -33,10 +34,13 @@ const HomePage: React.FC = () => {
         <SearchHero />
       </Box>
 
-      {/* Each renders nothing when nothing is featured. */}
+      {/* Full-screen covers, with a list spread and a pull-quote between
+          them. Each falls back to popular or recent work, and renders
+          nothing if there is none. */}
       <FeaturedHeroSection type="filmsim" />
       <FeaturedListHero />
       <FeaturedHeroSection type="preset" />
+      <HomeDiscussionQuote />
     </Box>
   );
 };

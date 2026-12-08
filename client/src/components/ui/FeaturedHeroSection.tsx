@@ -14,7 +14,7 @@ import {
 } from "../../utils/cloudinary";
 import AnimatedBeforeAfterSlider from "../media/AnimatedBeforeAfterSlider";
 import { useMobileDetection } from "../../hooks/useMobileDetection";
-import { snapSectionSx } from "./snapSection";
+import { homeKickerSx, snapSectionSx } from "./snapSection";
 
 interface FeaturedHeroSectionProps {
   type: "preset" | "filmsim";
@@ -39,12 +39,7 @@ const issueLabel = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 }).format(new Date());
 
-const kickerSx = {
-  fontSize: "0.6875rem",
-  fontWeight: 600,
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-} as const;
+const kickerSx = homeKickerSx;
 
 /**
  * A featured preset or film sim as a full-screen magazine cover: the photo
