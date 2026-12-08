@@ -193,7 +193,7 @@ const SearchView: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4, mb: 20 }}>
+    <Container maxWidth="xl" sx={{ py: 4, mb: 20 }}>
       <InputBase
         placeholder="Search presets, film sims, tags…"
         inputProps={{ "aria-label": "Search presets, film sims and tags" }}

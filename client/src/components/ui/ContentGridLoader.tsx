@@ -58,6 +58,7 @@ const GridSkeleton: React.FC = () => (
         xs: "repeat(2, 1fr)",
         sm: "repeat(3, 1fr)",
         md: "repeat(4, 1fr)",
+        lg: "repeat(5, 1fr)",
       },
       gap: { xs: "8px", sm: "14px" },
       alignItems: "start",
