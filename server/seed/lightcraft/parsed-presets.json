@@ -1,0 +1,980 @@
+{
+ "Alpine Travel": {
+  "settings": {
+   "exposure": 10,
+   "contrast": 1200,
+   "highlights": -3500,
+   "shadows": 2000,
+   "whites": 0,
+   "blacks": 0,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": 1500,
+   "saturation": -500,
+   "texture": 0,
+   "clarity": 1000,
+   "dehaze": 800,
+   "grain": {
+    "amount": 0,
+    "size": 0,
+    "roughness": 0
+   },
+   "vignette": {
+    "amount": 0
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "yellow": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "green": {
+     "hue": -1000,
+     "saturation": -1000,
+     "luminance": 0
+    },
+    "aqua": {
+     "hue": -1000,
+     "saturation": 1000,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": -500,
+     "saturation": 500,
+     "luminance": -1000
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 0,
+    "shadowSaturation": 0,
+    "highlightHue": 4500,
+    "highlightSaturation": 800,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 0,
+   "shadowSat": 0,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 4500,
+   "highlightSat": 800,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Clean Skin": {
+  "settings": {
+   "exposure": 20,
+   "contrast": 500,
+   "highlights": -2000,
+   "shadows": 1500,
+   "whites": 500,
+   "blacks": 0,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": 800,
+   "saturation": -600,
+   "texture": -1500,
+   "clarity": -500,
+   "dehaze": 0,
+   "grain": {
+    "amount": 0,
+    "size": 0,
+    "roughness": 0
+   },
+   "vignette": {
+    "amount": 0
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 0,
+     "saturation": -500,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": -600,
+     "luminance": 1000
+    },
+    "yellow": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "green": {
+     "hue": 0,
+     "saturation": -2000,
+     "luminance": -1000
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 0,
+    "shadowSaturation": 0,
+    "highlightHue": 4000,
+    "highlightSaturation": 500,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 0,
+   "shadowSat": 0,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 4000,
+   "highlightSat": 500,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Golden Summer": {
+  "settings": {
+   "exposure": 15,
+   "contrast": 1000,
+   "highlights": -2500,
+   "shadows": 1500,
+   "whites": 0,
+   "blacks": -500,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": 1200,
+   "saturation": 0,
+   "texture": 0,
+   "clarity": 0,
+   "dehaze": 0,
+   "grain": {
+    "amount": 1500,
+    "size": 2500,
+    "roughness": 5000
+   },
+   "vignette": {
+    "amount": 0
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": 500,
+     "luminance": 500
+    },
+    "yellow": {
+     "hue": -1200,
+     "saturation": 1000,
+     "luminance": 0
+    },
+    "green": {
+     "hue": -3000,
+     "saturation": -1000,
+     "luminance": 0
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": -1000,
+     "saturation": -1000,
+     "luminance": 0
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 22000,
+    "shadowSaturation": 800,
+    "highlightHue": 4800,
+    "highlightSaturation": 2000,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 13
+    },
+    {
+     "x": 128,
+     "y": 130
+    },
+    {
+     "x": 255,
+     "y": 250
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 22000,
+   "shadowSat": 800,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 4800,
+   "highlightSat": 2000,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Highland Moody": {
+  "settings": {
+   "exposure": -10,
+   "contrast": 2000,
+   "highlights": -4500,
+   "shadows": 1500,
+   "whites": -500,
+   "blacks": -2000,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": -1000,
+   "saturation": -1500,
+   "texture": 0,
+   "clarity": 1500,
+   "dehaze": 1000,
+   "grain": {
+    "amount": 0,
+    "size": 0,
+    "roughness": 0
+   },
+   "vignette": {
+    "amount": -1800
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": -1000,
+     "luminance": 0
+    },
+    "yellow": {
+     "hue": -1500,
+     "saturation": -2500,
+     "luminance": 0
+    },
+    "green": {
+     "hue": -2000,
+     "saturation": -3500,
+     "luminance": -2000
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": -500,
+     "saturation": -2000,
+     "luminance": -1500
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 21000,
+    "shadowSaturation": 1200,
+    "highlightHue": 4000,
+    "highlightSaturation": 800,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 21000,
+   "shadowSat": 1200,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 4000,
+   "highlightSat": 800,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Matte Stone": {
+  "settings": {
+   "exposure": 15,
+   "contrast": -1000,
+   "highlights": -3000,
+   "shadows": 2500,
+   "whites": 0,
+   "blacks": 1000,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": 0,
+   "saturation": -1200,
+   "texture": 0,
+   "clarity": 0,
+   "dehaze": 0,
+   "grain": {
+    "amount": 1200,
+    "size": 2500,
+    "roughness": 5000
+   },
+   "vignette": {
+    "amount": 0
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": 500,
+     "luminance": 500
+    },
+    "yellow": {
+     "hue": -500,
+     "saturation": -1000,
+     "luminance": 0
+    },
+    "green": {
+     "hue": -1500,
+     "saturation": -3000,
+     "luminance": 0
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": 0,
+     "saturation": -2500,
+     "luminance": 500
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 20000,
+    "shadowSaturation": 800,
+    "highlightHue": 3500,
+    "highlightSaturation": 1200,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 20
+    },
+    {
+     "x": 128,
+     "y": 133
+    },
+    {
+     "x": 255,
+     "y": 242
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 20000,
+   "shadowSat": 800,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 3500,
+   "highlightSat": 1200,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Rose Pastel": {
+  "settings": {
+   "exposure": 25,
+   "contrast": -1200,
+   "highlights": -2500,
+   "shadows": 2000,
+   "whites": 0,
+   "blacks": 1000,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": -500,
+   "saturation": -500,
+   "texture": 0,
+   "clarity": -800,
+   "dehaze": 0,
+   "grain": {
+    "amount": 0,
+    "size": 0,
+    "roughness": 0
+   },
+   "vignette": {
+    "amount": 0
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 800,
+     "saturation": -1500,
+     "luminance": 500
+    },
+    "orange": {
+     "hue": 0,
+     "saturation": -500,
+     "luminance": 1000
+    },
+    "yellow": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "green": {
+     "hue": 2000,
+     "saturation": -4000,
+     "luminance": 1000
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": -2000,
+     "luminance": 1000
+    }
+   },
+   "splitToning": {
+    "shadowHue": 16000,
+    "shadowSaturation": 600,
+    "highlightHue": 33000,
+    "highlightSaturation": 600,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 18
+    },
+    {
+     "x": 128,
+     "y": 133
+    },
+    {
+     "x": 255,
+     "y": 247
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 16000,
+   "shadowSat": 600,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 33000,
+   "highlightSat": 600,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ },
+ "Warm Editorial": {
+  "settings": {
+   "exposure": 10,
+   "contrast": 1500,
+   "highlights": -3000,
+   "shadows": 1000,
+   "whites": 0,
+   "blacks": -1000,
+   "temp": 0,
+   "tint": 0,
+   "vibrance": 500,
+   "saturation": -800,
+   "texture": -500,
+   "clarity": 0,
+   "dehaze": 0,
+   "grain": {
+    "amount": 0,
+    "size": 0,
+    "roughness": 0
+   },
+   "vignette": {
+    "amount": -1200
+   },
+   "colorAdjustments": {
+    "red": {
+     "hue": 500,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "orange": {
+     "hue": -300,
+     "saturation": 500,
+     "luminance": 0
+    },
+    "yellow": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "green": {
+     "hue": -2500,
+     "saturation": -2500,
+     "luminance": -2000
+    },
+    "aqua": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "blue": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "purple": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    },
+    "magenta": {
+     "hue": 0,
+     "saturation": 0,
+     "luminance": 0
+    }
+   },
+   "splitToning": {
+    "shadowHue": 2500,
+    "shadowSaturation": 1000,
+    "highlightHue": 4500,
+    "highlightSaturation": 1500,
+    "balance": 0
+   },
+   "sharpening": 0,
+   "noiseReduction": {
+    "luminance": 0,
+    "detail": 0,
+    "color": 0
+   }
+  },
+  "toneCurve": {
+   "rgb": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "red": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "green": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ],
+   "blue": [
+    {
+     "x": 0,
+     "y": 0
+    },
+    {
+     "x": 255,
+     "y": 255
+    }
+   ]
+  },
+  "colorGrading": {
+   "shadowHue": 2500,
+   "shadowSat": 1000,
+   "shadowLuminance": 0,
+   "midtoneHue": 0,
+   "midtoneSat": 0,
+   "midtoneLuminance": 0,
+   "highlightHue": 4500,
+   "highlightSat": 1500,
+   "highlightLuminance": 0,
+   "blending": 5000,
+   "balance": 0,
+   "globalHue": 0,
+   "globalSat": 0,
+   "perceptual": false
+  }
+ }
+}
