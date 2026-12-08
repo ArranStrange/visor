@@ -18,6 +18,8 @@ import { useListContent } from "./use-list-content";
 import ListHeaderView from "./ListHeaderView";
 import ListHeaderEdit from "./ListHeaderEdit";
 import { listCoverImages } from "@/features/lists/components/ListMosaic";
+import { listPhotos } from "@/features/lists/hooks/useListFilmstrip";
+import ListOpener from "./ListOpener";
 import type { FilmSimSummary, PresetSummary } from "@/types/graphql";
 import ListEditFields from "./ListEditFields";
 import ListDetailLoading from "./ListDetailLoading";
@@ -105,31 +107,42 @@ const ListDetail: React.FC = () => {
     listContent.filmSims
   );
 
+  const photos = list ? listPhotos(list) : [];
+  const withOpener = photos.length > 0;
+
   return (
-    <Container maxWidth="lg" sx={{ mt: { xs: 2, md: 4 }, mb: 12 }}>
-      <Stack spacing={4}>
-        {error && <Alert severity="error">{error}</Alert>}
-        {success && <Alert severity="success">{success}</Alert>}
+    <>
+      {withOpener && (
+        <ListOpener name={list?.name ?? ""} photos={photos} owner={list?.owner} />
+      )}
+      <Container
+        maxWidth="lg"
+        sx={{ mt: withOpener ? { xs: 3, md: 4 } : { xs: 2, md: 4 }, mb: 12 }}
+      >
+        <Stack spacing={4}>
+          {error && <Alert severity="error">{error}</Alert>}
+          {success && <Alert severity="success">{success}</Alert>}
 
-        {renderListDetails()}
+          {renderListDetails()}
 
-        {!isEditing && <ContentTypeToggle />}
+          {!isEditing && <ContentTypeToggle />}
 
-        <ContentGridLoader
-          customData={combinedData}
-          contentType={contentType}
+          <ContentGridLoader
+            customData={combinedData}
+            contentType={contentType}
+          />
+        </Stack>
+
+        <DeleteContentDialog
+          open={deleteDialogOpen}
+          title="Delete List"
+          description="Are you sure you want to delete this list? This action cannot be undone."
+          deleting={deletingList}
+          onClose={() => setDeleteDialogOpen(false)}
+          onConfirm={handleDeleteConfirm}
         />
-      </Stack>
-
-      <DeleteContentDialog
-        open={deleteDialogOpen}
-        title="Delete List"
-        description="Are you sure you want to delete this list? This action cannot be undone."
-        deleting={deletingList}
-        onClose={() => setDeleteDialogOpen(false)}
-        onConfirm={handleDeleteConfirm}
-      />
-    </Container>
+      </Container>
+    </>
   );
 
   function renderListDetails() {
@@ -168,6 +181,7 @@ const ListDetail: React.FC = () => {
           presetCount={list?.presets?.length || 0}
           filmSimCount={list?.filmSims?.length || 0}
           onStartEdit={() => setIsEditing(true)}
+          belowOpener={withOpener}
         />
       </>
     );
