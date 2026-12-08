@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
 import { NetworkStatus, useQuery } from "@apollo/client";
+import { useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, Skeleton, Typography, alpha } from "@mui/material";
 import { useContentType } from "../../context/ContentTypeFilter";
 import {
@@ -13,6 +14,8 @@ import {
   type ListFilmSimsQueryVariables,
 } from "@/features/film-sims/graphql/filmSims";
 import StaggeredGrid from "./StaggeredGrid";
+import WallEnd from "./WallEnd";
+import { useShuffle } from "../../context/ShuffleContext";
 import { cardRadius } from "@/theme/cardOverlays";
 import { ContentGridItem } from "./content-grid-item";
 import { fetchNextContentPages } from "./content-grid-pagination";
@@ -115,6 +118,30 @@ const ScrollFade: React.FC = () => (
 
 const ITEMS_PER_PAGE = 20;
 
+/**
+ * The tags that come up most on this wall, leaving out the one it is
+ * already filtered by: the likeliest places to go next.
+ */
+function nextTags(
+  content: { data: GridContentData }[],
+  exclude: string[],
+  max = 8
+): string[] {
+  const skip = new Set(exclude.map((t) => t.toLowerCase()));
+  const counts = new Map<string, number>();
+  for (const { data } of content) {
+    for (const tag of data.tags ?? []) {
+      const name = tag?.displayName?.trim();
+      if (!name || skip.has(name.toLowerCase())) continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([name]) => name);
+}
+
 // Card heights as a multiple of their width, for level columns. These match
 // the cards' fixed shapes (CardShell aspectRatio).
 const aspectOf = (item: { type: string }) =>
@@ -133,6 +160,9 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
   // does, so every querying grid honours the control without each caller
   // having to thread it through.
   const { randomizeOrder, sort } = useContentType();
+  const { triggerShuffle } = useShuffle();
+  const [searchParams] = useSearchParams();
+  const activeTagNames = searchParams.getAll("tag");
   const hasCustomData = customData !== undefined;
   const loadPresets = !hasCustomData && contentType !== "films";
   const loadFilmSims = !hasCustomData && contentType !== "presets";
@@ -259,6 +289,15 @@ const ContentGridLoader: React.FC<ContentGridLoaderProps> = ({
         isLoading={isLoadingMore}
         randomizeOrder={randomizeOrder}
         itemAspects={content.map(aspectOf)}
+        footer={
+          hasCustomData ? undefined : (
+            <WallEnd
+              search={search}
+              tags={nextTags(content, activeTagNames)}
+              onShuffle={randomizeOrder ? triggerShuffle : undefined}
+            />
+          )
+        }
       >
         {content.map(renderContentItem)}
       </StaggeredGrid>
