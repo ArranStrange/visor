@@ -1,11 +1,16 @@
 /// <reference types="vite/client" />
 
+// The live API. Production builds use it unless VITE_GRAPHQL_URI says
+// otherwise, so a build made without an env file still talks to the real
+// backend instead of localhost.
+const PRODUCTION_GRAPHQL_URI = "https://visor-backend.onrender.com/graphql";
+
 const getGraphQLEndpoint = () => {
   const isProduction = import.meta.env.PROD;
   const isDevelopment = import.meta.env.DEV;
 
-  if (isProduction && import.meta.env.VITE_GRAPHQL_URI) {
-    return import.meta.env.VITE_GRAPHQL_URI;
+  if (isProduction) {
+    return import.meta.env.VITE_GRAPHQL_URI || PRODUCTION_GRAPHQL_URI;
   }
 
   if (isDevelopment && typeof window !== "undefined") {
