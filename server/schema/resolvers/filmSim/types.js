@@ -1,3 +1,5 @@
+const { resolveLikers } = require("../../../utils/likes");
+
 module.exports = {
   // Fall back to the deprecated compatibleCameras field (which historically
   // held sensor names) for documents created before the rename.
@@ -5,4 +7,5 @@ module.exports = {
     parent.compatibleSensors?.length
       ? parent.compatibleSensors
       : parent.compatibleCameras || [],
+  likes: resolveLikers,
 };
