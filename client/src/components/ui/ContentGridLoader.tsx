@@ -88,8 +88,25 @@ const ScrollFade: React.FC = () => (
       height: { xs: 48, sm: 72 },
       pointerEvents: "none",
       zIndex: 2,
-      background: (theme) =>
-        `linear-gradient(to bottom, ${alpha(theme.palette.background.default, 0)}, ${alpha(theme.palette.background.default, 0.9)})`,
+      // Eased stops rather than a straight two-stop ramp: a linear fade
+      // shows a hard line where it starts. This one creeps in and only
+      // deepens near the edge.
+      background: (theme) => {
+        const bg = theme.palette.background.default;
+        const stops = [
+          [0, 0],
+          [0.15, 0.03],
+          [0.3, 0.1],
+          [0.45, 0.22],
+          [0.6, 0.38],
+          [0.75, 0.56],
+          [0.9, 0.76],
+          [1, 0.88],
+        ];
+        return `linear-gradient(to bottom, ${stops
+          .map(([at, a]) => `${alpha(bg, a)} ${at * 100}%`)
+          .join(", ")})`;
+      },
     }}
   />
 );
