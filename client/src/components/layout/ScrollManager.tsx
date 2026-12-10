@@ -4,9 +4,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
 const STORAGE_PREFIX = "visor-scroll:";
 // Long enough for a page to come back from the Apollo cache and lay out
 // (or for a slow network to deliver it), short enough not to fight anyone.
-const RESTORE_TIMEOUT_MS = 4000;
-// About half a second of the page not changing height counts as loaded.
-const SETTLE_FRAMES = 30;
+const RESTORE_TIMEOUT_MS = 5000;
 
 const storageKey = (locationKey: string) => `${STORAGE_PREFIX}${locationKey}`;
 
@@ -44,10 +42,9 @@ const maxScroll = () =>
  * - Going to a new page starts it at the top.
  * - Going back (or forward) puts you where you were on that page. The spot is
  *   saved per history entry as you scroll; on return it is restored as soon
- *   as the page is tall enough, and held there until the page stops growing,
- *   so content that loads in a moment later still lands you in the right
- *   place. Touching the screen or the wheel while it
- *   waits leaves you wherever you've scrolled to.
+ *   as the page is tall enough, and held there for a few seconds while the
+ *   rest of the page loads in. Touching the screen, clicking, the wheel, the
+ *   keyboard or any scrolling of your own ends that at once.
  * - Changes that keep the page (a tab, a filter in the URL) leave the scroll
  *   alone.
  */
@@ -130,21 +127,29 @@ const ScrollManager: React.FC = () => {
     window.addEventListener("wheel", userTookOver, { passive: true, once: true });
     window.addEventListener("touchstart", userTookOver, { passive: true, once: true });
     window.addEventListener("keydown", userTookOver, { once: true });
+    window.addEventListener("pointerdown", userTookOver, { passive: true, once: true });
 
-    // Keep putting the page back on the spot until its height has held
-    // still for a moment: sections that load in late can otherwise push the
-    // content (and, with scroll snapping, the snapped section) away from it.
-    let lastHeight = -1;
-    let stableFrames = 0;
+    // Keep putting the page back on the spot for the whole window: over a
+    // real network, sections can arrive after the page has looked settled
+    // for a while, and push the content (and, with scroll snapping, the
+    // snapped section) away from it. Any sign of the person scrolling ends
+    // it at once.
+    let lastHeight = document.documentElement.scrollHeight;
+    let lastSet = -1;
     const attempt = () => {
       if (cancelled) return;
       const height = document.documentElement.scrollHeight;
-      stableFrames = height === lastHeight ? stableFrames + 1 : 0;
+      const heightChanged = height !== lastHeight;
       lastHeight = height;
+      // Moved while the page stayed the same size: that was the person.
+      if (lastSet >= 0 && !heightChanged && Math.abs(window.scrollY - lastSet) > 1) {
+        stop();
+        return;
+      }
       const top = Math.min(target, maxScroll());
       if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
-      const settled = maxScroll() >= target && stableFrames >= SETTLE_FRAMES;
-      if (settled || performance.now() - started > RESTORE_TIMEOUT_MS) {
+      lastSet = Math.round(window.scrollY);
+      if (performance.now() - started > RESTORE_TIMEOUT_MS) {
         stop();
         return;
       }
@@ -157,6 +162,7 @@ const ScrollManager: React.FC = () => {
       window.removeEventListener("wheel", userTookOver);
       window.removeEventListener("touchstart", userTookOver);
       window.removeEventListener("keydown", userTookOver);
+      window.removeEventListener("pointerdown", userTookOver);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- location.key covers every navigation
   }, [location.key, location.pathname, location.search, navigationType]);
