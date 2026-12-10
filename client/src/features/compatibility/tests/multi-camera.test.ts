@@ -24,7 +24,7 @@ describe("getMultiCameraVerdict", () => {
 
     expect(verdict.status).toBe("FITS");
     expect(verdict.bestCameras).toEqual(["X-T5", "X100VI"]);
-    expect(verdict.label).toBe("Fits X-T5 & X100VI");
+    expect(verdict.label).toBe("X-T5 & X100VI");
   });
 
   it("keeps every camera's own verdict, in the user's order", () => {

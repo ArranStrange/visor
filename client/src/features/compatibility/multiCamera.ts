@@ -24,7 +24,7 @@ export interface MultiCameraVerdict {
   bestCameras: string[];
   /** Every camera's own verdict, in the user's order. */
   perCamera: CameraVerdict[];
-  /** What the chip says, naming the cameras that fit, e.g. "Fits X-T3". */
+  /** What the chip says: the cameras that fit, e.g. "X-T3", beside a tick. */
   label: string;
 }
 
@@ -39,10 +39,11 @@ const labelFor = (
 ) => {
   const named = nameCameras(bestCameras);
   switch (status) {
+    // The tick says it fits; the label just names the camera.
     case "FITS":
-      return `Fits ${named}`;
+      return named;
     case "FITS_WITH_SUBSTITUTIONS":
-      return `Fits ${named}, with tweaks`;
+      return `${named}, with tweaks`;
     case "PARTIAL":
       return `Partly fits ${named}`;
     case "INCOMPATIBLE":
@@ -55,7 +56,7 @@ const labelFor = (
 /**
  * Can any of the user's cameras shoot this recipe? Each body gets its own
  * verdict; the card shows the best one and names the bodies that get it,
- * so an X-T3 and X100VI owner sees "Fits X100VI" on a look only the newer
+ * so an X-T3 and X100VI owner sees "X100VI" on a look only the newer
  * camera can do.
  */
 export const getMultiCameraVerdict = (
