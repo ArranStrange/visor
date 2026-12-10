@@ -12,8 +12,8 @@
  * cover, but only sample photos can be deleted: the before/after pair drives
  * the comparison slider.
  *
- * Permissions follow each type's existing rules: film sims are owner-only,
- * presets also allow admins (see updatePreset / deletePreset).
+ * The creator and admins can manage photos on both types, matching who can
+ * edit them (see updatePreset and updateFilmSim).
  */
 const mongoose = require("mongoose");
 const FilmSim = require("../../models/FilmSim");
@@ -36,7 +36,7 @@ const loadFilmSimForOwner = async (filmSimId, user) => {
   const filmSim = await FilmSim.findById(filmSimId);
   if (!filmSim) throw new UserInputError("Film simulation not found");
   requireOwnership(user, filmSim, "creator", {
-    allowAdmin: false,
+    allowAdmin: true,
     message: "Only the creator can manage this film simulation's photos",
   });
   return filmSim;

@@ -120,19 +120,33 @@ test("setFilmSimMainPhoto moves the photo to the front and keeps the rest in ord
   assert.deepEqual(ids(saved), [images[2].id, images[0].id, images[1].id]);
 });
 
-test("setFilmSimMainPhoto refuses non-owners, admins included", async () => {
+test("setFilmSimMainPhoto refuses other members", async () => {
   const owner = await createUser();
   const stranger = await createUser();
-  const admin = await createUser({ isAdmin: true });
   const { filmSim, images } = await createFilmSimWithPhotos(owner, 2);
   const args = { filmSimId: filmSim.id, imageId: images[1].id };
 
   await assert.rejects(Mutation.setFilmSimMainPhoto(null, args, ctx(stranger)), /Only the creator/);
-  await assert.rejects(Mutation.setFilmSimMainPhoto(null, args, ctx(admin)), /Only the creator/);
   await assert.rejects(Mutation.setFilmSimMainPhoto(null, args, ctx(null)), /logged in/);
 
   const saved = await FilmSim.findById(filmSim._id);
   assert.deepEqual(ids(saved), images.map((img) => img.id));
+});
+
+test("admins can set the main photo on anyone's film sim", async () => {
+  const owner = await createUser();
+  const admin = await createUser({ isAdmin: true });
+  const { filmSim, images } = await createFilmSimWithPhotos(owner, 2);
+
+  const ok = await Mutation.setFilmSimMainPhoto(
+    null,
+    { filmSimId: filmSim.id, imageId: images[1].id },
+    ctx(admin)
+  );
+
+  assert.equal(ok, true);
+  const saved = await FilmSim.findById(filmSim._id);
+  assert.deepEqual(ids(saved), [images[1].id, images[0].id]);
 });
 
 test("setFilmSimMainPhoto rejects a photo from another film sim", async () => {

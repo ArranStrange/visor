@@ -22,7 +22,7 @@ module.exports = {
       }
 
       requireOwnership(user, filmSim, "creator", {
-        allowAdmin: false,
+        allowAdmin: true,
         message: "Not authorized to modify this film simulation",
       });
 
@@ -55,7 +55,7 @@ module.exports = {
       }
 
       requireOwnership(user, filmSim, "creator", {
-        allowAdmin: false,
+        allowAdmin: true,
         message: "Not authorized to modify this film simulation",
       });
 
