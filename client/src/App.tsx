@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import ScrollManager from "./components/layout/ScrollManager";
 import { Box, CircularProgress } from "@mui/material";
 import NavBar from "./components/layout/Navbar";
 import RouteErrorBoundary from "./components/ui/RouteErrorBoundary";
@@ -61,6 +62,7 @@ function App() {
               <ContentTypeProvider>
                 <ShuffleProvider>
                   <TagProvider>
+                    <ScrollManager />
                     <NavBar />
                     <OfflineLoadoutsSync />
                     <RouteErrorBoundary>
