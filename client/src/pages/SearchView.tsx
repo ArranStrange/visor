@@ -71,7 +71,8 @@ const SearchView: React.FC = () => {
   });
   const {
     camera,
-    sensorKey: cameraSensorKey,
+    cameras,
+    sensorKeys: cameraSensorKeys,
     showAllGenerations,
     setShowAllGenerations,
   } = useCamera();
@@ -144,17 +145,24 @@ const SearchView: React.FC = () => {
     setSearchParams(searchParams);
   };
 
-  // The user's own body narrows film sims to their sensor generation, unless
-  // they've asked to see everything or pinned a generation explicitly via the
-  // URL — an explicit choice always beats the implicit one.
-  const personalSensorKey =
+  // The user's own bodies narrow film sims to their sensor generations
+  // (any of them), unless they've asked to see everything or pinned a
+  // generation explicitly via the URL — an explicit choice always beats the
+  // implicit one. Sorted and joined so the query keeps one identity for the
+  // same set of generations.
+  const personalSensors =
     ENV_CONFIG.ENABLE_CAMERA_FILTER &&
     !showAllGenerations &&
     !activeSensorKey &&
-    cameraSensorKey
-      ? cameraSensorKey
+    cameraSensorKeys.length
+      ? [...cameraSensorKeys].sort().join(",")
       : null;
-  const effectiveSensorKey = activeSensorKey ?? personalSensorKey;
+  const effectiveSensors = activeSensorKey ?? personalSensors;
+  // Films for the user's cameras, named for the filter chip.
+  const cameraNames =
+    cameras.length > 2
+      ? `${cameras[0].name} +${cameras.length - 1}`
+      : cameras.map((body) => body.name).join(" & ");
 
   // Memoised so the query variables keep their identity across renders and
   // Apollo doesn't treat every render as a new cache entry.
@@ -162,16 +170,17 @@ const SearchView: React.FC = () => {
     () => (activeTagId ? { tagId: activeTagId } : undefined),
     [activeTagId]
   );
-  const filmSimWhere = useMemo(
-    () =>
-      activeTagId || effectiveSensorKey
-        ? {
-            ...(activeTagId ? { tagId: activeTagId } : {}),
-            ...(effectiveSensorKey ? { sensorKey: effectiveSensorKey } : {}),
-          }
-        : undefined,
-    [activeTagId, effectiveSensorKey]
-  );
+  const filmSimWhere = useMemo(() => {
+    if (!activeTagId && !effectiveSensors) return undefined;
+    // One generation keeps the single-key filter (and its cache entries);
+    // several, from several cameras, match any of them.
+    const sensors = effectiveSensors?.split(",") ?? [];
+    return {
+      ...(activeTagId ? { tagId: activeTagId } : {}),
+      ...(sensors.length === 1 ? { sensorKey: sensors[0] } : {}),
+      ...(sensors.length > 1 ? { sensorKeys: sensors } : {}),
+    };
+  }, [activeTagId, effectiveSensors]);
   const sensorCountWhere = useMemo(
     () => (activeSensorKey ? { sensorKey: activeSensorKey } : undefined),
     [activeSensorKey]
@@ -239,16 +248,16 @@ const SearchView: React.FC = () => {
     setSearchParams(params);
   };
 
-  const activeFilterCount = (activeTagId ? 1 : 0) + (personalSensorKey ? 1 : 0);
+  const activeFilterCount = (activeTagId ? 1 : 0) + (personalSensors ? 1 : 0);
 
   const hasFilters =
-    !!search || !!activeTagId || !!activeSensorKey || !!personalSensorKey;
+    !!search || !!activeTagId || !!activeSensorKey || !!personalSensors;
 
   // Back to everything: search text, tag, sensor and the camera filter.
   const handleClearFilters = () => {
     setKeyword("");
     setActiveTagId(null);
-    if (personalSensorKey) setShowAllGenerations(true);
+    if (personalSensors) setShowAllGenerations(true);
     writtenQuery.current = "";
     const params = new URLSearchParams(searchParams);
     ["q", "tag", "sensor", "like", "kind"].forEach((key) => params.delete(key));
@@ -435,8 +444,8 @@ const SearchView: React.FC = () => {
                 <Tooltip
                   title={
                     showAllGenerations
-                      ? `Only show film sims that fit your ${camera.name}`
-                      : `Showing film sims that fit your ${camera.name}. Click to show all.`
+                      ? `Only show film sims that fit your ${cameraNames}`
+                      : `Showing film sims that fit your ${cameraNames}. Click to show all.`
                   }
                 >
                   <Chip
@@ -449,8 +458,8 @@ const SearchView: React.FC = () => {
                         <CheckIcon fontSize="small" />
                       )
                     }
-                    label={`Fits my ${camera.name}`}
-                    aria-label={`Only show film sims that fit your ${camera.name}`}
+                    label={`Fits my ${cameraNames}`}
+                    aria-label={`Only show film sims that fit your ${cameraNames}`}
                     aria-pressed={!showAllGenerations}
                     onClick={() => setShowAllGenerations(!showAllGenerations)}
                     sx={{

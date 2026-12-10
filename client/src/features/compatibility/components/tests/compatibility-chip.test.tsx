@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import CompatibilityChip from "../CompatibilityChip";
 
-const mockCamera = vi.hoisted(() => ({ cameraKey: null as string | null }));
+const mockCamera = vi.hoisted(() => ({ cameraKeys: [] as string[] }));
 
 vi.mock("@/context/CameraContext", () => ({
   useCamera: () => mockCamera,
@@ -11,7 +11,7 @@ vi.mock("@/context/CameraContext", () => ({
 
 afterEach(() => {
   cleanup();
-  mockCamera.cameraKey = null;
+  mockCamera.cameraKeys = [];
 });
 
 const status = () =>
@@ -33,7 +33,7 @@ describe("CompatibilityChip", () => {
   });
 
   it("labels a recipe the body can fully shoot", () => {
-    mockCamera.cameraKey = "xt5";
+    mockCamera.cameraKeys = ["xt5"];
     render(
       <CompatibilityChip
         settings={{ clarity: -2, filmSimulation: "CLASSIC CHROME" }}
@@ -42,27 +42,27 @@ describe("CompatibilityChip", () => {
     );
 
     expect(status()).toBe("FITS");
-    expect(screen.getByText("Fits your camera")).toBeTruthy();
+    expect(screen.getByText("Fits X-T5")).toBeTruthy();
   });
 
   it("labels settings the body can't apply", () => {
-    mockCamera.cameraKey = "xt2";
+    mockCamera.cameraKeys = ["xt2"];
     render(<CompatibilityChip settings={{ clarity: -2 }} />);
 
     expect(status()).toBe("PARTIAL");
-    expect(screen.getByText("Partly fits")).toBeTruthy();
+    expect(screen.getByText("Partly fits X-T2")).toBeTruthy();
   });
 
   it("labels a film simulation the body doesn't have", () => {
-    mockCamera.cameraKey = "xt2";
+    mockCamera.cameraKeys = ["xt2"];
     render(<CompatibilityChip settings={{ filmSimulation: "CLASSIC NEG" }} />);
 
     expect(status()).toBe("INCOMPATIBLE");
-    expect(screen.getByText("Not on your camera")).toBeTruthy();
+    expect(screen.getByText("Not on X-T2")).toBeTruthy();
   });
 
   it("labels a recipe written for another generation", () => {
-    mockCamera.cameraKey = "xt5";
+    mockCamera.cameraKeys = ["xt5"];
     render(
       <CompatibilityChip
         settings={{ filmSimulation: "CLASSIC CHROME" }}
@@ -71,6 +71,22 @@ describe("CompatibilityChip", () => {
     );
 
     expect(status()).toBe("FITS_WITH_SUBSTITUTIONS");
-    expect(screen.getByText("Fits, with tweaks")).toBeTruthy();
+    expect(screen.getByText("Fits X-T5, with tweaks")).toBeTruthy();
+  });
+
+  it("names the one camera of several that can shoot it", () => {
+    mockCamera.cameraKeys = ["xt2", "xt5"];
+    render(<CompatibilityChip settings={{ filmSimulation: "CLASSIC NEG" }} />);
+
+    expect(status()).toBe("FITS");
+    expect(screen.getByText("Fits X-T5")).toBeTruthy();
+  });
+
+  it("says so when none of the cameras can shoot it", () => {
+    mockCamera.cameraKeys = ["xt2", "xe2"];
+    render(<CompatibilityChip settings={{ filmSimulation: "CLASSIC NEG" }} />);
+
+    expect(status()).toBe("INCOMPATIBLE");
+    expect(screen.getByText("Not on your cameras")).toBeTruthy();
   });
 });

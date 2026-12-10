@@ -6,45 +6,42 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import { useCamera } from "@/context/CameraContext";
-import { getCompatibilityVerdict } from "../verdict";
+import { getMultiCameraVerdict } from "../multiCamera";
 import type { CompatibilityStatus, CompatibilitySubject } from "../index";
 
 /**
- * The five-state compatibility verdict, as a chip with the reasons in a
- * tooltip. Renders nothing when no camera is set — an UNVERIFIED chip on
- * every card would be noise, not information.
+ * The five-state compatibility verdict, as a chip naming the user's cameras
+ * that fit, with each camera's reasons in a tooltip. With several cameras it
+ * shows the best verdict any of them gets. Renders nothing when no camera is
+ * set — an UNVERIFIED chip on every card would be noise, not information.
  */
 
 type ChipColor = "success" | "info" | "warning" | "error" | "default";
 
 const PRESENTATION: Record<
   CompatibilityStatus,
-  { label: string; color: ChipColor; icon: React.ReactElement }
+  { color: ChipColor; icon: React.ReactElement; short: string }
 > = {
-  FITS: {
-    label: "Fits your camera",
-    color: "success",
-    icon: <CheckCircleIcon />,
-  },
+  FITS: { color: "success", icon: <CheckCircleIcon />, short: "Fits" },
   FITS_WITH_SUBSTITUTIONS: {
-    label: "Fits, with tweaks",
     color: "info",
     icon: <SwapHorizIcon />,
+    short: "Fits, with tweaks",
   },
   PARTIAL: {
-    label: "Partly fits",
     color: "warning",
     icon: <WarningAmberIcon />,
+    short: "Partly fits",
   },
   INCOMPATIBLE: {
-    label: "Not on your camera",
     color: "error",
     icon: <ErrorOutlineIcon />,
+    short: "Doesn't fit",
   },
   UNVERIFIED: {
-    label: "Not checked",
     color: "default",
     icon: <HelpOutlineIcon />,
+    short: "Not checked",
   },
 };
 
@@ -66,22 +63,33 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
   onImage = false,
   compact = false,
 }) => {
-  const { cameraKey } = useCamera();
-  const verdict = getCompatibilityVerdict(cameraKey, {
+  const { cameraKeys } = useCamera();
+  const verdict = getMultiCameraVerdict(cameraKeys, {
     settings,
     compatibleSensors,
   });
 
   if (verdict.status === "UNVERIFIED" && !showUnverified) return null;
 
-  const { label, color, icon } = PRESENTATION[verdict.status];
-  const tooltip = verdict.reasons.length
-    ? verdict.reasons.map((reason) => (
-        <Typography key={reason} variant="caption" component="p">
-          {reason}
+  const { color, icon } = PRESENTATION[verdict.status];
+  const label = verdict.label;
+  const several = verdict.perCamera.length > 1;
+  // One line of reasons per camera; with several, each starts with how that
+  // body fares, so the tooltip answers "which of mine can shoot this?".
+  const tooltip = verdict.perCamera.length
+    ? verdict.perCamera.map(({ name, verdict: own }) => (
+        <Typography key={name} variant="caption" component="p" sx={{ mb: 0.5 }}>
+          {several && (
+            <strong>
+              {name}: {PRESENTATION[own.status].short}.{" "}
+            </strong>
+          )}
+          {own.reasons.length
+            ? own.reasons.join(" ")
+            : `Every setting in this recipe is available on ${several ? "it" : `your ${name}`}.`}
         </Typography>
       ))
-    : "Every setting in this recipe is available on your camera.";
+    : "Set your camera to see whether this recipe fits it.";
 
   return (
     <Tooltip title={<>{tooltip}</>} arrow>

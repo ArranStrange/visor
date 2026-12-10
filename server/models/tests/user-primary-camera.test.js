@@ -44,6 +44,25 @@ test("updateProfile validates primaryCamera against the catalogue", () => {
   );
 });
 
+test("User schema declares a myCameras list of strings", () => {
+  const myCameras = User.schema.path("myCameras");
+  assert.ok(myCameras, "expected a myCameras path on the User schema");
+  assert.equal(myCameras.instance, "Array");
+});
+
+test("updateProfile validates myCameras and keeps the primary in step", () => {
+  assert.match(
+    mutationSource,
+    /updateFields\.myCameras = normalizeMyCameras\(/,
+    "myCameras must go through normalizeMyCameras, not straight into the update"
+  );
+  assert.match(
+    mutationSource,
+    /updateFields\.primaryCamera = updateFields\.myCameras\[0\] \?\? null;/,
+    "the first camera in the list must become the primary"
+  );
+});
+
 test("updateProfile still refuses to set isAdmin", () => {
   assert.doesNotMatch(
     mutationSource,

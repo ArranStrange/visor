@@ -25,6 +25,7 @@ test("FilmSimFilterInput exposes exactly the allow-listed fields", () => {
     "featured",
     "ids",
     "sensorKey",
+    "sensorKeys",
     "cameraName",
     "name",
   ]);

@@ -66,6 +66,11 @@ const userSchema = new Schema(
     // updateProfile resolves it through findCamera and rejects unknowns.
     primaryCamera: String,
 
+    // Every body the user shoots, in their order (the first is the primary
+    // camera). Canonical catalogue names only: updateProfile resolves each
+    // through findCamera, drops duplicates and rejects unknowns.
+    myCameras: [String],
+
     instagram: String,
   },
   { timestamps: true }
