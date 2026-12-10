@@ -4,6 +4,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import AddIcon from "@mui/icons-material/Add";
 import type { LoadoutSlot } from "@/features/loadouts/types/loadouts";
 import { optimizeImageUrl } from "@/utils/cloudinary";
+import { SLOT_THUMB_WIDTH, slotThumbnail } from "../utils/offlineImages";
 
 interface SlotRowProps {
   index: number;
@@ -15,7 +16,12 @@ interface SlotRowProps {
 // One bank row in the wallet. The C-number is deliberately the loudest
 // element — it's the only bridge back to the physical dial. Sized for
 // one-handed outdoor use: the whole row is a single large tap target.
-const SlotRow: React.FC<SlotRowProps> = ({ index, slot, warnings, onClick }) => {
+const SlotRow: React.FC<SlotRowProps> = ({
+  index,
+  slot,
+  warnings,
+  onClick,
+}) => {
   const filmSim = slot?.filmSim ?? null;
   // Snapshot name survives recipe deletion: the recipe is still keyed
   // into the physical camera even if it vanished from VISOR.
@@ -24,8 +30,7 @@ const SlotRow: React.FC<SlotRowProps> = ({ index, slot, warnings, onClick }) => 
   const isDangling = !filmSim && !!slot?.filmSimName;
   const hasWarnings = warnings.length > 0;
 
-  const thumb =
-    filmSim?.thumbnail || filmSim?.sampleImages?.[0]?.url || null;
+  const thumb = slotThumbnail(filmSim);
 
   return (
     <Box
@@ -87,12 +92,14 @@ const SlotRow: React.FC<SlotRowProps> = ({ index, slot, warnings, onClick }) => 
       >
         {thumb ? (
           <img
-            src={optimizeImageUrl(thumb, 96)}
+            src={optimizeImageUrl(thumb, SLOT_THUMB_WIDTH)}
             alt=""
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
-          isEmpty && <AddIcon sx={{ color: "text.disabled" }} fontSize="small" />
+          isEmpty && (
+            <AddIcon sx={{ color: "text.disabled" }} fontSize="small" />
+          )
         )}
       </Box>
 
@@ -105,17 +112,32 @@ const SlotRow: React.FC<SlotRowProps> = ({ index, slot, warnings, onClick }) => 
           {displayName ?? "Empty — tap to fill"}
         </Typography>
         {filmSim?.settings?.filmSimulation && (
-          <Typography variant="caption" color="text.secondary" noWrap display="block">
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            noWrap
+            display="block"
+          >
             {filmSim.settings.filmSimulation}
           </Typography>
         )}
         {isDangling && (
-          <Typography variant="caption" color="warning.main" noWrap display="block">
+          <Typography
+            variant="caption"
+            color="warning.main"
+            noWrap
+            display="block"
+          >
             Recipe removed from VISOR — still in your camera
           </Typography>
         )}
         {slot?.sourceChanged && (
-          <Typography variant="caption" color="warning.main" noWrap display="block">
+          <Typography
+            variant="caption"
+            color="warning.main"
+            noWrap
+            display="block"
+          >
             Recipe updated since you keyed it in
           </Typography>
         )}

@@ -36,6 +36,7 @@ import {
   readOfflineLoadouts,
   saveOfflineLoadouts,
 } from "@/features/loadouts/utils/offlineLoadouts";
+import { cacheLoadoutImages } from "@/features/loadouts/utils/offlineImages";
 import {
   getSensorForCamera,
   getSensorCompatibilityWarnings,
@@ -43,13 +44,23 @@ import {
 import { isUnreachableError } from "@/utils/errorHandling";
 import { formatDate } from "@/utils/dateUtils";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
+
+interface WalletProps {
+  /**
+   * Shown in place of another page that can't load offline (see
+   * OfflineGate): says so, then gets on with the saved loadouts.
+   */
+  standIn?: boolean;
+}
 
 // The wallet: what's in the camera right now. One loadout is active per
 // body; slots render at stable positions C1..Cn including empties, so the
 // screen always mirrors the physical dial.
-const Wallet: React.FC = () => {
+const Wallet: React.FC<WalletProps> = ({ standIn = false }) => {
   useDocumentMeta({ title: "Wallet" });
   const { isAuthenticated, user } = useAuth();
+  const online = useOnlineStatus();
   const { data, loading, error } = useQuery<GetMyLoadoutsData>(
     GET_MY_LOADOUTS,
     {
@@ -95,7 +106,9 @@ const Wallet: React.FC = () => {
   // Snapshot every successful load. This is the only writer: a loadout
   // the user has never seen online is one we have no business inventing.
   useEffect(() => {
-    if (liveLoadouts && user?.id) saveOfflineLoadouts(liveLoadouts, user.id);
+    if (!liveLoadouts || !user?.id) return;
+    saveOfflineLoadouts(liveLoadouts, user.id);
+    void cacheLoadoutImages(liveLoadouts);
   }, [liveLoadouts, user?.id]);
 
   // Read once, on mount. Re-reading on every render would let a write
@@ -211,6 +224,17 @@ const Wallet: React.FC = () => {
     setDetailIndex(null);
   };
 
+  if (!isAuthenticated && !online) {
+    return (
+      <Box maxWidth="sm" mx="auto" px={2} py={4}>
+        <Alert severity="info" icon={<CloudOffIcon fontSize="inherit" />}>
+          You&rsquo;re offline. Sign in while you have signal and your loadouts
+          will be kept on this phone, ready for when you&rsquo;re out shooting.
+        </Alert>
+      </Box>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <Box maxWidth="sm" mx="auto" px={2} py={4}>
@@ -270,6 +294,17 @@ const Wallet: React.FC = () => {
       <Typography variant="body2" color="text.secondary" mb={3}>
         What's keyed into your camera right now.
       </Typography>
+
+      {standIn && (
+        <Alert
+          severity="info"
+          icon={<CloudOffIcon fontSize="inherit" />}
+          sx={{ mb: 2 }}
+        >
+          You&rsquo;re offline, so that page can&rsquo;t load. Here are the
+          loadouts saved on this phone.
+        </Alert>
+      )}
 
       {mutationError && (
         <Alert
