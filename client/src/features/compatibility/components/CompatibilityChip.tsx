@@ -100,7 +100,13 @@ const CompatibilityChip: React.FC<CompatibilityChipProps> = ({
         variant="outlined"
         icon={icon}
         label={label}
-        aria-label={label}
+        // The tick says "fits" on screen; say it aloud too.
+        aria-label={
+          verdict.status === "FITS" ||
+          verdict.status === "FITS_WITH_SUBSTITUTIONS"
+            ? `Fits ${label}`
+            : label
+        }
         // White text on a dark fill, no outline; only the icon carries the
         // verdict's colour. The icon gets even room on both sides so the
         // chip can collapse to a circle around it (cards do this on hover).

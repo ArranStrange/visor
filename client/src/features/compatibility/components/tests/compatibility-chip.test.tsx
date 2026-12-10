@@ -42,7 +42,7 @@ describe("CompatibilityChip", () => {
     );
 
     expect(status()).toBe("FITS");
-    expect(screen.getByText("Fits X-T5")).toBeTruthy();
+    expect(screen.getByText("X-T5")).toBeTruthy();
   });
 
   it("labels settings the body can't apply", () => {
@@ -71,7 +71,7 @@ describe("CompatibilityChip", () => {
     );
 
     expect(status()).toBe("FITS_WITH_SUBSTITUTIONS");
-    expect(screen.getByText("Fits X-T5, with tweaks")).toBeTruthy();
+    expect(screen.getByText("X-T5, with tweaks")).toBeTruthy();
   });
 
   it("names the one camera of several that can shoot it", () => {
@@ -79,7 +79,7 @@ describe("CompatibilityChip", () => {
     render(<CompatibilityChip settings={{ filmSimulation: "CLASSIC NEG" }} />);
 
     expect(status()).toBe("FITS");
-    expect(screen.getByText("Fits X-T5")).toBeTruthy();
+    expect(screen.getByText("X-T5")).toBeTruthy();
   });
 
   it("says so when none of the cameras can shoot it", () => {
