@@ -61,11 +61,11 @@ const basePreset = {
   settings: { exposure: 0.2 },
 };
 
-let search = "";
-const LocationProbe = () => {
-  search = useLocation().search;
-  return null;
-};
+// Shows the URL's search string so the tests can read which tab it holds.
+const LocationProbe = () => (
+  <output data-testid="search">{useLocation().search}</output>
+);
+const currentSearch = () => screen.getByTestId("search").textContent;
 
 const renderAt = (url: string) =>
   render(
@@ -111,12 +111,12 @@ describe("preset page tabs", () => {
 
     expect(screen.getByTestId("recipe")).toBeTruthy();
     expect(screen.queryByTestId("photos")).toBeNull();
-    expect(search).toBe("?tab=details");
+    expect(currentSearch()).toBe("?tab=details");
     // Related presets show whichever tab is open.
     expect(screen.getByTestId("more")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
-    expect(search).toBe("");
+    expect(currentSearch()).toBe("");
   });
 
   it("opens straight onto the details from a link", () => {
