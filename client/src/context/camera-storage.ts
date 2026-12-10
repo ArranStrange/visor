@@ -16,6 +16,8 @@ import { findCamera, normalizeCameraName } from "@/constants/fujifilmCameras";
  */
 
 export const PRIMARY_CAMERA_KEY = "visor_primary_camera";
+/** Every body the user shoots, primary first, as a JSON list of keys. */
+export const CAMERAS_KEY = "visor_cameras";
 export const SHOW_ALL_GENERATIONS_KEY = "visor_show_all_generations";
 
 /** Normalized key for a camera name, or null if the catalogue lacks it. */
@@ -45,6 +47,43 @@ export const writeStoredCameraKey = (cameraKey: string | null) => {
   }
 };
 
+/**
+ * The stored camera list, primary first. A session from before the list
+ * existed has only the single primary key, which reads as a list of one.
+ */
+export const readStoredCameraKeys = (): string[] => {
+  try {
+    const raw = localStorage.getItem(CAMERAS_KEY);
+    if (raw === null) {
+      const primary = readStoredCameraKey();
+      return primary ? [primary] : [];
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const keys = parsed
+      .map((entry) => (typeof entry === "string" ? toCameraKey(entry) : null))
+      .filter((key): key is string => key !== null);
+    return [...new Set(keys)];
+  } catch (error) {
+    console.error("Error reading stored cameras:", error);
+    return [];
+  }
+};
+
+/** Store the list, and its first body as the primary for older readers. */
+export const writeStoredCameraKeys = (cameraKeys: string[]) => {
+  try {
+    if (cameraKeys.length) {
+      localStorage.setItem(CAMERAS_KEY, JSON.stringify(cameraKeys));
+    } else {
+      localStorage.removeItem(CAMERAS_KEY);
+    }
+  } catch (error) {
+    console.error("Error storing cameras:", error);
+  }
+  writeStoredCameraKey(cameraKeys[0] ?? null);
+};
+
 export const readStoredShowAllGenerations = (): boolean => {
   try {
     return localStorage.getItem(SHOW_ALL_GENERATIONS_KEY) === "true";
@@ -66,6 +105,7 @@ export const writeStoredShowAllGenerations = (showAll: boolean) => {
 export const clearStoredCamera = () => {
   try {
     localStorage.removeItem(PRIMARY_CAMERA_KEY);
+    localStorage.removeItem(CAMERAS_KEY);
     localStorage.removeItem(SHOW_ALL_GENERATIONS_KEY);
   } catch (error) {
     console.error("Error clearing stored camera:", error);

@@ -42,17 +42,10 @@ export interface UserSummary {
  * there, which are in turn the Report model's enums.
  */
 export type ReportTargetType =
-  | "PRESET"
-  | "FILMSIM"
-  | "IMAGE"
-  | "DISCUSSION_POST";
+  "PRESET" | "FILMSIM" | "IMAGE" | "DISCUSSION_POST";
 
 export type ReportReason =
-  | "SPAM"
-  | "STOLEN_CONTENT"
-  | "INAPPROPRIATE"
-  | "ABUSE"
-  | "OTHER";
+  "SPAM" | "STOLEN_CONTENT" | "INAPPROPRIATE" | "ABUSE" | "OTHER";
 
 export type ReportStatus = "OPEN" | "ACTIONED" | "DISMISSED";
 
@@ -306,10 +299,7 @@ export interface PresetFilterInput {
  * decay, so neither the enum nor the UI label may promise recency.
  */
 export type ContentSort =
-  | "NEWEST"
-  | "POPULAR"
-  | "MOST_DOWNLOADED"
-  | "MOST_SAVED";
+  "NEWEST" | "POPULAR" | "MOST_DOWNLOADED" | "MOST_SAVED";
 
 /** Typed filter for `listFilmSims`. Mirrors FilmSimFilterInput. */
 export interface FilmSimFilterInput {
@@ -318,6 +308,8 @@ export interface FilmSimFilterInput {
   ids?: string[];
   /** Sensor generation slug, e.g. "x-trans-iv". */
   sensorKey?: string;
+  /** Any of several sensor generations, for a user with several cameras. */
+  sensorKeys?: string[];
   /** Camera body name; resolved to its sensor generation server-side. */
   cameraName?: string;
   /** Exact name match; same deprecation window as PresetFilterInput.title. */

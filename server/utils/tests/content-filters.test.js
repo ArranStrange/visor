@@ -160,6 +160,27 @@ test("unknown sensors and cameras are rejected, not silently ignored", () => {
   );
 });
 
+test("sensorKeys matches film sims for any of several generations", () => {
+  const query = buildFilmSimFilterQuery(undefined, {
+    sensorKeys: ["x-trans-iv", "x-trans-v", "x-trans-iv"],
+  });
+  assert.deepEqual(query, {
+    $or: [
+      ...buildFilmSimFilterQuery(undefined, { sensorKey: "x-trans-iv" }).$or,
+      ...buildFilmSimFilterQuery(undefined, { sensorKey: "x-trans-v" }).$or,
+    ],
+  });
+});
+
+test("sensorKeys rejects an empty list, a non-list and unknown sensors", () => {
+  for (const sensorKeys of [[], "x-trans-iv", ["x-trans-iv", "foveon"]]) {
+    assert.throws(
+      () => buildFilmSimFilterQuery(undefined, { sensorKeys }),
+      UserInputError
+    );
+  }
+});
+
 test("the legacy compatibleSensors label filter keeps working", () => {
   assert.deepEqual(
     buildFilmSimFilterQuery({ compatibleSensors: "X-Trans V" }, undefined),

@@ -23,6 +23,8 @@ export interface UserUploadsProfile {
   cameras?: string[];
   /** Canonical catalogue name of the body the app personalises for. */
   primaryCamera?: string | null;
+  /** Every body the user shoots, as catalogue names, primary first. */
+  myCameras?: string[] | null;
   presets?: UserUploadPreset[];
   filmSims?: UserUploadFilmSim[];
 }
@@ -115,6 +117,7 @@ export const GET_USER_PROFILE = gql`
       instagram
       cameras
       primaryCamera
+      myCameras
     }
   }
 `;
@@ -132,6 +135,7 @@ export const UPDATE_USER_PROFILE = gql`
       instagram
       cameras
       primaryCamera
+      myCameras
     }
   }
 `;

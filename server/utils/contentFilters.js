@@ -136,9 +136,26 @@ const SHARED_FIELDS = {
   },
 };
 
+const MAX_SENSOR_KEYS = 12;
+
 const SENSOR_FIELDS = {
   sensorKey: (value, query, path) => {
     Object.assign(query, sensorClause(sensorLabelForKey(value, path)));
+  },
+  // Any of several generations: one $or holding every generation's branches.
+  sensorKeys: (value, query, path) => {
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new UserInputError(`Filter "${path}" must be a list of sensors`);
+    }
+    if (value.length > MAX_SENSOR_KEYS) {
+      throw new UserInputError(`Filter "${path}" lists too many sensors`);
+    }
+    const labels = [
+      ...new Set(
+        value.map((key, index) => sensorLabelForKey(key, `${path}[${index}]`))
+      ),
+    ];
+    query.$or = labels.flatMap((label) => sensorClause(label).$or);
   },
   cameraName: (value, query, path) => {
     const camera = findCamera(requireScalar(value, path));

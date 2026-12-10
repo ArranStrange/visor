@@ -10,6 +10,7 @@ import {
 import { MockedProvider } from "@apollo/client/testing";
 import { CameraProvider, useCamera } from "@/context/CameraContext";
 import {
+  CAMERAS_KEY,
   PRIMARY_CAMERA_KEY,
   SHOW_ALL_GENERATIONS_KEY,
   clearStoredCamera,
@@ -24,7 +25,13 @@ vi.mock("@/context/AuthContext", () => ({
 
 // The context is driven through rendered controls rather than by capturing
 // its setters into module scope, which the react-hooks lint rules forbid.
-function Probe({ pick }: { pick?: string | null }) {
+function Probe({
+  pick,
+  toggle = [],
+}: {
+  pick?: string | null;
+  toggle?: string[];
+}) {
   const camera = useCamera();
 
   return (
@@ -33,6 +40,17 @@ function Probe({ pick }: { pick?: string | null }) {
       <span data-testid="name">{camera.camera?.name ?? "none"}</span>
       <span data-testid="sensor">{camera.sensorKey ?? "none"}</span>
       <span data-testid="all">{String(camera.showAllGenerations)}</span>
+      <span data-testid="list">
+        {camera.cameras.map((c) => c.name).join(",")}
+      </span>
+      <span data-testid="sensors">{camera.sensorKeys.join(",")}</span>
+      {toggle.map((name) => (
+        <button
+          key={name}
+          data-testid={`toggle-${name}`}
+          onClick={() => camera.toggleCamera(name)}
+        />
+      ))}
       <button
         data-testid="pick"
         onClick={() => camera.setPrimaryCamera(pick ?? null)}
@@ -45,7 +63,10 @@ function Probe({ pick }: { pick?: string | null }) {
   );
 }
 
-const profileMock = (primaryCamera: string | null) => ({
+const profileMock = (
+  primaryCamera: string | null,
+  myCameras: string[] = []
+) => ({
   request: { query: GET_USER_PROFILE },
   result: {
     data: {
@@ -59,6 +80,7 @@ const profileMock = (primaryCamera: string | null) => ({
         instagram: null,
         cameras: [],
         primaryCamera,
+        myCameras,
       },
     },
   },
@@ -66,19 +88,21 @@ const profileMock = (primaryCamera: string | null) => ({
 
 const tree = (
   mocks: ReturnType<typeof profileMock>[] = [],
-  pick?: string | null
+  pick?: string | null,
+  toggle?: string[]
 ) => (
   <MockedProvider mocks={mocks}>
     <CameraProvider>
-      <Probe pick={pick} />
+      <Probe pick={pick} toggle={toggle} />
     </CameraProvider>
   </MockedProvider>
 );
 
 const renderProvider = (
   mocks: ReturnType<typeof profileMock>[] = [],
-  pick?: string | null
-) => render(tree(mocks, pick));
+  pick?: string | null,
+  toggle?: string[]
+) => render(tree(mocks, pick, toggle));
 
 const text = (id: string) => screen.getByTestId(id).textContent;
 const click = (id: string) => fireEvent.click(screen.getByTestId(id));
@@ -282,14 +306,75 @@ describe("CameraProvider", () => {
   });
 });
 
+describe("several cameras", () => {
+  it("adds bodies in order, the first staying primary", () => {
+    renderProvider([], undefined, ["X-T3", "X100VI"]);
+
+    click("toggle-X-T3");
+    click("toggle-X100VI");
+
+    expect(text("list")).toBe("X-T3,X100VI");
+    expect(text("name")).toBe("X-T3");
+    expect(text("sensors")).toBe("x-trans-iv,x-trans-v");
+    expect(JSON.parse(localStorage.getItem(CAMERAS_KEY) ?? "[]")).toEqual([
+      "xt3",
+      "x100vi",
+    ]);
+    expect(localStorage.getItem(PRIMARY_CAMERA_KEY)).toBe("xt3");
+  });
+
+  it("takes a body out when it's toggled again, promoting the next", () => {
+    renderProvider([], undefined, ["X-T3", "X100VI"]);
+
+    click("toggle-X-T3");
+    click("toggle-X100VI");
+    click("toggle-X-T3");
+
+    expect(text("list")).toBe("X100VI");
+    expect(text("name")).toBe("X100VI");
+    expect(localStorage.getItem(PRIMARY_CAMERA_KEY)).toBe("x100vi");
+  });
+
+  it("lists each sensor generation once", () => {
+    renderProvider([], undefined, ["X-T3", "X100V"]);
+
+    click("toggle-X-T3");
+    click("toggle-X100V");
+
+    expect(text("sensors")).toBe("x-trans-iv");
+  });
+
+  it("restores a stored list, dropping bodies the catalogue doesn't know", () => {
+    localStorage.setItem(
+      CAMERAS_KEY,
+      JSON.stringify(["x100vi", "leicaq3", "xt3"])
+    );
+
+    renderProvider();
+
+    expect(text("list")).toBe("X100VI,X-T3");
+  });
+
+  it("adopts the profile's camera list over its single primary", async () => {
+    mockAuth.isAuthenticated = true;
+
+    renderProvider([profileMock("X-E4", ["X-E4", "X-H2"])]);
+    await flush();
+
+    expect(text("list")).toBe("X-E4,X-H2");
+  });
+});
+
 describe("clearStoredCamera", () => {
   it("removes both keys so the next user starts clean", () => {
     localStorage.setItem(PRIMARY_CAMERA_KEY, "xt5");
+    localStorage.setItem(CAMERAS_KEY, JSON.stringify(["xt5"]));
     localStorage.setItem(SHOW_ALL_GENERATIONS_KEY, "true");
 
     clearStoredCamera();
 
     expect(localStorage.getItem(PRIMARY_CAMERA_KEY)).toBeNull();
+    expect(localStorage.getItem(CAMERAS_KEY)).toBeNull();
     expect(localStorage.getItem(SHOW_ALL_GENERATIONS_KEY)).toBeNull();
   });
 });

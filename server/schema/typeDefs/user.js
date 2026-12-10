@@ -16,6 +16,11 @@ module.exports = gql`
     "X-T30 II". Null when the user has not picked one.
     """
     primaryCamera: String
+    """
+    Every body the user shoots, as canonical catalogue names, primary first.
+    Empty when they have not picked any.
+    """
+    myCameras: [String!]
     isAdmin: Boolean!
     presets: [Preset!]!
     filmSims: [FilmSim!]!

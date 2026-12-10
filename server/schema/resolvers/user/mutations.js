@@ -19,6 +19,7 @@ const {
   DELETE_ACCOUNT_LIMIT,
 } = require("../../../utils/mutationRateLimits");
 const { tombstoneAccount } = require("./services/accountLifecycle");
+const { normalizeMyCameras } = require("./services/cameraList");
 const {
   generateToken,
   validateEmail,
@@ -339,6 +340,12 @@ module.exports = {
         updateFields.primaryCamera = normalizePrimaryCamera(
           updateData.primaryCamera
         );
+      }
+      // The camera list owns the primary when both are sent: the first body
+      // in the list is the primary one.
+      if (updateData.myCameras !== undefined) {
+        updateFields.myCameras = normalizeMyCameras(updateData.myCameras);
+        updateFields.primaryCamera = updateFields.myCameras[0] ?? null;
       }
 
       const updatedUser = await User.findByIdAndUpdate(

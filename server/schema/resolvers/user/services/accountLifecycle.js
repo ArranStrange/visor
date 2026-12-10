@@ -40,6 +40,7 @@ const tombstoneAccount = async (user) => {
   user.instagram = undefined;
   user.cameras = [];
   user.primaryCamera = undefined;
+  user.myCameras = [];
 
   // Scramble rather than clear: password is required, and a random value no one
   // holds means no login path even if the tombstone is later un-marked.

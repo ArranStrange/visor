@@ -113,6 +113,11 @@ const typeDefs = gql`
     predate the rename still match.
     """
     sensorKey: String
+    """
+    Several sensor generation slugs: film sims that suit any of them, e.g.
+    for a user with more than one camera.
+    """
+    sensorKeys: [String!]
     """A camera body name; resolved to its sensor generation server-side."""
     cameraName: String
     """
