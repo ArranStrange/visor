@@ -96,3 +96,22 @@ describe("ScrollManager without scroll events", () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 1500);
   });
 });
+
+describe("ScrollManager and the person scrolling", () => {
+  it("stops holding the spot once you scroll yourself", async () => {
+    render(app);
+    await scrollUserTo(3000);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.click(screen.getByText("back"));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 3000);
+
+    // You scroll up while the page is still loading in.
+    fireEvent.touchStart(window);
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    scrollTo.mockClear();
+    pageHeight = 6000;
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
