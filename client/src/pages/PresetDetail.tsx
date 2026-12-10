@@ -285,6 +285,7 @@ const PresetDetails: React.FC = () => {
             open={menuOpen}
             onClose={handleMenuClose}
             isOwner={!!isOwner}
+            canManage={!!isOwner || isAdmin}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onReport={handleReport}

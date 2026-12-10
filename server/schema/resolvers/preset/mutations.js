@@ -61,7 +61,7 @@ module.exports = {
     const preset = await Preset.findById(id);
     if (!preset) throw new Error("Preset not found");
     requireOwnership(user, preset, "creator", {
-      // Admins could always edit presets (unlike film sims and lists).
+      // Admins can edit anyone's preset (and film sim; lists stay owner-only).
       allowAdmin: true,
       message: "Not authorized to update this preset",
     });

@@ -143,6 +143,8 @@ const FilmSimDetails: React.FC = () => {
   const bannerUrl = filmSim.sampleImages?.[0]?.url;
   const isOwner =
     currentUser && filmSim.creator && currentUser.id === filmSim.creator.id;
+  // Admins can edit anyone's film sim, as the server allows.
+  const canManage = !!isOwner || isAdmin;
 
   return (
     <>
@@ -187,6 +189,7 @@ const FilmSimDetails: React.FC = () => {
             open={menuOpen}
             onClose={handleMenuClose}
             isOwner={!!isOwner}
+            canManage={canManage}
             onEdit={handleEditClick}
             onDelete={handleDeleteClick}
             onReport={handleReportClick}
@@ -212,7 +215,7 @@ const FilmSimDetails: React.FC = () => {
           filmSimName={filmSim.name}
           sampleImages={filmSim.sampleImages}
           onImageClick={handleImageClick}
-          canManagePhotos={!!isOwner}
+          canManagePhotos={canManage}
           onSetMainPhoto={photoControls.setMainPhoto}
           onDeletePhoto={photoControls.deletePhoto}
         />
@@ -221,7 +224,7 @@ const FilmSimDetails: React.FC = () => {
 
         <FilmSimRecommendedPresets
           presets={filmSim.recommendedPresets}
-          isOwner={!!isOwner}
+          isOwner={canManage}
           onManageClick={() => setRecommendedPresetsDialogOpen(true)}
         />
 

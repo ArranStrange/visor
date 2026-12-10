@@ -97,7 +97,8 @@ module.exports = {
         throw new Error("Film simulation not found");
       }
 
-      requireOwnership(user, filmSim, "creator", { allowAdmin: false });
+      // Admins can edit or remove anyone's film sim, as with presets.
+      requireOwnership(user, filmSim, "creator", { allowAdmin: true });
 
       const updatedFilmSim = await FilmSim.findByIdAndUpdate(
         id,
@@ -121,7 +122,8 @@ module.exports = {
         throw new Error("Film simulation not found");
       }
 
-      requireOwnership(user, filmSim, "creator", { allowAdmin: false });
+      // Admins can edit or remove anyone's film sim, as with presets.
+      requireOwnership(user, filmSim, "creator", { allowAdmin: true });
 
       await FilmSim.findByIdAndDelete(id);
       return true;

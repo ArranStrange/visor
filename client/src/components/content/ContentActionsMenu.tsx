@@ -6,15 +6,17 @@ import FlagIcon from "@mui/icons-material/Flag";
 import WallpaperIcon from "@mui/icons-material/Wallpaper";
 
 /**
- * The ⋮ menu on a preset or film sim. Owners get edit and delete; everyone
- * else who is signed in gets Report — which is why this is no longer the
- * owner-only menu it started as.
+ * The ⋮ menu on a preset or film sim. Owners and admins get edit and delete;
+ * the profile banner is the owner's alone; everyone else who is signed in
+ * gets Report.
  */
 interface ContentActionsMenuProps {
   anchorEl: HTMLElement | null;
   open: boolean;
   onClose: () => void;
   isOwner: boolean;
+  /** Owner or admin: may edit and delete. Defaults to isOwner. */
+  canManage?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onReport?: () => void;
@@ -30,6 +32,7 @@ const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
   open,
   onClose,
   isOwner,
+  canManage = isOwner,
   onEdit,
   onDelete,
   onReport,
@@ -49,12 +52,12 @@ const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
         },
       }}
     >
-      {isOwner && (
+      {canManage && (
         <MenuItem onClick={onEdit}>
           <ListItemIcon>
             <EditIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Edit" />
+          <ListItemText primary={isOwner ? "Edit" : "Edit as admin"} />
         </MenuItem>
       )}
       {isOwner && onToggleBanner && (
@@ -74,12 +77,12 @@ const ContentActionsMenu: React.FC<ContentActionsMenuProps> = ({
           />
         </MenuItem>
       )}
-      {isOwner && (
+      {canManage && (
         <MenuItem onClick={onDelete} data-cy={deleteTestId}>
           <ListItemIcon>
             <DeleteIcon fontSize="small" color="error" />
           </ListItemIcon>
-          <ListItemText primary="Delete" />
+          <ListItemText primary={isOwner ? "Delete" : "Delete as admin"} />
         </MenuItem>
       )}
       {/* Reporting your own upload is meaningless, so owners do not see it. */}
