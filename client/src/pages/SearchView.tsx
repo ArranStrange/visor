@@ -458,7 +458,7 @@ const SearchView: React.FC = () => {
                         <CheckIcon fontSize="small" />
                       )
                     }
-                    label={`Fits my ${cameraNames}`}
+                    label={cameraNames}
                     aria-label={`Only show film sims that fit your ${cameraNames}`}
                     aria-pressed={!showAllGenerations}
                     onClick={() => setShowAllGenerations(!showAllGenerations)}
