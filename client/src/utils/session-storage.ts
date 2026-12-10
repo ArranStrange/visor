@@ -1,5 +1,6 @@
 import { clearStoredCamera } from "@/context/camera-storage";
 import { clearOfflineLoadouts } from "@/features/loadouts/utils/offlineLoadouts";
+import { clearLoadoutImages } from "@/features/loadouts/utils/offlineImages";
 
 /**
  * Everything on this device that belongs to the signed-in account.
@@ -36,4 +37,6 @@ export const clearSession = (): void => {
   // outlives it, so it has to be removed explicitly or the next account sees
   // the previous one's wallet when their own request fails.
   clearOfflineLoadouts();
+  // And the photos that went with it.
+  void clearLoadoutImages();
 };

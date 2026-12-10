@@ -39,8 +39,18 @@ export default defineConfig({
         theme_color: "#0A0A0A",
         orientation: "portrait-primary",
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          {
+            src: "/icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any",
+          },
           {
             src: "/icon-maskable-192.png",
             sizes: "192x192",
@@ -74,6 +84,38 @@ export default defineConfig({
             urlPattern: /\/graphql(\?|$)/,
             handler: "NetworkOnly",
           },
+          // Photos always come from the network; with no signal, the ones
+          // the app saved for your loadouts (offlineImages.ts) stand in.
+          // Nothing else is cached, so browsing doesn't fill the phone.
+          {
+            urlPattern: /^https:\/\/res\.cloudinary\.com\//,
+            handler: "NetworkOnly",
+            options: {
+              plugins: [
+                {
+                  handlerDidError: async ({ request }) =>
+                    (await caches.match(request.url, {
+                      cacheName: "visor-loadout-images",
+                    })) ?? Response.error(),
+                },
+              ],
+            },
+          },
+          // Inter, so the offline wallet looks like the app.
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: "google-fonts-stylesheets" },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "google-fonts-webfonts",
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
         cleanupOutdatedCaches: true,
       },
@@ -96,7 +138,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-
           "vendor-react": ["react", "react-dom", "react-router-dom"],
           "vendor-mui": [
             "@mui/material",

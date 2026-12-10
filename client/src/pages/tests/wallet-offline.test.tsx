@@ -13,8 +13,18 @@ import type { Loadout } from "@/features/loadouts/types/loadouts";
 
 const SIGNED_IN_USER = { id: "user-1", username: "arran" };
 
+const auth = vi.hoisted(() => ({ signedIn: true }));
+const network = vi.hoisted(() => ({ online: true }));
+
 vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ isAuthenticated: true, user: SIGNED_IN_USER }),
+  useAuth: () =>
+    auth.signedIn
+      ? { isAuthenticated: true, user: { id: "user-1", username: "arran" } }
+      : { isAuthenticated: false, user: null },
+}));
+
+vi.mock("@/hooks/useOnlineStatus", () => ({
+  useOnlineStatus: () => network.online,
 }));
 
 const loadout: Loadout = {
@@ -79,11 +89,11 @@ const deadNetwork = {
   error: new Error("Failed to fetch"),
 };
 
-const renderWallet = (mocks: unknown[]) =>
+const renderWallet = (mocks: unknown[], standIn = false) =>
   render(
     <MockedProvider mocks={mocks as never[]}>
       <MemoryRouter>
-        <Wallet />
+        <Wallet standIn={standIn} />
       </MemoryRouter>
     </MockedProvider>
   );
@@ -96,6 +106,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  auth.signedIn = true;
+  network.online = true;
 });
 
 describe("Wallet with no network", () => {
@@ -122,6 +134,27 @@ describe("Wallet with no network", () => {
     expect(
       await screen.findByText(/Couldn't load your loadouts/i)
     ).toBeTruthy();
+  });
+});
+
+describe("Wallet standing in for another page offline", () => {
+  it("says the page couldn't load, then shows the saved loadouts", async () => {
+    network.online = false;
+    saveOfflineLoadouts([loadout], SIGNED_IN_USER.id);
+
+    renderWallet([deadNetwork], true);
+
+    expect(await screen.findByText(/that page can.t load/i)).toBeTruthy();
+    expect(await screen.findByText(/X-T5 · Everyday/)).toBeTruthy();
+  });
+
+  it("tells a signed-out visitor how to keep loadouts for offline", () => {
+    network.online = false;
+    auth.signedIn = false;
+
+    renderWallet([], true);
+
+    expect(screen.getByText(/Sign in while you have signal/i)).toBeTruthy();
   });
 });
 
