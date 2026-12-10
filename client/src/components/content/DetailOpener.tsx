@@ -3,6 +3,7 @@ import { Avatar, Box, IconButton, Typography } from "@mui/material";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import { useNavigate } from "react-router-dom";
 import { optimizeImageUrl } from "@/utils/cloudinary";
+import DetailBackButton from "./DetailBackButton";
 
 interface Creator {
   id: string;
@@ -53,6 +54,8 @@ const DetailOpener: React.FC<DetailOpenerProps> = ({
       }}
     >
       <Box sx={{ position: "absolute", inset: 0 }}>{media}</Box>
+
+      <DetailBackButton />
 
       <Box
         aria-hidden
