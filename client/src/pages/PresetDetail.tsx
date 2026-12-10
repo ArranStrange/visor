@@ -4,9 +4,11 @@ import {
   Container,
   CircularProgress,
   Alert,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@apollo/client";
 import {
   ADD_PHOTO_TO_PRESET,
@@ -56,6 +58,21 @@ import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 
 const OPENER_WIDTHS = [800, 1200, 1600, 2000, 2560];
 
+// The page leads with the look itself (words, photos, the creator's notes);
+// the slider-by-slider settings sit one tap away. The tab lives in the URL so
+// "?tab=details" can be linked and survives a reload.
+type PresetTab = "overview" | "details";
+
+const tabSx = {
+  textTransform: "none",
+  fontWeight: 700,
+  fontSize: "1rem",
+  letterSpacing: "-0.01em",
+  minWidth: 0,
+  px: 0,
+  mr: 3,
+} as const;
+
 const PresetDetails: React.FC = () => {
   const { slug } = useParams();
   const { user: currentUser } = useAuth();
@@ -69,6 +86,16 @@ const PresetDetails: React.FC = () => {
   });
 
   const preset = data?.getPreset;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab: PresetTab =
+    searchParams.get("tab") === "details" ? "details" : "overview";
+
+  const selectTab = (next: PresetTab) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "overview") params.delete("tab");
+    else params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
   const photoControls = usePresetPhotoControls(preset?.id, refetch);
   const { banner, setBanner } = useProfileBanner();
 
@@ -210,6 +237,9 @@ const PresetDetails: React.FC = () => {
   const beforeImage = preset.beforeImage?.url;
   const afterImage = preset.afterImage?.url;
   const bannerUrl = getPresetCoverUrl(preset);
+  // No settings means nothing to tab into, so the page is just the overview.
+  const hasDetails = !!preset.settings;
+  const tab: PresetTab = hasDetails ? requestedTab : "overview";
 
   return (
     <>
@@ -267,10 +297,86 @@ const PresetDetails: React.FC = () => {
           />
         )}
 
-        <PresetDescription description={preset.description} tags={preset.tags} />
+        {hasDetails && (
+          <Tabs
+            value={tab}
+            onChange={(_, next: PresetTab) => selectTab(next)}
+            aria-label="Preset sections"
+            sx={{
+              mt: { xs: 3, md: 4 },
+              borderBottom: 1,
+              borderColor: "divider",
+              minHeight: 0,
+            }}
+          >
+            <Tab
+              value="overview"
+              label="Overview"
+              id="preset-tab-overview"
+              aria-controls="preset-panel-overview"
+              disableRipple
+              sx={tabSx}
+            />
+            <Tab
+              value="details"
+              label="Details"
+              id="preset-tab-details"
+              aria-controls="preset-panel-details"
+              disableRipple
+              sx={tabSx}
+            />
+          </Tabs>
+        )}
 
-        {preset.settings && (
-          <Box component="section" sx={{ mt: { xs: 5, md: 7 } }}>
+        {tab === "overview" ? (
+          <Box
+            role={hasDetails ? "tabpanel" : undefined}
+            id="preset-panel-overview"
+            aria-labelledby={hasDetails ? "preset-tab-overview" : undefined}
+            sx={hasDetails ? { pt: { xs: 1.5, md: 2 } } : undefined}
+          >
+            <PresetDescription
+              description={preset.description}
+              tags={preset.tags}
+            />
+
+            <PresetSampleImages
+              afterImage={afterImage}
+              presetTitle={preset.title}
+              sampleImages={preset.sampleImages}
+              onImageClick={handleImageClick}
+              onAddPhotoClick={() => setAddPhotoDialogOpen(true)}
+              showAddButton={!!currentUser}
+              thumbnail={preset.thumbnail}
+              canManagePhotos={!!isOwner || isAdmin}
+              onSetCoverPhoto={photoControls.setCoverPhoto}
+              onResetCoverPhoto={photoControls.resetCoverPhoto}
+              onDeletePhoto={photoControls.deletePhoto}
+            />
+
+            {preset.notes && (
+              <PresetCreatorNotes notes={preset.notes} creator={preset.creator} />
+            )}
+
+            <Box mt={6}>
+              <DiscussionThread
+                itemId={preset.id}
+                itemType="preset"
+                itemTitle={preset.title}
+                isEmbedded={true}
+                showPreviewOnly={false}
+                minimalHeader={true}
+              />
+            </Box>
+          </Box>
+        ) : (
+          <Box
+            component="section"
+            role="tabpanel"
+            id="preset-panel-details"
+            aria-labelledby="preset-tab-details"
+            sx={{ mt: { xs: 4, md: 5 } }}
+          >
             <Typography component="h2" sx={{ ...sectionTitleSx, mb: 2.5 }}>
               The recipe
             </Typography>
@@ -283,35 +389,6 @@ const PresetDetails: React.FC = () => {
             />
           </Box>
         )}
-
-        <PresetSampleImages
-          afterImage={afterImage}
-          presetTitle={preset.title}
-          sampleImages={preset.sampleImages}
-          onImageClick={handleImageClick}
-          onAddPhotoClick={() => setAddPhotoDialogOpen(true)}
-          showAddButton={!!currentUser}
-          thumbnail={preset.thumbnail}
-          canManagePhotos={!!isOwner || isAdmin}
-          onSetCoverPhoto={photoControls.setCoverPhoto}
-          onResetCoverPhoto={photoControls.resetCoverPhoto}
-          onDeletePhoto={photoControls.deletePhoto}
-        />
-
-        {preset.notes && (
-          <PresetCreatorNotes notes={preset.notes} creator={preset.creator} />
-        )}
-
-        <Box mt={6}>
-          <DiscussionThread
-            itemId={preset.id}
-            itemType="preset"
-            itemTitle={preset.title}
-            isEmbedded={true}
-            showPreviewOnly={false}
-            minimalHeader={true}
-          />
-        </Box>
 
         <MoreLikeThis excludeId={preset.id} tagId={preset.tags?.[0]?.id} />
 
