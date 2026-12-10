@@ -5,6 +5,12 @@
 //   node seed/lightcraft/seed.js --apply    uploads images and creates it all
 //   node seed/lightcraft/seed.js --remove   deletes everything a previous --apply made
 //
+// Add --batch <folder> (e.g. --batch street) to work on a later batch kept in
+// its own folder beside this script, with its own content.js, images, xmp,
+// parsed-presets.json and manifest.json. Each batch is removed on its own.
+// A batch can post as accounts an earlier batch made: a user with
+// existing: true is looked up by username, and --remove leaves it alone.
+//
 // Content goes through the same resolvers the app uses (uploadPreset,
 // uploadFilmSim, createUserList, addToUserList, createPost, likes), so it
 // looks exactly like something a person uploaded. Everything created is
@@ -40,9 +46,14 @@ const listMutations = require("../../schema/resolvers/list/mutations");
 const postMutations = require("../../schema/resolvers/discussion/mutations/postMutations");
 const { addLike } = require("../../utils/likes");
 
-const content = require("./content");
+const batchArg = process.argv.indexOf("--batch");
+const BATCH = batchArg > -1 ? process.argv[batchArg + 1] : null;
+if (BATCH !== null && !/^[a-z0-9-]+$/.test(BATCH || "")) {
+  throw new Error("--batch needs a folder name such as street");
+}
+const HERE = BATCH ? path.join(__dirname, BATCH) : __dirname;
+const content = require(path.join(HERE, "content"));
 
-const HERE = __dirname;
 const MANIFEST = path.join(HERE, "manifest.json");
 const IMAGES = path.join(HERE, "images");
 const XMP_DIR = path.join(HERE, "xmp");
@@ -61,6 +72,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const emptyManifest = () => ({
   users: {},
+  reusedUsers: {},
   presets: {},
   filmSims: {},
   lists: [],
@@ -104,15 +116,21 @@ async function check() {
   const parsed = fs.existsSync(PARSED) ? JSON.parse(fs.readFileSync(PARSED, "utf8")) : null;
   if (!parsed) problems.push("parsed-presets.json is missing: run parseXmp.ts first");
 
-  const usernames = content.users.map((u) => u.username);
-  const emails = content.users.map(emailFor);
+  for (const u of content.users.filter((x) => x.existing)) {
+    if (!(await User.exists({ username: u.username }))) {
+      problems.push(`existing account not found: ${u.username}`);
+    }
+  }
+  const fresh = content.users.filter((x) => !x.existing);
+  const usernames = fresh.map((u) => u.username);
+  const emails = fresh.map(emailFor);
   const taken = await User.find(
     { $or: [{ username: { $in: usernames } }, { email: { $in: emails } }] },
     { username: 1 }
   ).lean();
   const manifest = loadManifest();
   for (const t of taken) {
-    const key = content.users.find((u) => u.username === t.username)?.key;
+    const key = fresh.find((u) => u.username === t.username)?.key;
     if (!key || manifest.users[key] !== String(t._id)) {
       problems.push(`username or email already in use: ${t.username}`);
     }
@@ -157,6 +175,13 @@ async function apply(parsed) {
 
   // Users, spread over the last two months.
   for (const [i, u] of content.users.entries()) {
+    if (u.existing) {
+      const found = await User.findOne({ username: u.username });
+      manifest.reusedUsers[u.key] = String(found._id);
+      saveManifest(manifest);
+      users[u.key] = found;
+      continue;
+    }
     let doc = manifest.users[u.key] ? await User.findById(manifest.users[u.key]) : null;
     if (!doc) {
       doc = new User({
@@ -307,7 +332,13 @@ async function apply(parsed) {
   log("  likes added");
 
   // Replies on each item's discussion, only where the seed hasn't posted yet.
-  const seededIds = new Set(Object.values(manifest.users));
+  // Reused accounts post elsewhere too, so only count this batch's items:
+  // every discussion here belongs to a seeded item, and a reply from any
+  // seed account means this batch has posted there already.
+  const seededIds = new Set([
+    ...Object.values(manifest.users),
+    ...Object.values(manifest.reusedUsers),
+  ]);
   for (const [key, thread] of Object.entries(content.posts)) {
     const discussion = await Discussion.findOne({ "linkedTo.refId": items[key].id });
     if (!discussion) {
@@ -356,6 +387,21 @@ async function remove() {
   await Preset.updateMany({ likes: { $in: userIds } }, { $pull: { likes: { $in: userIds } } });
   await FilmSim.updateMany({ likes: { $in: userIds } }, { $pull: { likes: { $in: userIds } } });
   const d6 = await User.deleteMany({ _id: { $in: userIds } });
+  // Accounts borrowed from an earlier batch stay; drop what this batch gave them.
+  const reused = Object.values(m.reusedUsers || {});
+  if (reused.length) {
+    await User.updateMany(
+      { _id: { $in: reused } },
+      {
+        $pull: {
+          uploadedPresets: { $in: presetIds },
+          uploadedFilmSims: { $in: simIds },
+          customLists: { $in: m.lists },
+          favouriteLists: { $in: m.lists },
+        },
+      }
+    );
+  }
   // Tags only if nothing else uses them now.
   let tagsRemoved = 0;
   for (const t of m.tags) {
@@ -402,8 +448,11 @@ async function remove() {
 
     log(`Mode: ${mode === "apply" ? "APPLY (writes to the live database and Cloudinary)" : "dry run (writes nothing)"}`);
     log(already ? "A manifest exists: anything already created is skipped.\n" : "");
+    if (BATCH) log(`Batch: ${BATCH}`);
     log(`Users (${content.users.length}):`);
-    for (const u of content.users) log(`  ${u.username}  ${u.cameras.join(", ")}`);
+    for (const u of content.users) {
+      log(`  ${u.username}  ${u.existing ? "(existing account)" : (u.cameras || []).join(", ")}`);
+    }
     log(`\nPresets (${content.presets.length}):`);
     for (const p of content.presets) {
       log(`  ${p.title}  by ${p.owner}  before/after + ${p.samples.length} samples  tags: ${p.tags.join(", ")}`);
