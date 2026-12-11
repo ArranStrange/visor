@@ -9,6 +9,11 @@ const {
 const { addLike, removeLike, requireValidId } = require("../../../utils/likes");
 const { POPULARITY_WEIGHTS } = require("../../../utils/popularity");
 const {
+  notifyAdminChange,
+  notifyLike,
+  removeNotificationsFor,
+} = require("../../../utils/notify");
+const {
   cleanSettings,
   cleanToneCurve,
   cleanComprehensiveSettings,
@@ -65,7 +70,9 @@ module.exports = {
       allowAdmin: true,
       message: "Not authorized to update this preset",
     });
-    return await Preset.findByIdAndUpdate(id, input, { new: true });
+    const updated = await Preset.findByIdAndUpdate(id, input, { new: true });
+    await notifyAdminChange({ actor: user, item: updated, kind: "PRESET", action: "edited" });
+    return updated;
   },
 
   deletePreset: async (_, { id }, { user }) => {
@@ -76,12 +83,25 @@ module.exports = {
       allowAdmin: true,
       message: "Not authorized to delete this preset",
     });
-    return !!(await Preset.findByIdAndDelete(id));
+    const deleted = await Preset.findByIdAndDelete(id);
+    if (deleted) {
+      await removeNotificationsFor({ itemId: deleted._id });
+      await notifyAdminChange({
+        actor: user,
+        item: deleted,
+        kind: "PRESET",
+        action: "removed",
+        removed: true,
+      });
+    }
+    return !!deleted;
   },
 
   likePreset: async (_, { presetId }, { user }) => {
     requireAuth(user, "You must be logged in to like a preset");
-    return addLike(Preset, presetId, user, "Preset");
+    return addLike(Preset, presetId, user, "Preset", (preset) =>
+      notifyLike({ item: preset, kind: "PRESET", actor: user })
+    );
   },
 
   unlikePreset: async (_, { presetId }, { user }) => {

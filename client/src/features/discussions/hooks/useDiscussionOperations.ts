@@ -28,10 +28,6 @@ import {
   type UpdatePostMutationData,
   type UpdatePostMutationVariables,
 } from "@/features/discussions/graphql/discussions";
-import {
-  useCreateNotification,
-  createDiscussionReplyNotification,
-} from "@/features/notifications/utils/notificationUtils";
 import { getErrorMessage } from "@/utils/errorHandling";
 
 interface DiscussionQueryRef {
@@ -63,7 +59,6 @@ export const useDiscussionOperations = (
 ): UseDiscussionOperationsResult => {
   const { user } = useAuth();
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const createNotification = useCreateNotification();
 
   const itemQueryRef: DiscussionQueryRef = {
     query: GET_DISCUSSION_BY_ITEM,
@@ -176,36 +171,11 @@ export const useDiscussionOperations = (
         content: content.trim(),
       };
 
-      const result = await createPost({
+      // The server notifies the owner, followers and anyone @mentioned, and
+      // follows the thread for the author.
+      await createPost({
         variables: { input: postInput },
       });
-
-      if (result.data?.createPost) {
-        if (discussion) {
-          const linkedItem = discussion.linkedTo.preset
-            ? {
-                type: "PRESET",
-                id: discussion.linkedTo.preset.id,
-                title: discussion.linkedTo.preset.title,
-                slug: discussion.linkedTo.preset.slug,
-              }
-            : discussion.linkedTo.filmSim
-              ? {
-                  type: "FILMSIM",
-                  id: discussion.linkedTo.filmSim.id,
-                  title: discussion.linkedTo.filmSim.name,
-                  slug: discussion.linkedTo.filmSim.slug,
-                }
-              : undefined;
-
-          await createDiscussionReplyNotification(
-            createNotification,
-            result.data.createPost,
-            discussion,
-            linkedItem
-          );
-        }
-      }
     } catch (error) {
       console.error("Error creating post:", error);
     }

@@ -1,6 +1,7 @@
 const Discussion = require("../../../../models/Discussion");
 const User = require("../../../../models/User");
 const { createLogger } = require("../../../../utils/logger");
+const { notifyNewReply } = require("../../../../utils/notify");
 const {
   requireAuth,
   requireOwnership,
@@ -39,7 +40,17 @@ module.exports = {
         discussion.posts[postIndex].replies = [];
       }
       discussion.posts[postIndex].replies.push(newReply);
+      // Replying follows the thread too.
+      discussion.followers.addToSet(user.id);
       await discussion.save();
+
+      const post = discussion.posts[postIndex];
+      await notifyNewReply({
+        discussion,
+        post,
+        reply: post.replies[post.replies.length - 1],
+        author: { id: user.id, username: userInfo.username },
+      });
 
       return newReply;
     } catch (error) {

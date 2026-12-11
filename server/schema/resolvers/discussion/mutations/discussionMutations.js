@@ -2,6 +2,7 @@ const Discussion = require("../../../../models/Discussion");
 const Preset = require("../../../../models/Preset");
 const FilmSim = require("../../../../models/FilmSim");
 const { createLogger } = require("../../../../utils/logger");
+const { removeNotificationsFor } = require("../../../../utils/notify");
 const {
   requireAuth,
   requireOwnership,
@@ -93,6 +94,7 @@ module.exports = {
       requireOwnership(user, discussion, "createdBy", { allowAdmin: false });
 
       await Discussion.findByIdAndUpdate(id, { isActive: false });
+      await removeNotificationsFor({ discussionId: discussion._id });
       return true;
     } catch (error) {
       throw new Error("Failed to delete discussion");

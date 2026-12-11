@@ -13,6 +13,7 @@ const {
   requireOwnership,
 } = require("../../../utils/authHelpers");
 const { serializeUserListDetail } = require("./services/listSerializers");
+const { notifySaves } = require("../../../utils/notify");
 
 const logger = createLogger("resolvers:list");
 
@@ -199,6 +200,20 @@ module.exports = {
       await Promise.all([
         adjustSaveCounts(Preset, addedPresets, 1),
         adjustSaveCounts(FilmSim, addedFilmSims, 1),
+      ]);
+
+      // Tell the creators. Only the genuinely new members count.
+      const [savedPresets, savedFilmSims] = await Promise.all([
+        addedPresets.length
+          ? Preset.find({ _id: { $in: addedPresets } }).select("title slug creator")
+          : [],
+        addedFilmSims.length
+          ? FilmSim.find({ _id: { $in: addedFilmSims } }).select("name slug creator")
+          : [],
+      ]);
+      await Promise.all([
+        notifySaves({ items: savedPresets, kind: "PRESET", actor: user, listIsPublic: list.isPublic }),
+        notifySaves({ items: savedFilmSims, kind: "FILMSIM", actor: user, listIsPublic: list.isPublic }),
       ]);
 
       const updatedList = await UserList.findById(listId)

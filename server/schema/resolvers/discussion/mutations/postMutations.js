@@ -2,6 +2,10 @@ const Discussion = require("../../../../models/Discussion");
 const User = require("../../../../models/User");
 const { createLogger } = require("../../../../utils/logger");
 const {
+  notifyNewPost,
+  removeNotificationsFor,
+} = require("../../../../utils/notify");
+const {
   requireAuth,
   requireOwnership,
 } = require("../../../../utils/authHelpers");
@@ -34,12 +38,21 @@ module.exports = {
         isEdited: false,
       };
 
-      // Add the post to the discussion's posts array
+      // Add the post to the discussion's posts array. Posting also follows
+      // the thread, so the author hears when someone answers.
       discussion.posts.push(newPost);
+      discussion.followers.addToSet(user.id);
       await discussion.save();
 
+      const savedPost = discussion.posts[discussion.posts.length - 1];
+      await notifyNewPost({
+        discussion,
+        post: savedPost,
+        author: { id: user.id, username: userInfo.username },
+      });
+
       // Return the created post (it's now part of the discussion)
-      return newPost;
+      return savedPost;
     } catch (error) {
       logger.error("Error in createPost", error);
 
@@ -145,6 +158,7 @@ module.exports = {
       // Remove the post from the array
       discussion.posts.splice(postIndex, 1);
       await discussion.save();
+      await removeNotificationsFor({ postId: post._id });
 
       return true;
     } catch (error) {

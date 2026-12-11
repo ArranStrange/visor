@@ -29,7 +29,7 @@ const EmptyNotificationsState: React.FC<EmptyNotificationsStateProps> = ({
         {getEmptyMessage(filter)}
       </Typography>
       <Typography color="text.secondary" sx={{ maxWidth: 480 }}>
-        Follow a discussion or share a preset, and replies will land here.
+        Share a preset or film sim, or join a discussion, and you'll hear when people comment, like or save.
       </Typography>
       <Button
         variant="outlined"

@@ -140,6 +140,24 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     [handleVisibilityChange, stopPolling, userId]
   );
 
+  // The unread count on the home screen icon, for the installed app. Browsers
+  // without the Badging API (or a tab that isn't installed) just ignore it.
+  useEffect(
+    function syncAppBadge() {
+      const nav = navigator as Navigator & {
+        setAppBadge?: (count?: number) => Promise<void>;
+        clearAppBadge?: () => Promise<void>;
+      };
+      if (!nav.setAppBadge || !nav.clearAppBadge) return;
+      const count = userId ? unreadCount : 0;
+      const update = count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge();
+      update.catch(() => {
+        // Permission not granted or not installed: nothing to do.
+      });
+    },
+    [unreadCount, userId]
+  );
+
   const refetchNotifications = useCallback(
     function refetchNotifications() {
       void refetchNotificationsQuery().catch((error) => {

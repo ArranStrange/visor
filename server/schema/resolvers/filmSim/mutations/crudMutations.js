@@ -1,6 +1,10 @@
 const FilmSim = require("../../../../models/FilmSim");
 const { createLogger } = require("../../../../utils/logger");
 const {
+  notifyAdminChange,
+  removeNotificationsFor,
+} = require("../../../../utils/notify");
+const {
   requireAuth,
   requireOwnership,
 } = require("../../../../utils/authHelpers");
@@ -106,6 +110,12 @@ module.exports = {
         { new: true }
       );
 
+      await notifyAdminChange({
+        actor: user,
+        item: updatedFilmSim,
+        kind: "FILMSIM",
+        action: "edited",
+      });
       return updatedFilmSim;
     } catch (error) {
       logger.error("Update film simulation error", error);
@@ -126,6 +136,14 @@ module.exports = {
       requireOwnership(user, filmSim, "creator", { allowAdmin: true });
 
       await FilmSim.findByIdAndDelete(id);
+      await removeNotificationsFor({ itemId: filmSim._id });
+      await notifyAdminChange({
+        actor: user,
+        item: filmSim,
+        kind: "FILMSIM",
+        action: "removed",
+        removed: true,
+      });
       return true;
     } catch (error) {
       logger.error("Delete film simulation error", error);

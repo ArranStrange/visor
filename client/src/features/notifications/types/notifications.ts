@@ -16,6 +16,12 @@ export interface Notification {
     title: string;
     slug?: string;
   };
+  /** In-app path to open when tapped. */
+  link?: string | null;
+  /** How many events are folded into this one (1 unless grouped). */
+  count?: number;
+  /** When it last changed; grouped notifications move up with new activity. */
+  activityAt?: string | null;
 }
 
 export enum NotificationType {
@@ -24,6 +30,18 @@ export enum NotificationType {
   MENTION = "MENTION",
   FOLLOW = "FOLLOW",
   LIKE = "LIKE",
+  SAVE = "SAVE",
+  ADMIN_ACTION = "ADMIN_ACTION",
+  REPORT_UPDATE = "REPORT_UPDATE",
+  INFO = "INFO",
+}
+
+export interface NotificationSettings {
+  replies: boolean;
+  mentions: boolean;
+  likes: boolean;
+  saves: boolean;
+  push: boolean;
 }
 
 export interface NotificationConnection {
@@ -32,22 +50,6 @@ export interface NotificationConnection {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
   unreadCount: number;
-}
-
-export interface CreateNotificationInput {
-  type: NotificationType;
-  title: string;
-  message: string;
-  recipientId: string;
-  senderId?: string;
-  discussionId?: string;
-  postId?: string;
-  linkedItem?: {
-    type: string;
-    id: string;
-    title: string;
-    slug?: string;
-  };
 }
 
 export interface MarkNotificationReadInput {

@@ -20,6 +20,7 @@ const FilmSim = require("../../models/FilmSim");
 const Preset = require("../../models/Preset");
 const Image = require("../../models/Image");
 const { requireAuth, requireOwnership } = require("../../utils/authHelpers");
+const { notifyAdminChange } = require("../../utils/notify");
 const { UserInputError } = require("../../utils/errors");
 const { destroyImage, cloudinaryPublicId } = require("../../utils/cloudinaryAssets");
 
@@ -123,6 +124,12 @@ module.exports = {
         { _id: filmSim._id },
         { $set: { sampleImages: reordered } }
       );
+      await notifyAdminChange({
+        actor: user,
+        item: filmSim,
+        kind: "FILMSIM",
+        action: "changed the main photo of",
+      });
       return true;
     },
 
@@ -148,6 +155,12 @@ module.exports = {
 
       const image = await Image.findById(imageId);
       if (image) await removeImage(image);
+      await notifyAdminChange({
+        actor: user,
+        item: filmSim,
+        kind: "FILMSIM",
+        action: "removed a photo from",
+      });
       return true;
     },
 
@@ -171,6 +184,12 @@ module.exports = {
         { _id: preset._id },
         { $set: { thumbnail: image.url } }
       );
+      await notifyAdminChange({
+        actor: user,
+        item: preset,
+        kind: "PRESET",
+        action: "changed the cover photo of",
+      });
       return true;
     },
 
@@ -178,6 +197,12 @@ module.exports = {
       requireIds(presetId);
       const preset = await loadPresetForOwner(presetId, user);
       await Preset.updateOne({ _id: preset._id }, { $unset: { thumbnail: 1 } });
+      await notifyAdminChange({
+        actor: user,
+        item: preset,
+        kind: "PRESET",
+        action: "reset the cover photo of",
+      });
       return true;
     },
 
@@ -203,6 +228,12 @@ module.exports = {
       await Preset.updateOne({ _id: preset._id }, update);
 
       if (image) await removeImage(image);
+      await notifyAdminChange({
+        actor: user,
+        item: preset,
+        kind: "PRESET",
+        action: "removed a photo from",
+      });
       return true;
     },
   },

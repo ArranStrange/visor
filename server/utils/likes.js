@@ -30,10 +30,12 @@ const requireValidId = (id, label) => {
 };
 
 /**
+ * @param {Function} [onAdded] called with the updated document only when this
+ * call recorded a new like (not for a repeat), e.g. to notify the creator.
  * @returns {Promise<boolean>} true once the user's like is recorded (whether
  * this call added it or a previous one did).
  */
-const addLike = async (model, id, user, label) => {
+const addLike = async (model, id, user, label, onAdded) => {
   requireValidId(id, label);
 
   const updated = await model.findOneAndUpdate(
@@ -45,7 +47,10 @@ const addLike = async (model, id, user, label) => {
     { new: true }
   );
 
-  if (updated) return true;
+  if (updated) {
+    if (onAdded) await onAdded(updated);
+    return true;
+  }
 
   // Nothing matched: either the document is gone, or the user had already
   // liked it. Only the first is an error.

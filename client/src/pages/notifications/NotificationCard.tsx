@@ -1,9 +1,9 @@
 import React from "react";
 import { Box, Avatar, Typography, Chip, IconButton } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import { formatDistanceToNow } from "date-fns";
 import { Notification } from "@/features/notifications/types/notifications";
 import {
+  formatWhen,
   getNotificationIcon,
   getNotificationColor,
   getTypeLabel,
@@ -58,7 +58,11 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
                   {notification.message}
                 </Typography>
               </Box>
-              <IconButton size="small" onClick={handleMenuOpen}>
+              <IconButton
+                size="small"
+                onClick={handleMenuOpen}
+                aria-label="Notification options"
+              >
                 <MoreVertIcon />
               </IconButton>
             </Box>
@@ -76,7 +80,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
             </Box>
 
             <Typography variant="caption" color="text.secondary">
-              {formatCreatedAt(notification.createdAt)}
+              {formatWhen(notification)}
             </Typography>
           </Box>
         </Box>
@@ -93,16 +97,5 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
   }
 };
 
-function formatCreatedAt(createdAt: string): string {
-  try {
-    const date = new Date(createdAt);
-    if (isNaN(date.getTime())) {
-      return "Recently";
-    }
-    return formatDistanceToNow(date, { addSuffix: true });
-  } catch {
-    return "Recently";
-  }
-}
 
 export default NotificationCard;

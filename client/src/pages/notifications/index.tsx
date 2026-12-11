@@ -5,6 +5,7 @@ import {
   CircularProgress,
   Alert,
   Pagination,
+  Snackbar,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@apollo/client";
@@ -14,12 +15,15 @@ import {
   GET_NOTIFICATIONS,
   DELETE_NOTIFICATION,
 } from "@/features/notifications/graphql/notifications";
+import { UNFOLLOW_DISCUSSION } from "@/features/discussions/graphql/discussions";
+
 import { Notification, NotificationType } from "@/features/notifications/types/notifications";
 import NotificationsHeader from "./NotificationsHeader";
 import NotificationFilters from "./NotificationFilters";
 import NotificationCard from "./NotificationCard";
 import EmptyNotificationsState from "./EmptyNotificationsState";
 import NotificationActionMenu from "./NotificationActionMenu";
+import { notificationPath } from "./notificationDisplay";
 import { getErrorMessage } from "../../utils/errorHandling";
 import { useDocumentMeta } from "../../hooks/useDocumentMeta";
 
@@ -48,6 +52,8 @@ const Notifications: React.FC = () => {
   });
 
   const [deleteNotification] = useMutation(DELETE_NOTIFICATION);
+  const [unfollowDiscussion] = useMutation(UNFOLLOW_DISCUSSION);
+  const [toast, setToast] = useState<string | null>(null);
 
   const notifications = data?.getNotifications?.notifications || [];
   const totalCount = data?.getNotifications?.totalCount || 0;
@@ -139,6 +145,13 @@ const Notifications: React.FC = () => {
         onClose={handleMenuClose}
         onMarkAsRead={handleMarkAsRead}
         onDelete={handleDelete}
+        onMuteDiscussion={handleMuteDiscussion}
+      />
+      <Snackbar
+        open={toast !== null}
+        autoHideDuration={4000}
+        onClose={() => setToast(null)}
+        message={toast}
       />
     </Container>
   );
@@ -181,18 +194,20 @@ const Notifications: React.FC = () => {
     handleMenuClose();
   }
 
+  async function handleMuteDiscussion(discussionId: string) {
+    try {
+      await unfollowDiscussion({ variables: { discussionId } });
+      setToast("You won't be notified about this discussion any more");
+    } catch (error) {
+      setToast(getErrorMessage(error));
+    }
+    handleMenuClose();
+  }
+
   async function handleNotificationClick(notification: Notification) {
     await markAsRead(notification.id);
-
-    if (notification.discussionId) {
-      navigate(`/discussions/${notification.discussionId}`);
-    } else if (notification.linkedItem?.slug) {
-      const path =
-        notification.linkedItem.type === "PRESET"
-          ? `/preset/${notification.linkedItem.slug}`
-          : `/filmsim/${notification.linkedItem.slug}`;
-      navigate(path);
-    }
+    const path = notificationPath(notification);
+    if (path) navigate(path);
   }
 };
 
