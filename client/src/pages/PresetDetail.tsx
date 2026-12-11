@@ -140,6 +140,7 @@ const PresetDetails: React.FC = () => {
     photoCaption,
     setPhotoCaption,
     uploadingPhoto,
+    photoError,
     fullscreenImage,
     setFullscreenImage,
     currentImageId,
@@ -423,6 +424,7 @@ const PresetDetails: React.FC = () => {
         photoFile={photoFile}
         photoCaption={photoCaption}
         uploading={uploadingPhoto}
+        error={photoError}
         onClose={() => setAddPhotoDialogOpen(false)}
         onFileChange={handlePhotoFileChange}
         onCaptionChange={setPhotoCaption}
