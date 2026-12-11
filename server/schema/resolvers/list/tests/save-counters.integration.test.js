@@ -3,7 +3,7 @@
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret-not-for-real-use";
 
 const assert = require("node:assert/strict");
-const { test, before, after, beforeEach } = require("node:test");
+const { test, before, after, beforeEach, mock } = require("node:test");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 
@@ -268,10 +268,34 @@ test("two concurrent deletions of the same list decrement only once", async () =
   );
   assert.equal((await Preset.findById(preset._id)).saveCount, 1);
 
-  const results = await Promise.all([
-    mutations.deleteUserList(null, { id: list._id.toString() }, ctx(user)),
-    mutations.deleteUserList(null, { id: list._id.toString() }, ctx(user)),
-  ]);
+  // Hold each request after its ownership read until both have read, so the
+  // two really do race to the delete. Left to the event loop, the first
+  // request sometimes deletes before the second reads, and the second then
+  // (correctly) reports "List not found", which made this test flaky.
+  const realFindById = UserList.findById.bind(UserList);
+  let reads = 0;
+  let bothRead;
+  const gate = new Promise((resolve) => {
+    bothRead = resolve;
+  });
+  mock.method(UserList, "findById", async (...args) => {
+    const doc = await realFindById(...args);
+    reads += 1;
+    if (reads === 2) bothRead();
+    await gate;
+    return doc;
+  });
+
+  let results;
+  try {
+    results = await Promise.all([
+      mutations.deleteUserList(null, { id: list._id.toString() }, ctx(user)),
+      mutations.deleteUserList(null, { id: list._id.toString() }, ctx(user)),
+    ]);
+  } finally {
+    mock.restoreAll();
+  }
+  assert.equal(reads, 2, "both requests read the list before either deleted");
 
   assert.deepEqual(results, [true, true], "both callers see it gone");
   assert.equal(await UserList.countDocuments({ _id: list._id }), 0);
