@@ -306,3 +306,60 @@ export const UNFEATURE_LIST = gql`
     }
   }
 `;
+
+// VISOR's own collections on the lists page, built from popular tags.
+export const TAG_COLLECTIONS = gql`
+  query TagCollections($limit: Int) {
+    tagCollections(limit: $limit) {
+      id
+      itemCount
+      tag {
+        id
+        name
+        displayName
+      }
+      presets {
+        id
+        title
+        slug
+        thumbnail
+        afterImage {
+          id
+          url
+        }
+      }
+      filmSims {
+        id
+        name
+        slug
+        sampleImages {
+          id
+          url
+        }
+      }
+    }
+  }
+`;
+
+export interface TagCollection {
+  id: string;
+  itemCount: number;
+  tag: { id: string; name: string; displayName: string };
+  presets: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    thumbnail?: string | null;
+    afterImage?: { id: string; url: string } | null;
+  }>;
+  filmSims: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    sampleImages?: Array<{ id: string; url: string }>;
+  }>;
+}
+
+export interface TagCollectionsData {
+  tagCollections: TagCollection[];
+}

@@ -7,7 +7,9 @@ import type {
   PresetSummary,
   UserSummary,
 } from "@/types/graphql";
-import ListCover from "@/features/lists/components/ListCover";
+import ListCover, {
+  type ListCoverSize,
+} from "@/features/lists/components/ListCover";
 
 interface CachedList extends Record<string, unknown> {
   id: string;
@@ -31,6 +33,7 @@ interface ListRowProps {
   isFeatured?: boolean;
   presets: PresetSummary[];
   filmSims: FilmSimSummary[];
+  size?: ListCoverSize;
 }
 
 /** A list as a collection cover, with the admin feature toggle wired up. */
@@ -42,6 +45,7 @@ const ListRow: React.FC<ListRowProps> = ({
   presets,
   filmSims,
   isFeatured,
+  size,
 }) => {
   const isAdmin = useIsAdmin();
   const [featureList] = useMutation(FEATURE_LIST, {
@@ -138,6 +142,7 @@ const ListRow: React.FC<ListRowProps> = ({
       presets={presets}
       filmSims={filmSims}
       isFeatured={isFeatured}
+      size={size}
       onToggleFeatured={isAdmin ? handleToggleFeatured : undefined}
     />
   );

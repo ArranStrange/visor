@@ -33,6 +33,20 @@ module.exports = gql`
     getUserList(id: ID!): UserList
     browseUserLists(search: String, page: Int, limit: Int): UserListConnection
     featuredUserLists: [UserList]
+    tagCollections(limit: Int): [TagCollection!]!
+  }
+
+  """
+  A collection VISOR builds from a popular tag, shown beside members' lists.
+  itemCount is every preset and film sim with the tag; presets and filmSims
+  hold the most popular few.
+  """
+  type TagCollection {
+    id: ID!
+    tag: Tag!
+    itemCount: Int!
+    presets: [Preset!]!
+    filmSims: [FilmSim!]!
   }
 
   type UserListConnection {

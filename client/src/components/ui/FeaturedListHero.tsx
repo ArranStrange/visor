@@ -27,21 +27,27 @@ const issueLabel = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 }).format(new Date());
 
+/** "home" fills the screen between the home covers (under the clear
+ * header); "page" opens the lists page, most of a screen tall. */
+type CoverVariant = "home" | "page";
+
 interface CoverProps {
   list: FeaturedUserList;
   featured: boolean;
   photos: string[];
   onOpen: () => void;
+  variant?: CoverVariant;
 }
 
-const Masthead: React.FC<{ featured: boolean; photoCount: number }> = ({
-  featured,
-  photoCount,
-}) => (
+const Masthead: React.FC<{
+  featured: boolean;
+  photoCount: number;
+  variant: CoverVariant;
+}> = ({ featured, photoCount, variant }) => (
   <Box
     sx={{
       position: "absolute",
-      top: { xs: 72, sm: 84 },
+      top: variant === "home" ? { xs: 72, sm: 84 } : { xs: 20, md: 28 },
       left: { xs: 20, md: 40 },
       right: { xs: 20, md: 40 },
       pb: 1.5,
@@ -191,19 +197,28 @@ const scrim = (
   />
 );
 
-const sectionSx = {
-  ...snapSectionSx,
+const baseSx = {
   position: "relative",
   overflow: "hidden",
   cursor: "pointer",
   bgcolor: "#000",
 } as const;
 
+const sectionSx: Record<CoverVariant, object> = {
+  home: { ...snapSectionSx, ...baseSx },
+  page: {
+    ...baseSx,
+    height: { xs: "min(72svh, 620px)", md: "min(80svh, 840px)" },
+    minHeight: 420,
+  },
+};
+
 /**
  * One photo full-bleed, crossfading through the whole list, with a contact
  * strip of the list's photos above the byline to jump between them.
  */
-const FilmstripCover: React.FC<CoverProps> = (props) => {
+export const FilmstripCover: React.FC<CoverProps> = (props) => {
+  const variant = props.variant ?? "home";
   const strip = props.photos.slice(0, STRIP_MAX);
   const { slide, setSlide, reduce } = useListSlide(strip.length);
   return (
@@ -211,7 +226,7 @@ const FilmstripCover: React.FC<CoverProps> = (props) => {
       component="section"
       aria-label={`List: ${props.list.name}`}
       onClick={props.onOpen}
-      sx={sectionSx}
+      sx={sectionSx[variant]}
     >
       <ListCrossfade
         photos={strip}
@@ -220,7 +235,11 @@ const FilmstripCover: React.FC<CoverProps> = (props) => {
         label={props.list.name}
       />
       {scrim}
-      <Masthead featured={props.featured} photoCount={props.photos.length} />
+      <Masthead
+        featured={props.featured}
+        photoCount={props.photos.length}
+        variant={variant}
+      />
       <Headline {...props}>
         <Box sx={{ mb: { xs: 1, md: 2 } }}>
           <ListPhotoStrip photos={strip} slide={slide} onSelect={setSlide} />

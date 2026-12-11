@@ -13,7 +13,70 @@ const {
 
 const logger = createLogger("resolvers:list");
 
+// VISOR's own collections on the lists page: the tags with the most presets
+// and film sims, each with a handful of its most popular items. Camera tags
+// are left out; they say what something works on, not what it looks like.
+const TAG_COLLECTION_MIN_ITEMS = 3;
+const TAG_COLLECTION_ITEMS = 8;
+
+const tagCounts = (Model) =>
+  Model.aggregate([
+    { $unwind: "$tags" },
+    { $group: { _id: "$tags", n: { $sum: 1 } } },
+  ]);
+
 module.exports = {
+  tagCollections: async (_, { limit }) => {
+    const max = Math.min(Math.max(Number(limit) || 6, 1), 12);
+    try {
+      const [presetCounts, filmSimCounts] = await Promise.all([
+        tagCounts(Preset),
+        tagCounts(FilmSim),
+      ]);
+      const totals = new Map();
+      for (const { _id, n } of [...presetCounts, ...filmSimCounts]) {
+        const key = String(_id);
+        totals.set(key, (totals.get(key) || 0) + n);
+      }
+      const candidates = [...totals]
+        .filter(([, n]) => n >= TAG_COLLECTION_MIN_ITEMS)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const tags = await Tag.find({
+        _id: { $in: candidates.map(([id]) => id) },
+        category: { $ne: "camera" },
+      });
+      const byId = new Map(tags.map((t) => [String(t._id), t]));
+      const chosen = candidates
+        .filter(([id]) => byId.has(id))
+        .slice(0, max);
+
+      const popular = { popularityScore: -1, createdAt: -1 };
+      return Promise.all(
+        chosen.map(async ([id, itemCount]) => {
+          const [presets, filmSims] = await Promise.all([
+            Preset.find({ tags: id })
+              .sort(popular)
+              .limit(TAG_COLLECTION_ITEMS)
+              .select("id title slug afterImage thumbnail")
+              .populate({ path: "afterImage", select: "id url" }),
+            FilmSim.find({ tags: id })
+              .sort(popular)
+              .limit(TAG_COLLECTION_ITEMS)
+              .select("id name slug sampleImages")
+              .populate({ path: "sampleImages", select: "id url" }),
+          ]);
+          return { id: `tag-${id}`, tag: byId.get(id), itemCount, presets, filmSims };
+        })
+      );
+    } catch (error) {
+      logger.error("Error building tag collections", error);
+      throw new ApolloError(
+        "Failed to load collections",
+        "INTERNAL_SERVER_ERROR"
+      );
+    }
+  },
+
   featuredUserLists: async () => {
     try {
       const lists = await UserList.find({ isPublic: true, isFeatured: true })
@@ -107,7 +170,7 @@ module.exports = {
           .populate("owner", "id username avatar")
           .populate({
             path: "presets",
-            select: "id title slug afterImage",
+            select: "id title slug afterImage thumbnail sampleImages",
             populate: [{ path: "afterImage", select: "id url" }],
           })
           .populate({
