@@ -325,6 +325,11 @@ async function apply(parsed) {
   for (const [key, likers] of Object.entries(content.likes)) {
     const item = items[key];
     const model = item.kind === "preset" ? Preset : FilmSim;
+    // Someone may have deleted a seeded item since; leave it out.
+    if (!(await model.exists({ _id: item.id }))) {
+      log(`  ! ${key} no longer exists, skipped its likes`);
+      continue;
+    }
     for (const k of likers) {
       await addLike(model, item.id, users[k], item.kind);
     }
