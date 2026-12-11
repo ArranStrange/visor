@@ -2,12 +2,18 @@ import React, { useMemo } from "react";
 import { Avatar, Box, IconButton, Tooltip, Typography } from "@mui/material";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import { useNavigate } from "react-router-dom";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 import ListMosaic from "@/features/lists/components/ListMosaic";
 import { listPhotos } from "@/features/lists/hooks/useListFilmstrip";
 import { pluralize } from "@/utils/pluralize";
 import { itemsLine } from "@/features/lists/itemsLine";
+import {
+  cameraFitLine,
+  type ListCameraFit,
+} from "@/features/lists/cameraFit";
 import type {
   FilmSimSummary,
   PresetSummary,
@@ -39,6 +45,10 @@ export interface ListCoverProps {
   byline?: React.ReactNode;
   /** Total items when the cover only carries some of them. */
   itemCount?: number;
+  /** How many of its film sims the user's cameras can shoot. */
+  fit?: ListCameraFit | null;
+  /** The user's cameras as the badge names them, e.g. "X-T3". */
+  fitCameras?: string;
 }
 
 const frameSx: Record<ListCoverSize, object> = {
@@ -74,6 +84,8 @@ const ListCover: React.FC<ListCoverProps> = ({
   badge,
   byline,
   itemCount,
+  fit,
+  fitCameras,
 }) => {
   const navigate = useNavigate();
   const images = useMemo(
@@ -193,6 +205,27 @@ const ListCover: React.FC<ListCoverProps> = ({
           >
             {inside}
           </Typography>
+        )}
+        {fit && fitCameras && (
+          <Box
+            sx={{
+              mt: 0.75,
+              display: "flex",
+              alignItems: "center",
+              gap: 0.75,
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              color: fit.fits === fit.total ? "text.primary" : "text.secondary",
+              "& svg": { fontSize: 16 },
+            }}
+          >
+            {fit.fits > 0 ? (
+              <CheckCircleIcon sx={{ color: "success.main" }} />
+            ) : (
+              <CameraAltOutlinedIcon />
+            )}
+            {cameraFitLine(fit, fitCameras)}
+          </Box>
         )}
         {description && (
           <Typography

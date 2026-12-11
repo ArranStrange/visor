@@ -1,4 +1,5 @@
 const { ApolloError } = require("apollo-server-express");
+const mongoose = require("mongoose");
 const UserList = require("../../../models/UserList");
 const Preset = require("../../../models/Preset");
 const FilmSim = require("../../../models/FilmSim");
@@ -12,6 +13,72 @@ const {
 } = require("./services/listSerializers");
 
 const logger = createLogger("resolvers:list");
+
+const BROWSE_POPULATE = [
+  { path: "owner", select: "id username avatar" },
+  {
+    path: "presets",
+    select: "id title slug afterImage thumbnail sampleImages",
+    populate: [{ path: "afterImage", select: "id url" }],
+  },
+  {
+    // compatibleSensors and settings feed the "fits your camera" badge.
+    path: "filmSims",
+    select:
+      "id name slug sampleImages compatibleSensors compatibleCameras settings",
+    populate: { path: "sampleImages", select: "id url" },
+  },
+];
+
+const SORT_ORDER = {
+  UPDATED: { updatedAt: -1, _id: -1 },
+  NEWEST: { createdAt: -1, _id: -1 },
+};
+
+/**
+ * One page of public lists in the chosen order. MOST_ITEMS counts presets
+ * and film sims together, so it ranks in an aggregation and then loads
+ * that page's lists in the ranked order.
+ */
+const findListPage = async (query, sort, skip, limit) => {
+  if (sort === "MOST_ITEMS") {
+    const ranked = await UserList.aggregate([
+      { $match: query },
+      {
+        $addFields: {
+          itemCount: {
+            $add: [
+              { $size: { $ifNull: ["$presets", []] } },
+              { $size: { $ifNull: ["$filmSims", []] } },
+            ],
+          },
+        },
+      },
+      { $sort: { itemCount: -1, updatedAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $project: { _id: 1 } },
+    ]);
+    const ids = ranked.map((r) => String(r._id));
+    const docs = await UserList.find({ _id: { $in: ids } }).populate(
+      BROWSE_POPULATE
+    );
+    const byId = new Map(docs.map((d) => [String(d._id), d]));
+    return ids.map((id) => byId.get(id)).filter(Boolean);
+  }
+  return UserList.find(query)
+    .sort(SORT_ORDER[sort] || SORT_ORDER.UPDATED)
+    .skip(skip)
+    .limit(limit)
+    .populate(BROWSE_POPULATE);
+};
+
+const emptyPage = (page) => ({
+  lists: [],
+  totalCount: 0,
+  hasNextPage: false,
+  hasPreviousPage: page > 1,
+});
 
 // VISOR's own collections on the lists page: the tags with the most presets
 // and film sims, each with a handful of its most popular items. Camera tags
@@ -104,7 +171,10 @@ module.exports = {
     }
   },
 
-  browseUserLists: async (_, { search = "", page, limit }) => {
+  browseUserLists: async (
+    _,
+    { search = "", page, limit, sort = "UPDATED", ownerId }
+  ) => {
     try {
       const { page: safePage, limit: safeLimit, skip } = clampPagination(
         page,
@@ -113,6 +183,12 @@ module.exports = {
 
       // Build base query for public lists only
       let query = { isPublic: true };
+      if (ownerId) {
+        if (!mongoose.Types.ObjectId.isValid(ownerId)) {
+          return emptyPage(safePage);
+        }
+        query.owner = new mongoose.Types.ObjectId(ownerId);
+      }
 
       // If there's a search term, we need to search across multiple fields
       if (search && search.trim().length > 0) {
@@ -161,23 +237,8 @@ module.exports = {
         ];
       }
 
-      // Get lists with pagination
       const [lists, totalCount] = await Promise.all([
-        UserList.find(query)
-          .sort({ updatedAt: -1 })
-          .skip(skip)
-          .limit(safeLimit)
-          .populate("owner", "id username avatar")
-          .populate({
-            path: "presets",
-            select: "id title slug afterImage thumbnail sampleImages",
-            populate: [{ path: "afterImage", select: "id url" }],
-          })
-          .populate({
-            path: "filmSims",
-            select: "id name slug sampleImages",
-            populate: { path: "sampleImages", select: "id url" },
-          }),
+        findListPage(query, sort, skip, safeLimit),
         UserList.countDocuments(query),
       ]);
 

@@ -10,6 +10,7 @@ import type {
 import ListCover, {
   type ListCoverSize,
 } from "@/features/lists/components/ListCover";
+import type { ListCameraFit } from "@/features/lists/cameraFit";
 
 interface CachedList extends Record<string, unknown> {
   id: string;
@@ -34,6 +35,8 @@ interface ListRowProps {
   presets: PresetSummary[];
   filmSims: FilmSimSummary[];
   size?: ListCoverSize;
+  fit?: ListCameraFit | null;
+  fitCameras?: string;
 }
 
 /** A list as a collection cover, with the admin feature toggle wired up. */
@@ -46,6 +49,8 @@ const ListRow: React.FC<ListRowProps> = ({
   filmSims,
   isFeatured,
   size,
+  fit,
+  fitCameras,
 }) => {
   const isAdmin = useIsAdmin();
   const [featureList] = useMutation(FEATURE_LIST, {
@@ -143,6 +148,8 @@ const ListRow: React.FC<ListRowProps> = ({
       filmSims={filmSims}
       isFeatured={isFeatured}
       size={size}
+      fit={fit}
+      fitCameras={fitCameras}
       onToggleFeatured={isAdmin ? handleToggleFeatured : undefined}
     />
   );

@@ -8,14 +8,27 @@ import {
   Alert,
   Button,
   Stack,
+  Chip,
+  MenuItem,
+  TextField,
+  InputAdornment,
+  Tooltip,
 } from "@mui/material";
+import SortIcon from "@mui/icons-material/Sort";
+import CheckIcon from "@mui/icons-material/Check";
+import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import { useQuery } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import {
   BROWSE_USER_LISTS,
   TAG_COLLECTIONS,
+  type ListSort,
   type TagCollectionsData,
 } from "@/features/lists/graphql/lists";
+import { useCamera } from "../context/CameraContext";
+import { nameCameras } from "@/features/compatibility/multiCamera";
+import { listCameraFit } from "@/features/lists/cameraFit";
+import { FILTER_CONTROL_HEIGHT } from "../components/ui/SortControl";
 import ListRow from "@/features/lists/components/ListRow";
 import ListCover from "@/features/lists/components/ListCover";
 import PageHeader from "../components/ui/PageHeader";
@@ -64,6 +77,14 @@ interface UserList {
       id: string;
       url: string;
     }>;
+    compatibleSensors?: string[] | null;
+    settings?: {
+      filmSimulation?: string | null;
+      clarity?: number | null;
+      grainEffect?: string | null;
+      colorChromeEffect?: string | null;
+      colorChromeFxBlue?: string | null;
+    } | null;
   }>;
 }
 
@@ -119,9 +140,25 @@ const rhythmSx = {
   gap: { xs: 4, md: 7 },
 } as const;
 
+const SORT_OPTIONS: ReadonlyArray<{ value: ListSort; label: string }> = [
+  { value: "UPDATED", label: "Recently updated" },
+  { value: "NEWEST", label: "Newest" },
+  { value: "MOST_ITEMS", label: "Most items" },
+];
+
+const controlSx = {
+  height: FILTER_CONTROL_HEIGHT,
+  borderRadius: FILTER_CONTROL_HEIGHT / 2,
+  fontSize: "0.875rem",
+} as const;
+
 const BrowseLists: React.FC = () => {
   useDocumentMeta({ title: "Lists" });
   const navigate = useNavigate();
+  const { cameraKeys, cameras } = useCamera();
+  const cameraNames = nameCameras(cameras.map((c) => c.name));
+  const [sort, setSort] = useState<ListSort>("UPDATED");
+  const [fitsOnly, setFitsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -141,6 +178,7 @@ const BrowseLists: React.FC = () => {
         search: debouncedSearch || undefined,
         page: 1,
         limit,
+        sort,
       },
     }
   );
@@ -150,7 +188,27 @@ const BrowseLists: React.FC = () => {
 
   // Keep the lists on screen while "More lists" loads the longer page.
   const shown = data ?? (limit > PAGE_SIZE ? previousData : undefined);
-  const lists = useMemo(() => shown?.browseUserLists.lists ?? [], [shown]);
+  const loaded = useMemo(() => shown?.browseUserLists.lists ?? [], [shown]);
+
+  // How many of each list's film sims the user's cameras can shoot.
+  const fitById = useMemo(
+    () =>
+      new Map(loaded.map((l) => [l.id, listCameraFit(l.filmSims, cameraKeys)])),
+    [loaded, cameraKeys]
+  );
+  // "Fits my camera" keeps lists whose every film sim fits. Presets work on
+  // any camera, so a list of only presets stays.
+  const filtering = fitsOnly && cameraKeys.length > 0;
+  const lists = useMemo(
+    () =>
+      filtering
+        ? loaded.filter((l) => {
+            const fit = fitById.get(l.id);
+            return !fit || fit.fits === fit.total;
+          })
+        : loaded,
+    [loaded, filtering, fitById]
+  );
   const totalCount = shown?.browseUserLists.totalCount || 0;
   const hasNextPage =
     (shown?.browseUserLists.hasNextPage || false) && limit < MAX_LOADED;
@@ -178,10 +236,8 @@ const BrowseLists: React.FC = () => {
 
   const rows = useMemo(
     () =>
-      editorialRows(
-        lists.filter((l) => l.id !== cover?.list.id),
-        (l) => listPhotos(l).length
-      ),
+      // In the chosen sort order, so the rhythm never reorders lists.
+      editorialRows(lists.filter((l) => l.id !== cover?.list.id)),
     [lists, cover]
   );
 
@@ -230,6 +286,85 @@ const BrowseLists: React.FC = () => {
           }
         />
 
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            mb: { xs: 3, md: 4 },
+          }}
+        >
+          {cameraKeys.length > 0 ? (
+            // Never narrow the lists silently: filled with a tick while it
+            // filters, outlined when it doesn't.
+            <Tooltip
+              title={
+                filtering
+                  ? `Showing lists whose film sims all fit your ${cameraNames}. Click to show every list.`
+                  : `Only show lists whose film sims fit your ${cameraNames}`
+              }
+            >
+              <Chip
+                variant={filtering ? "filled" : "outlined"}
+                color={filtering ? "primary" : "default"}
+                icon={
+                  filtering ? (
+                    <CheckIcon fontSize="small" />
+                  ) : (
+                    <CameraAltOutlinedIcon fontSize="small" />
+                  )
+                }
+                label={`Fits my ${cameraNames}`}
+                aria-pressed={filtering}
+                onClick={() => setFitsOnly((on) => !on)}
+                sx={{
+                  ...controlSx,
+                  px: 0.75,
+                  fontWeight: 600,
+                  minWidth: 0,
+                  "& .MuiChip-icon": { ml: 0.5 },
+                  ...(!filtering && {
+                    borderColor: "divider",
+                    color: "text.secondary",
+                  }),
+                }}
+              />
+            </Tooltip>
+          ) : (
+            <Box />
+          )}
+          <TextField
+            select
+            size="small"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as ListSort);
+              setLimit(PAGE_SIZE);
+            }}
+            sx={{
+              flexShrink: 0,
+              "& .MuiOutlinedInput-root": { ...controlSx, pl: 1.25 },
+            }}
+            slotProps={{
+              htmlInput: { "aria-label": "Sort lists" },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start" sx={{ mr: 0.5 }}>
+                    <SortIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          >
+            {SORT_OPTIONS.map(({ value, label }) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+
         {error && (
           <Alert severity="error" sx={{ mb: 3 }}>
             Error loading lists: {getErrorMessage(error)}
@@ -239,14 +374,18 @@ const BrowseLists: React.FC = () => {
         {!loading && lists.length === 0 && (
           <Box sx={{ py: 8, borderTop: 1, borderColor: "divider" }}>
             <Typography sx={{ fontSize: "1.25rem", fontWeight: 600, mb: 1 }}>
-              {debouncedSearch
-                ? `No lists match \u201c${debouncedSearch}\u201d`
-                : "No public lists yet"}
+              {filtering && loaded.length > 0
+                ? `None of these lists fit your ${cameraNames} yet`
+                : debouncedSearch
+                  ? `No lists match \u201c${debouncedSearch}\u201d`
+                  : "No public lists yet"}
             </Typography>
             <Typography color="text.secondary">
-              {debouncedSearch
-                ? "Try a different word."
-                : "Make a list of your favourites and share it."}
+              {filtering && loaded.length > 0
+                ? "Turn off the camera filter to see every list."
+                : debouncedSearch
+                  ? "Try a different word."
+                  : "Make a list of your favourites and share it."}
             </Typography>
           </Box>
         )}
@@ -277,6 +416,8 @@ const BrowseLists: React.FC = () => {
                       presets={list.presets}
                       filmSims={list.filmSims}
                       size={row.size}
+                      fit={fitById.get(list.id)}
+                      fitCameras={cameraNames}
                     />
                   ))}
                 </Box>

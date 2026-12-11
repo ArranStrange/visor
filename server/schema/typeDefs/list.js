@@ -31,7 +31,14 @@ module.exports = gql`
   extend type Query {
     getUserLists(userId: ID!): [UserList]
     getUserList(id: ID!): UserList
-    browseUserLists(search: String, page: Int, limit: Int): UserListConnection
+    browseUserLists(
+      search: String
+      page: Int
+      limit: Int
+      sort: ListSort
+      "Only this member's public lists."
+      ownerId: ID
+    ): UserListConnection
     featuredUserLists: [UserList]
     tagCollections(limit: Int): [TagCollection!]!
   }
@@ -47,6 +54,13 @@ module.exports = gql`
     itemCount: Int!
     presets: [Preset!]!
     filmSims: [FilmSim!]!
+  }
+
+  "How browseUserLists orders lists. UPDATED is the default."
+  enum ListSort {
+    UPDATED
+    NEWEST
+    MOST_ITEMS
   }
 
   type UserListConnection {
