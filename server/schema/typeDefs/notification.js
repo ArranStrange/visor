@@ -7,6 +7,9 @@ const notificationTypeDefs = gql`
     MENTION
     FOLLOW
     LIKE
+    SAVE
+    ADMIN_ACTION
+    REPORT_UPDATE
     INFO
   }
 
@@ -25,11 +28,17 @@ const notificationTypeDefs = gql`
     isRead: Boolean!
     createdAt: String!
     updatedAt: String!
+    "When it last changed; grouped notifications move up when new activity joins them."
+    activityAt: String
     recipientId: ID!
     senderId: ID
     discussionId: ID
     postId: ID
     linkedItem: LinkedItem
+    "In-app path to open when tapped."
+    link: String
+    "How many events are folded into this one (1 unless grouped)."
+    count: Int!
     sender: User
     discussion: Discussion
     post: DiscussionPost
@@ -43,22 +52,30 @@ const notificationTypeDefs = gql`
     unreadCount: Int!
   }
 
-  input CreateNotificationInput {
-    type: NotificationType!
-    title: String!
-    message: String!
-    recipientId: ID!
-    senderId: ID
-    discussionId: ID
-    postId: ID
-    linkedItem: LinkedItemInput
+  type NotificationSettings {
+    replies: Boolean!
+    mentions: Boolean!
+    likes: Boolean!
+    saves: Boolean!
+    push: Boolean!
   }
 
-  input LinkedItemInput {
-    type: String!
-    id: ID!
-    title: String!
-    slug: String
+  input NotificationSettingsInput {
+    replies: Boolean
+    mentions: Boolean
+    likes: Boolean
+    saves: Boolean
+    push: Boolean
+  }
+
+  input PushSubscriptionKeysInput {
+    p256dh: String!
+    auth: String!
+  }
+
+  input PushSubscriptionInput {
+    endpoint: String!
+    keys: PushSubscriptionKeysInput!
   }
 
   input MarkNotificationReadInput {
@@ -74,6 +91,7 @@ const notificationTypeDefs = gql`
   }
 
   extend type Query {
+    "userId is ignored: you only ever see your own notifications."
     getNotifications(
       userId: ID!
       page: Int
@@ -81,6 +99,9 @@ const notificationTypeDefs = gql`
     ): NotificationConnection!
     getUnreadNotificationsCount(userId: ID!): Int!
     getNotificationById(id: ID!): Notification
+    myNotificationSettings: NotificationSettings!
+    "Public key for web push, or null when push isn't set up on the server."
+    pushPublicKey: String
   }
 
   extend type Mutation {
@@ -91,7 +112,12 @@ const notificationTypeDefs = gql`
     deleteNotification(
       input: DeleteNotificationInput!
     ): DeleteNotificationResponse!
-    createNotification(input: CreateNotificationInput!): Notification!
+    updateNotificationSettings(
+      input: NotificationSettingsInput!
+    ): NotificationSettings!
+    "Remember this browser for push notifications."
+    savePushSubscription(subscription: PushSubscriptionInput!): Boolean!
+    removePushSubscription(endpoint: String!): Boolean!
   }
 
   type MarkAllNotificationsReadResponse {

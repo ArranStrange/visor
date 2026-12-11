@@ -9,6 +9,7 @@ const {
   REPORT_LIMIT,
 } = require("../../../utils/mutationRateLimits");
 const { targetExists } = require("./services/reportTargets");
+const { notifyReportResolved } = require("../../../utils/notify");
 
 const logger = createLogger("resolvers:report");
 
@@ -93,14 +94,21 @@ module.exports = {
       throw new ValidationError("Report not found");
     }
 
-    const report = await Report.findByIdAndUpdate(
+    const before = await Report.findByIdAndUpdate(
       reportId,
       { $set: { status, resolvedBy: admin.id, resolvedAt: new Date() } },
-      { new: true }
+      { new: false }
     );
 
-    if (!report) {
+    if (!before) {
       throw new ValidationError("Report not found");
+    }
+    const report = { ...before.toObject(), status };
+
+    // Only the move out of the queue is news. Re-resolving an already
+    // resolved report does not notify anyone a second time.
+    if (before.status === "OPEN") {
+      await notifyReportResolved(report);
     }
 
     return await populated(Report.findById(report._id));

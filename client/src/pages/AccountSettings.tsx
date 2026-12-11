@@ -29,6 +29,7 @@ import {
   validatePassword,
 } from "@/features/auth/utils/passwordRules";
 import { useAuth } from "@/context/AuthContext";
+import NotificationSettingsSection from "@/features/notifications/components/NotificationSettingsSection";
 import { getErrorMessage } from "../utils/errorHandling";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
@@ -184,6 +185,8 @@ const AccountSettings: React.FC = () => {
             {user?.email ? ` (${user.email})` : ""}.
           </Typography>
         </Stack>
+
+        <NotificationSettingsSection />
 
         <Box sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "divider" }}>
           <>

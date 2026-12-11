@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   IconButton,
   Badge,
@@ -10,28 +10,44 @@ import {
   Drawer,
 } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import ChatIcon from "@mui/icons-material/Chat";
-import PersonIcon from "@mui/icons-material/Person";
-import ReplyIcon from "@mui/icons-material/Reply";
-import LikeIcon from "@mui/icons-material/ThumbUp";
-import MentionIcon from "@mui/icons-material/AlternateEmail";
 import CloseIcon from "@mui/icons-material/Close";
-import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@/context/NotificationContext";
+import { Notification } from "@/features/notifications/types/notifications";
 import {
-  Notification,
-  NotificationType,
-} from "@/features/notifications/types/notifications";
+  formatWhen,
+  getNotificationColor,
+  getNotificationIcon,
+  notificationPath,
+} from "@/pages/notifications/notificationDisplay";
 
 const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
-  const { unreadCount, notifications, loading, markAsRead, markAllAsRead } =
-    useNotifications();
+  const {
+    unreadCount,
+    notifications,
+    loading,
+    markAsRead,
+    markAllAsRead,
+    refetchNotifications,
+  } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
+
+  // The unread count is polled; the list is not. When the count moves, or
+  // the drawer opens, fetch the list again so the two never disagree.
+  const lastCount = useRef(unreadCount);
+  useEffect(
+    function refreshListWhenCountChanges() {
+      if (lastCount.current === unreadCount) return;
+      lastCount.current = unreadCount;
+      refetchNotifications();
+    },
+    [unreadCount, refetchNotifications]
+  );
 
   const handleOpen = () => {
     setIsOpen(true);
+    refetchNotifications();
   };
 
   const handleClose = () => {
@@ -40,54 +56,13 @@ const NotificationBell: React.FC = () => {
 
   const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
-
-    if (notification.discussionId) {
-      navigate(`/discussions/${notification.discussionId}`);
-    } else if (notification.linkedItem?.slug) {
-      const path =
-        notification.linkedItem.type === "PRESET"
-          ? `/preset/${notification.linkedItem.slug}`
-          : `/filmsim/${notification.linkedItem.slug}`;
-      navigate(path);
-    }
-
+    const path = notificationPath(notification);
+    if (path) navigate(path);
     handleClose();
   };
 
   const handleMarkAllAsRead = async () => {
     await markAllAsRead();
-  };
-
-  const getNotificationIcon = (type: NotificationType) => {
-    switch (type) {
-      case NotificationType.DISCUSSION_REPLY:
-      case NotificationType.DISCUSSION_OWNER_REPLY:
-        return <ReplyIcon fontSize="small" />;
-      case NotificationType.MENTION:
-        return <MentionIcon fontSize="small" />;
-      case NotificationType.FOLLOW:
-        return <PersonIcon fontSize="small" />;
-      case NotificationType.LIKE:
-        return <LikeIcon fontSize="small" />;
-      default:
-        return <ChatIcon fontSize="small" />;
-    }
-  };
-
-  const getNotificationColor = (type: NotificationType) => {
-    switch (type) {
-      case NotificationType.DISCUSSION_REPLY:
-      case NotificationType.DISCUSSION_OWNER_REPLY:
-        return "primary.main";
-      case NotificationType.MENTION:
-        return "warning.main";
-      case NotificationType.FOLLOW:
-        return "info.main";
-      case NotificationType.LIKE:
-        return "success.main";
-      default:
-        return "text.secondary";
-    }
   };
 
   const recentNotifications = notifications.slice(0, 10);
@@ -267,17 +242,7 @@ const NotificationBell: React.FC = () => {
                       {notification.message}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {(() => {
-                        try {
-                          const date = new Date(notification.createdAt);
-                          if (isNaN(date.getTime())) {
-                            return "Recently";
-                          }
-                          return formatDistanceToNow(date, { addSuffix: true });
-                        } catch (error) {
-                          return "Recently";
-                        }
-                      })()}
+                      {formatWhen(notification)}
                     </Typography>
                   </Box>
                 </Box>

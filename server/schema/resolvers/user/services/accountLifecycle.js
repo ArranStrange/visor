@@ -56,6 +56,8 @@ const tombstoneAccount = async (user) => {
   user.pendingEmailTokenHash = undefined;
   user.pendingEmailTokenExpiry = undefined;
   user.emailVerified = false;
+  // Push subscriptions would keep sending to the old device.
+  user.pushSubscriptions = [];
   user.credentialsChangedAt = new Date();
   user.deletedAt = new Date();
 

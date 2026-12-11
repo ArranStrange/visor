@@ -72,6 +72,34 @@ const userSchema = new Schema(
     myCameras: [String],
 
     instagram: String,
+
+    // Which kinds of notification this member wants. Account matters (admin
+    // changes to their work, report outcomes) always come through. `push`
+    // turns phone notifications off without forgetting the device.
+    notificationSettings: {
+      replies: { type: Boolean, default: true },
+      mentions: { type: Boolean, default: true },
+      likes: { type: Boolean, default: true },
+      saves: { type: Boolean, default: true },
+      push: { type: Boolean, default: true },
+    },
+
+    // Browsers that agreed to receive push notifications. Never exposed
+    // through GraphQL; select: false keeps them out of ordinary reads.
+    pushSubscriptions: {
+      type: [
+        {
+          endpoint: { type: String, required: true },
+          keys: {
+            p256dh: { type: String, required: true },
+            auth: { type: String, required: true },
+          },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      select: false,
+      default: [],
+    },
   },
   { timestamps: true }
 );

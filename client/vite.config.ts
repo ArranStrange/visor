@@ -118,6 +118,8 @@ export default defineConfig({
           },
         ],
         cleanupOutdatedCaches: true,
+        // Push and notification-tap handlers (public/push-sw.js).
+        importScripts: ["/push-sw.js"],
       },
       // A service worker in dev means stale modules and a confusing HMR
       // story for no benefit; the build output is what gets verified.

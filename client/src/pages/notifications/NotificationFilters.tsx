@@ -41,15 +41,19 @@ const NotificationFilters: React.FC<NotificationFiltersProps> = ({
             <InputLabel>Type</InputLabel>
             <Select value={typeFilter} onChange={handleTypeChange} label="Type">
               <MenuItem value="all">All types</MenuItem>
+              <MenuItem value={NotificationType.DISCUSSION_OWNER_REPLY}>
+                Comments on my work
+              </MenuItem>
               <MenuItem value={NotificationType.DISCUSSION_REPLY}>
                 Replies
               </MenuItem>
-              <MenuItem value={NotificationType.DISCUSSION_OWNER_REPLY}>
-                Owner replies
-              </MenuItem>
               <MenuItem value={NotificationType.MENTION}>Mentions</MenuItem>
-              <MenuItem value={NotificationType.FOLLOW}>Follows</MenuItem>
               <MenuItem value={NotificationType.LIKE}>Likes</MenuItem>
+              <MenuItem value={NotificationType.SAVE}>Saves</MenuItem>
+              <MenuItem value={NotificationType.ADMIN_ACTION}>
+                Admin changes
+              </MenuItem>
+              <MenuItem value={NotificationType.REPORT_UPDATE}>Reports</MenuItem>
             </Select>
           </FormControl>
         </Box>

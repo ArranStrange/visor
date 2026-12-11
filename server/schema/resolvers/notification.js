@@ -1,270 +1,214 @@
+const mongoose = require("mongoose");
 const Notification = require("../../models/Notification");
 const User = require("../../models/User");
 const Discussion = require("../../models/Discussion");
+const { requireAuth } = require("../../utils/authHelpers");
+const { UserInputError } = require("../../utils/errors");
+const push = require("../../utils/push");
+
+// Notifications are created only by the server, as a side effect of the
+// action they describe (utils/notify). There is deliberately no public
+// mutation to create one: it let anyone send any member any text under any
+// sender's name.
+
+const MAX_LIMIT = 50;
+const MAX_PUSH_SUBSCRIPTIONS = 10;
+const SETTING_KEYS = ["replies", "mentions", "likes", "saves", "push"];
+
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+
+const loadOwned = async (user, notificationId) => {
+  if (!mongoose.isValidObjectId(notificationId)) {
+    throw new UserInputError("Notification not found");
+  }
+  const notification = await Notification.findById(notificationId);
+  if (!notification || !sameId(notification.recipientId, user.id)) {
+    // Same answer for "missing" and "someone else's".
+    throw new UserInputError("Notification not found");
+  }
+  return notification;
+};
+
+/**
+ * Turn a page of notification documents into plain objects with their
+ * sender, discussion and post already attached: two reads for the whole page
+ * instead of two or three per notification.
+ */
+const withRelations = async (notifications) => {
+  const senderIds = [...new Set(notifications.map((n) => n.senderId).filter(Boolean).map(String))];
+  const discussionIds = [
+    ...new Set(notifications.map((n) => n.discussionId).filter(Boolean).map(String)),
+  ];
+
+  const [senders, discussions] = await Promise.all([
+    senderIds.length ? User.find({ _id: { $in: senderIds } }, "username avatar") : [],
+    discussionIds.length ? Discussion.find({ _id: { $in: discussionIds } }, "title posts") : [],
+  ]);
+  const senderById = new Map(senders.map((u) => [String(u._id), u]));
+  const discussionById = new Map(discussions.map((d) => [String(d._id), d]));
+
+  return notifications.map((doc) => {
+    const discussion = doc.discussionId ? discussionById.get(String(doc.discussionId)) : null;
+    return {
+      ...doc.toObject(),
+      id: String(doc._id),
+      sender: doc.senderId ? senderById.get(String(doc.senderId)) || null : null,
+      discussion: discussion || null,
+      post: discussion && doc.postId ? discussion.posts.id(doc.postId) || null : null,
+    };
+  });
+};
+
+const settingsOf = (user) => {
+  const stored = user.notificationSettings || {};
+  return Object.fromEntries(SETTING_KEYS.map((key) => [key, stored[key] !== false]));
+};
 
 const notificationResolvers = {
   Query: {
-    getNotifications: async (_, { userId, page = 1, limit = 20 }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
+    getNotifications: async (_, { page = 1, limit = 20 }, { user }) => {
+      requireAuth(user, "Not authenticated");
 
-        const authenticatedUserId = user.id;
-        const skip = (page - 1) * limit;
+      const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), MAX_LIMIT);
+      const safePage = Math.max(Number(page) || 1, 1);
+      const skip = (safePage - 1) * safeLimit;
+      const mine = { recipientId: user.id };
 
-        const notifications = await Notification.find({
-          recipientId: authenticatedUserId,
-        })
-          .sort({ createdAt: -1 })
+      const [docs, totalCount, unreadCount] = await Promise.all([
+        Notification.find(mine)
+          .sort({ activityAt: -1, createdAt: -1 })
           .skip(skip)
-          .limit(limit);
+          .limit(safeLimit),
+        Notification.countDocuments(mine),
+        Notification.countDocuments({ ...mine, isRead: false }),
+      ]);
 
-        const totalCount = await Notification.countDocuments({
-          recipientId: authenticatedUserId,
-        });
-
-        const unreadCount = await Notification.countDocuments({
-          recipientId: authenticatedUserId,
-          isRead: false,
-        });
-
-        const hasNextPage = skip + notifications.length < totalCount;
-        const hasPreviousPage = page > 1;
-
-        return {
-          notifications,
-          totalCount,
-          hasNextPage,
-          hasPreviousPage,
-          unreadCount,
-        };
-      } catch (error) {
-        throw new Error(`Failed to fetch notifications: ${error.message}`);
-      }
+      return {
+        notifications: await withRelations(docs),
+        totalCount,
+        hasNextPage: skip + docs.length < totalCount,
+        hasPreviousPage: safePage > 1,
+        unreadCount,
+      };
     },
 
-    getUnreadNotificationsCount: async (_, { userId }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
-
-        const authenticatedUserId = user.id;
-
-        const count = await Notification.countDocuments({
-          recipientId: authenticatedUserId,
-          isRead: false,
-        });
-
-        return count;
-      } catch (error) {
-        throw new Error(`Failed to fetch unread count: ${error.message}`);
-      }
+    getUnreadNotificationsCount: async (_, __, { user }) => {
+      requireAuth(user, "Not authenticated");
+      return Notification.countDocuments({ recipientId: user.id, isRead: false });
     },
 
     getNotificationById: async (_, { id }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
-
-        const notification = await Notification.findById(id);
-
-        if (!notification) {
-          throw new Error("Notification not found");
-        }
-
-        if (user.id.toString() !== notification.recipientId.toString()) {
-          throw new Error("Unauthorized access to notification");
-        }
-
-        return notification;
-      } catch (error) {
-        throw new Error(`Failed to fetch notification: ${error.message}`);
-      }
+      requireAuth(user, "Not authenticated");
+      const [notification] = await withRelations([await loadOwned(user, id)]);
+      return notification;
     },
+
+    myNotificationSettings: async (_, __, { user }) => {
+      requireAuth(user, "Not authenticated");
+      const fresh = await User.findById(user.id, "notificationSettings");
+      return settingsOf(fresh || user);
+    },
+
+    pushPublicKey: () => push.publicKey(),
   },
 
   Mutation: {
     markNotificationRead: async (_, { input }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
-
-        const { notificationId } = input;
-
-        const notification = await Notification.findById(notificationId);
-
-        if (!notification) {
-          throw new Error("Notification not found");
-        }
-
-        if (user.id.toString() !== notification.recipientId.toString()) {
-          throw new Error("Unauthorized access to notification");
-        }
-
+      requireAuth(user, "Not authenticated");
+      const notification = await loadOwned(user, input.notificationId);
+      if (!notification.isRead) {
         notification.isRead = true;
+        notification.readAt = new Date();
         await notification.save();
-
-        return notification;
-      } catch (error) {
-        throw new Error(
-          `Failed to mark notification as read: ${error.message}`
-        );
       }
+      return notification;
     },
 
-    markAllNotificationsRead: async (_, { input }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
-
-        const authenticatedUserId = user.id;
-
-        const result = await Notification.updateMany(
-          { recipientId: authenticatedUserId, isRead: false },
-          { isRead: true }
-        );
-
-        return {
-          success: true,
-          updatedCount: result.modifiedCount,
-        };
-      } catch (error) {
-        throw new Error(
-          `Failed to mark all notifications as read: ${error.message}`
-        );
-      }
+    markAllNotificationsRead: async (_, __, { user }) => {
+      requireAuth(user, "Not authenticated");
+      const result = await Notification.updateMany(
+        { recipientId: user.id, isRead: false },
+        { $set: { isRead: true, readAt: new Date() } }
+      );
+      return { success: true, updatedCount: result.modifiedCount };
     },
 
     deleteNotification: async (_, { input }, { user }) => {
-      try {
-        if (!user) {
-          throw new Error("Not authenticated");
-        }
-
-        const { notificationId } = input;
-
-        const notification = await Notification.findById(notificationId);
-
-        if (!notification) {
-          throw new Error("Notification not found");
-        }
-
-        if (user.id.toString() !== notification.recipientId.toString()) {
-          throw new Error("Unauthorized access to notification");
-        }
-
-        await Notification.findByIdAndDelete(notificationId);
-
-        return {
-          success: true,
-          deletedId: notificationId,
-        };
-      } catch (error) {
-        throw new Error(`Failed to delete notification: ${error.message}`);
-      }
+      requireAuth(user, "Not authenticated");
+      const notification = await loadOwned(user, input.notificationId);
+      await Notification.deleteOne({ _id: notification._id });
+      return { success: true, deletedId: String(notification._id) };
     },
 
-    createNotification: async (_, { input }, { user }) => {
-      try {
-        const {
-          type,
-          title,
-          message,
-          recipientId,
-          senderId,
-          discussionId,
-          postId,
-          linkedItem,
-        } = input;
-
-        const recipient = await User.findById(recipientId);
-        if (!recipient) {
-          throw new Error("Recipient not found");
+    updateNotificationSettings: async (_, { input }, { user }) => {
+      requireAuth(user, "Not authenticated");
+      const $set = {};
+      for (const key of SETTING_KEYS) {
+        if (typeof input[key] === "boolean") {
+          $set[`notificationSettings.${key}`] = input[key];
         }
-
-        if (senderId) {
-          const sender = await User.findById(senderId);
-          if (!sender) {
-            throw new Error("Sender not found");
-          }
-        }
-
-        if (discussionId) {
-          const discussion = await Discussion.findById(discussionId);
-          if (!discussion) {
-            throw new Error("Discussion not found");
-          }
-        }
-
-        // Note: postId validation removed since posts are now embedded in discussions
-        // We'll validate the discussion exists instead
-
-        // Don't create notification if sender is the same as recipient
-        if (
-          input.senderId &&
-          input.senderId.toString() === input.recipientId.toString()
-        ) {
-          throw new Error("Cannot create notification for self");
-        }
-
-        const notification = new Notification({
-          type,
-          title,
-          message,
-          recipientId,
-          senderId,
-          discussionId,
-          postId,
-          linkedItem,
-        });
-
-        await notification.save();
-
-        return notification;
-      } catch (error) {
-        throw new Error(`Failed to create notification: ${error.message}`);
       }
+      const updated = Object.keys($set).length
+        ? await User.findByIdAndUpdate(user.id, { $set }, { new: true, select: "notificationSettings" })
+        : await User.findById(user.id, "notificationSettings");
+      return settingsOf(updated);
+    },
+
+    savePushSubscription: async (_, { subscription }, { user }) => {
+      requireAuth(user, "Not authenticated");
+      const { endpoint, keys } = subscription;
+      if (!push.isAllowedEndpoint(endpoint)) {
+        throw new UserInputError("That push address isn't supported");
+      }
+      if (!keys?.p256dh || !keys?.auth || keys.p256dh.length > 200 || keys.auth.length > 100) {
+        throw new UserInputError("That push subscription is incomplete");
+      }
+
+      // Replace any earlier copy of this browser, newest first, capped.
+      const current = await User.findById(user.id).select("+pushSubscriptions");
+      const others = (current?.pushSubscriptions || []).filter((s) => s.endpoint !== endpoint);
+      const next = [{ endpoint, keys, createdAt: new Date() }, ...others].slice(
+        0,
+        MAX_PUSH_SUBSCRIPTIONS
+      );
+      await User.updateOne({ _id: user.id }, { $set: { pushSubscriptions: next } });
+      return true;
+    },
+
+    removePushSubscription: async (_, { endpoint }, { user }) => {
+      requireAuth(user, "Not authenticated");
+      await User.updateOne(
+        { _id: user.id },
+        { $pull: { pushSubscriptions: { endpoint } } }
+      );
+      return true;
     },
   },
 
   Notification: {
+    // Dates as ISO strings. Left to the String scalar, a Date serialises as
+    // its epoch milliseconds ("1733900000000"), which the app can't parse,
+    // so every notification read "Recently".
+    createdAt: (parent) => new Date(parent.createdAt || Date.now()).toISOString(),
+    updatedAt: (parent) => new Date(parent.updatedAt || Date.now()).toISOString(),
+    activityAt: (parent) =>
+      parent.activityAt ? new Date(parent.activityAt).toISOString() : null,
+    count: (parent) => parent.count || 1,
     sender: async (parent) => {
+      if ("sender" in parent) return parent.sender;
       if (!parent.senderId) return null;
-      return await User.findById(parent.senderId).select("id username avatar");
+      return User.findById(parent.senderId).select("username avatar");
     },
-
     discussion: async (parent) => {
+      if ("discussion" in parent) return parent.discussion;
       if (!parent.discussionId) return null;
-      return await Discussion.findById(parent.discussionId).select("id title");
+      return Discussion.findById(parent.discussionId).select("title");
     },
-
     post: async (parent) => {
+      if ("post" in parent) return parent.post;
       if (!parent.postId || !parent.discussionId) return null;
-
-      // Since posts are now embedded in discussions, we need to find the post by index
-      // For now, we'll return a simplified post structure
-      // In the future, we might want to store postIndex instead of postId
-      const discussion = await Discussion.findById(parent.discussionId);
-      if (!discussion || !discussion.posts || discussion.posts.length === 0) {
-        return null;
-      }
-
-      // Find the post by matching the postId (which might be a timestamp or other identifier)
-      // For now, return the first post as a fallback
-      const post = discussion.posts[0];
-      return {
-        content: post.content,
-        userId: post.userId,
-        username: post.username,
-        timestamp: post.timestamp,
-        isEdited: post.isEdited,
-        editedAt: post.editedAt,
-      };
+      const discussion = await Discussion.findById(parent.discussionId).select("posts");
+      return discussion?.posts.id(parent.postId) || null;
     },
   },
 };

@@ -1,6 +1,8 @@
 import React from "react";
-import { Button } from "@mui/material";
+import { Button, Stack } from "@mui/material";
 import MarkReadIcon from "@mui/icons-material/MarkEmailRead";
+import SettingsIcon from "@mui/icons-material/Settings";
+import { Link as RouterLink } from "react-router-dom";
 import PageHeader from "../../components/ui/PageHeader";
 
 interface NotificationsHeaderProps {
@@ -18,22 +20,32 @@ const NotificationsHeader: React.FC<NotificationsHeaderProps> = ({
     title="Notifications"
     standfirst={
       totalCount === 0
-        ? "Replies, follows and saves will show up here."
+        ? "Comments, mentions, likes and saves on your work show up here."
         : unreadCount > 0
           ? `${unreadCount} unread of ${totalCount}`
           : "You're all caught up."
     }
     actions={
-      unreadCount > 0 ? (
+      <Stack direction="row" spacing={1}>
+        {unreadCount > 0 && (
+          <Button
+            variant="outlined"
+            startIcon={<MarkReadIcon />}
+            onClick={onMarkAllAsRead}
+            sx={{ borderRadius: 999 }}
+          >
+            Mark all as read
+          </Button>
+        )}
         <Button
-          variant="outlined"
-          startIcon={<MarkReadIcon />}
-          onClick={onMarkAllAsRead}
+          component={RouterLink}
+          to="/settings/account"
+          startIcon={<SettingsIcon />}
           sx={{ borderRadius: 999 }}
         >
-          Mark all as read
+          Settings
         </Button>
-      ) : undefined
+      </Stack>
     }
   />
 );

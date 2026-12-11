@@ -1,16 +1,5 @@
 import { gql } from "@apollo/client";
-import type {
-  CreateNotificationInput,
-  Notification,
-} from "@/features/notifications/types/notifications";
-
-export interface CreateNotificationMutationData {
-  createNotification: Notification | null;
-}
-
-export interface CreateNotificationMutationVariables {
-  input: CreateNotificationInput;
-}
+import type { NotificationSettings } from "@/features/notifications/types/notifications";
 
 export const GET_NOTIFICATIONS = gql`
   query GetNotifications($userId: ID!, $page: Int, $limit: Int) {
@@ -33,6 +22,9 @@ export const GET_NOTIFICATIONS = gql`
           title
           slug
         }
+        link
+        count
+        activityAt
         sender {
           id
           username
@@ -43,6 +35,7 @@ export const GET_NOTIFICATIONS = gql`
           title
         }
         post {
+          id
           content
           userId
           username
@@ -85,6 +78,9 @@ export const GET_NOTIFICATION_BY_ID = gql`
         title
         slug
       }
+      link
+      count
+      activityAt
       sender {
         id
         username
@@ -95,6 +91,7 @@ export const GET_NOTIFICATION_BY_ID = gql`
         title
       }
       post {
+        id
         content
         userId
         username
@@ -134,26 +131,59 @@ export const DELETE_NOTIFICATION = gql`
   }
 `;
 
-export const CREATE_NOTIFICATION = gql`
-  mutation CreateNotification($input: CreateNotificationInput!) {
-    createNotification(input: $input) {
-      id
-      type
-      title
-      message
-      isRead
-      createdAt
-      updatedAt
-      recipientId
-      senderId
-      discussionId
-      postId
-      linkedItem {
-        type
-        id
-        title
-        slug
-      }
+const SETTINGS_FIELDS = `
+  replies
+  mentions
+  likes
+  saves
+  push
+`;
+
+export interface NotificationSettingsQueryData {
+  myNotificationSettings: NotificationSettings;
+  pushPublicKey: string | null;
+}
+
+export const GET_NOTIFICATION_SETTINGS = gql`
+  query GetNotificationSettings {
+    myNotificationSettings {
+      ${SETTINGS_FIELDS}
     }
+    pushPublicKey
+  }
+`;
+
+export interface UpdateNotificationSettingsData {
+  updateNotificationSettings: NotificationSettings;
+}
+
+export interface UpdateNotificationSettingsVariables {
+  input: Partial<NotificationSettings>;
+}
+
+export const UPDATE_NOTIFICATION_SETTINGS = gql`
+  mutation UpdateNotificationSettings($input: NotificationSettingsInput!) {
+    updateNotificationSettings(input: $input) {
+      ${SETTINGS_FIELDS}
+    }
+  }
+`;
+
+export interface SavePushSubscriptionVariables {
+  subscription: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+  };
+}
+
+export const SAVE_PUSH_SUBSCRIPTION = gql`
+  mutation SavePushSubscription($subscription: PushSubscriptionInput!) {
+    savePushSubscription(subscription: $subscription)
+  }
+`;
+
+export const REMOVE_PUSH_SUBSCRIPTION = gql`
+  mutation RemovePushSubscription($endpoint: String!) {
+    removePushSubscription(endpoint: $endpoint)
   }
 `;
