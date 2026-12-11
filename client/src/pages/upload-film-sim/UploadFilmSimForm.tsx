@@ -22,6 +22,8 @@ interface UploadFilmSimFormProps {
   fileError: string | null;
   errors: string[];
   onSubmit: (e: React.FormEvent) => void;
+  /** Save as a hidden draft: needs only a name, no picture or tags. */
+  onSaveDraft: (e: React.FormEvent) => void;
   onTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onDescriptionChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -46,6 +48,7 @@ const UploadFilmSimForm: React.FC<UploadFilmSimFormProps> = ({
   fileError,
   errors,
   onSubmit,
+  onSaveDraft,
   onTitleChange,
   onDescriptionChange,
   onSettingChange,
@@ -134,7 +137,29 @@ const UploadFilmSimForm: React.FC<UploadFilmSimFormProps> = ({
           </Alert>
         )}
 
-        <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
+        <Box
+          sx={{
+            mt: 4,
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: 2,
+            flexWrap: "wrap",
+          }}
+        >
+          <Box sx={{ color: "text.secondary", typography: "body2", mr: "auto" }}>
+            Drafts are only visible to you, and you can still add them to
+            your wallet. Add a sample image to publish.
+          </Box>
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={onSaveDraft}
+            disabled={isUploading || !isLoggedIn}
+            data-cy="film-sim-save-draft-button"
+          >
+            Save as draft
+          </Button>
           <Button
             type="submit"
             variant="contained"
@@ -147,7 +172,7 @@ const UploadFilmSimForm: React.FC<UploadFilmSimFormProps> = ({
             startIcon={isUploading ? <CircularProgress size={20} /> : null}
             data-cy="film-sim-submit-button"
           >
-            {isUploading ? "Uploading..." : "Upload"}
+            {isUploading ? "Uploading..." : "Publish"}
           </Button>
         </Box>
       </Stack>

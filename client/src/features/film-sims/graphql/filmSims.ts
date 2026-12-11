@@ -47,6 +47,8 @@ export interface FilmSimDetailResult extends FilmSimSummary {
     author: UserSummary;
   }>;
   recommendedPresets?: PresetSummary[];
+  /** False while the film sim is a draft, visible only to its creator and admins. */
+  isPublic?: boolean;
 }
 
 export interface GetFilmSimQueryData {
@@ -87,7 +89,9 @@ export interface UpdateFilmSimMutationVariables {
 }
 
 export interface UploadFilmSimMutationData {
-  uploadFilmSim: Pick<FilmSimSummary, "id" | "name" | "slug"> | null;
+  uploadFilmSim:
+    | (Pick<FilmSimSummary, "id" | "name" | "slug"> & { isPublic: boolean })
+    | null;
 }
 
 export interface UploadFilmSimMutationVariables {
@@ -98,6 +102,8 @@ export interface UploadFilmSimMutationVariables {
   tags: string[];
   sampleImages?: SampleImageInput[];
   compatibleSensors?: string[];
+  /** Save as a draft. An upload without sample images is always a draft. */
+  draft?: boolean;
 }
 
 export const GET_ALL_FILMSIMS = gql`
@@ -158,6 +164,7 @@ export const GET_FILMSIM_BY_SLUG = gql`
       id
       name
       slug
+      isPublic
       description
       type
       compatibleSensors
@@ -279,6 +286,7 @@ export const UPLOAD_FILM_SIM = gql`
     $tags: [String!]!
     $sampleImages: [SampleImageInput!]
     $compatibleSensors: [String!]
+    $draft: Boolean
   ) {
     uploadFilmSim(
       name: $name
@@ -288,10 +296,65 @@ export const UPLOAD_FILM_SIM = gql`
       tags: $tags
       sampleImages: $sampleImages
       compatibleSensors: $compatibleSensors
+      draft: $draft
     ) {
       id
       name
       slug
+      isPublic
+    }
+  }
+`;
+
+const FILM_SIM_VISIBILITY_FIELDS = `
+  id
+  slug
+  isPublic
+`;
+
+export const PUBLISH_FILM_SIM = gql`
+  mutation PublishFilmSim($id: ID!) {
+    publishFilmSim(id: $id) {
+      ${FILM_SIM_VISIBILITY_FIELDS}
+    }
+  }
+`;
+
+export const UNPUBLISH_FILM_SIM = gql`
+  mutation UnpublishFilmSim($id: ID!) {
+    unpublishFilmSim(id: $id) {
+      ${FILM_SIM_VISIBILITY_FIELDS}
+    }
+  }
+`;
+
+export interface SetFilmSimPublishedMutationData {
+  publishFilmSim?: { id: string; slug: string; isPublic: boolean };
+  unpublishFilmSim?: { id: string; slug: string; isPublic: boolean };
+}
+
+export interface MyFilmSimDraft {
+  id: string;
+  name: string;
+  slug: string;
+  sampleImages?: Array<{ id: string; url: string }>;
+}
+
+export interface MyFilmSimDraftsQueryData {
+  myFilmSimDrafts: MyFilmSimDraft[];
+}
+
+/** The caller's drafts: hidden from everyone else, still packable into loadouts. */
+export const MY_FILM_SIM_DRAFTS = gql`
+  query MyFilmSimDrafts {
+    myFilmSimDrafts {
+      id
+      name
+      slug
+      sampleImages {
+        id
+        url
+      }
     }
   }
 `;

@@ -8,6 +8,10 @@ import { useImageUpload } from "@/features/film-sims/hooks/useImageUpload";
 
 import UploadFilmSimForm from "./UploadFilmSimForm";
 import { buildFilmSimVariables } from "./buildFilmSimVariables";
+import {
+  validateFilmSimUpload,
+  type FilmSimUploadMode,
+} from "./validateFilmSimUpload";
 
 import { FilmSimFormState, FilmSimSettings } from "@/features/film-sims/types/filmSim";
 import { FilmSimFormField, FilmSimFormValue } from "@/features/film-sims/hooks/useFilmSimForm";
@@ -69,7 +73,8 @@ const UploadFilmSim: React.FC = () => {
           isUploading={isUploading}
           fileError={fileError}
           errors={errors}
-          onSubmit={handleSubmit}
+          onSubmit={(e) => handleSubmit(e, "publish")}
+          onSaveDraft={(e) => handleSubmit(e, "draft")}
           onTitleChange={handleTitleChange}
           onDescriptionChange={handleDescriptionChange}
           onSettingChange={handleSettingChange}
@@ -174,19 +179,14 @@ const UploadFilmSim: React.FC = () => {
     }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent, mode: FilmSimUploadMode) {
     e.preventDefault();
     setErrors([]);
     setFileError(null);
 
     if (!user) return;
 
-    const validationErrors: string[] = [];
-    if (!formState.title.trim()) validationErrors.push("Name is required");
-    if (!formState.tags.length)
-      validationErrors.push("Please add at least one tag");
-    if (!formState.uploadedImageUrls.length)
-      validationErrors.push("Please add at least one sample image");
+    const validationErrors = validateFilmSimUpload(formState, mode);
 
     if (validationErrors.length > 0) {
       setErrors(validationErrors);
@@ -194,7 +194,10 @@ const UploadFilmSim: React.FC = () => {
     }
 
     try {
-      const variables = buildFilmSimVariables(formState);
+      const variables = {
+        ...buildFilmSimVariables(formState),
+        draft: mode === "draft",
+      };
       const result = await uploadFilmSim({ variables });
 
       if (result.errors) {
@@ -207,7 +210,11 @@ const UploadFilmSim: React.FC = () => {
       navigate(`/filmsim/${result.data.uploadFilmSim.slug}`);
     } catch (err) {
       console.error("Error uploading:", err);
-      setErrors(["Failed to upload film simulation. Please try again."]);
+      setErrors([
+        mode === "draft"
+          ? "Failed to save the draft. Please try again."
+          : "Failed to upload film simulation. Please try again.",
+      ]);
     }
   }
 };

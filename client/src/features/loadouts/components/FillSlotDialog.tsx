@@ -14,6 +14,10 @@ import {
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { GET_USER_LISTS } from "@/features/lists/graphql/lists";
+import {
+  MY_FILM_SIM_DRAFTS,
+  type MyFilmSimDraftsQueryData,
+} from "@/features/film-sims/graphql/filmSims";
 import { useAuth } from "@/context/AuthContext";
 import { optimizeImageUrl } from "@/utils/cloudinary";
 
@@ -31,8 +35,17 @@ interface FillSlotDialogProps {
   onPick: (filmSim: { id: string; name: string }) => void;
 }
 
-// The one fill entry point for Stage 2: pick a film sim from your lists.
-// Lists are the library; the wallet packs from it.
+interface FillSection {
+  id: string;
+  name: string;
+  filmSims: ListFilmSim[];
+  defaultExpanded?: boolean;
+}
+
+// The one fill entry point for Stage 2: pick a film sim from your lists, or
+// from your drafts. Lists are the library the wallet packs from; drafts are
+// your own recipes that aren't public yet (no picture, or not ready), so they
+// can go in the wallet without being published first.
 const FillSlotDialog: React.FC<FillSlotDialogProps> = ({
   open,
   slotIndex,
@@ -45,9 +58,20 @@ const FillSlotDialog: React.FC<FillSlotDialogProps> = ({
     skip: !open || !user,
   });
 
-  const lists = (data?.getUserLists ?? []).filter(
-    (list: { filmSims?: ListFilmSim[] }) => (list.filmSims?.length ?? 0) > 0
-  );
+  const drafts = useQuery<MyFilmSimDraftsQueryData>(MY_FILM_SIM_DRAFTS, {
+    skip: !open || !user,
+  });
+
+  const draftSims = drafts.data?.myFilmSimDrafts ?? [];
+  const sections: FillSection[] = [
+    ...(draftSims.length
+      ? [{ id: "drafts", name: "Your drafts", filmSims: draftSims, defaultExpanded: true }]
+      : []),
+    ...(data?.getUserLists ?? []).filter(
+      (list: { filmSims?: ListFilmSim[] }) => (list.filmSims?.length ?? 0) > 0
+    ),
+  ];
+  const isLoading = loading || drafts.loading;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -59,24 +83,29 @@ const FillSlotDialog: React.FC<FillSlotDialogProps> = ({
         >
           C{(slotIndex ?? 0) + 1}
         </Typography>{" "}
-        from your lists
+        from your lists or drafts
       </DialogTitle>
       <DialogContent dividers sx={{ minHeight: 240 }}>
-        {loading && (
+        {isLoading && (
           <Box display="flex" justifyContent="center" py={4}>
             <CircularProgress size={28} />
           </Box>
         )}
         {error && <Alert severity="error">Couldn't load your lists.</Alert>}
-        {!loading && !error && lists.length === 0 && (
+        {!isLoading && !error && sections.length === 0 && (
           <Alert severity="info">
-            None of your lists contain film sims yet. Add recipes to a list
-            first — lists are the library the wallet packs from.
+            None of your lists contain film sims yet, and you have no drafts.
+            Add recipes to a list, or upload one as a draft — no picture
+            needed.
           </Alert>
         )}
-        {lists.map(
-          (list: { id: string; name: string; filmSims: ListFilmSim[] }) => (
-            <Accordion key={list.id} disableGutters>
+        {sections.map(
+          (list) => (
+            <Accordion
+              key={list.id}
+              disableGutters
+              defaultExpanded={list.defaultExpanded}
+            >
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 <Typography variant="subtitle2">{list.name}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
