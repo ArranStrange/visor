@@ -33,6 +33,7 @@ export const useContentPhotos = ({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoCaption, setPhotoCaption] = useState("");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
   const [currentImageId, setCurrentImageId] = useState<string | null>(null);
   const [currentImageFeatured, setCurrentImageFeatured] =
@@ -45,6 +46,7 @@ export const useContentPhotos = ({
     photoCaption,
     setPhotoCaption,
     uploadingPhoto,
+    photoError,
     fullscreenImage,
     setFullscreenImage,
     currentImageId,
@@ -60,6 +62,7 @@ export const useContentPhotos = ({
     const file = e.target.files?.[0];
     if (file) {
       setPhotoFile(file);
+      setPhotoError(null);
     }
   }
 
@@ -68,9 +71,11 @@ export const useContentPhotos = ({
 
     try {
       setUploadingPhoto(true);
+      setPhotoError(null);
 
+      // The same Cloudinary upload setting as a preset's own photos.
       const { url: imageUrl } = await uploadToCloudinary(photoFile, {
-        uploadPreset: "PresetSamples",
+        uploadPreset: "PresetBeforeAndAfter",
         folder: "presets",
       });
 
@@ -88,6 +93,7 @@ export const useContentPhotos = ({
       window.location.reload();
     } catch (error) {
       console.error("Error uploading photo:", error);
+      setPhotoError("Your photo couldn't be uploaded. Please try again.");
     } finally {
       setUploadingPhoto(false);
     }

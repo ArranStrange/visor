@@ -10,6 +10,7 @@ import {
   Box,
   Typography,
   CircularProgress,
+  Alert,
 } from "@mui/material";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 
@@ -19,6 +20,8 @@ interface AddPhotoDialogProps {
   photoFile: File | null;
   photoCaption: string;
   uploading: boolean;
+  /** Shown above the buttons when the last upload failed. */
+  error?: string | null;
   onClose: () => void;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onCaptionChange: (value: string) => void;
@@ -31,6 +34,7 @@ const AddPhotoDialog: React.FC<AddPhotoDialogProps> = ({
   photoFile,
   photoCaption,
   uploading,
+  error,
   onClose,
   onFileChange,
   onCaptionChange,
@@ -88,6 +92,8 @@ const AddPhotoDialog: React.FC<AddPhotoDialogProps> = ({
             rows={2}
             placeholder="Describe your photo or how you used the preset..."
           />
+
+          {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>
