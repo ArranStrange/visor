@@ -1,4 +1,5 @@
 const User = require("../../../models/User");
+const { visibleFilmSimClause } = require("../filmSim/services/visibility");
 
 module.exports = {
   presets: async (parent) => {
@@ -38,9 +39,11 @@ module.exports = {
         })) || [],
     }));
   },
-  filmSims: async (parent) => {
+  filmSims: async (parent, _args, { user: viewer } = {}) => {
     const user = await User.findById(parent.id || parent._id).populate({
       path: "uploadedFilmSims",
+      // Drafts appear on a profile only for their creator and admins.
+      match: visibleFilmSimClause(viewer),
       populate: [
         { path: "tags" },
         { path: "creator" },

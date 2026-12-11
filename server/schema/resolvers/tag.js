@@ -1,6 +1,7 @@
 const Tag = require("../../models/Tag");
 const Preset = require("../../models/Preset");
 const FilmSim = require("../../models/FilmSim");
+const { PUBLIC_FILM_SIM_CLAUSE } = require("./filmSim/services/visibility");
 const { escapeRegExp } = require("../../utils/escapeRegExp");
 
 module.exports = {
@@ -16,7 +17,7 @@ module.exports = {
       // First, find all tag IDs that are actually used in presets or film sims
       const [presetTags, filmSimTags] = await Promise.all([
         Preset.distinct("tags"),
-        FilmSim.distinct("tags"),
+        FilmSim.distinct("tags", PUBLIC_FILM_SIM_CLAUSE),
       ]);
 
       // Combine and get unique tag IDs that are actually used

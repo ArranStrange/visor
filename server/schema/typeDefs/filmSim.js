@@ -49,6 +49,11 @@ const typeDefs = gql`
     """Times the recipe has been opened for download."""
     downloads: Int
     featured: Boolean
+    """
+    False while the film sim is a draft: only its creator and admins can see
+    it. A film sim needs at least one sample image to be published.
+    """
+    isPublic: Boolean!
     createdAt: String
     updatedAt: String
   }
@@ -130,6 +135,11 @@ const typeDefs = gql`
   extend type Query {
     getFilmSim(slug: String!): FilmSim
     """
+    The caller's draft film sims, newest first. Drafts are hidden from
+    everyone else but can still be packed into the caller's loadouts.
+    """
+    myFilmSimDrafts: [FilmSim!]!
+    """
     \`filter\` is deprecated in favour of \`where\` and is accepted for one
     release only, per docs/plans/c1-c3-delivery-plan.md. Both arguments are
     validated by the same allow-listing builder; \`where\` wins on conflict.
@@ -158,11 +168,23 @@ const typeDefs = gql`
       tags: [String!]!
       sampleImages: [SampleImageInput!]
       compatibleSensors: [String!]
+      """
+      Save as a draft even if sample images are supplied. An upload without
+      sample images is always a draft.
+      """
+      draft: Boolean
     ): FilmSim!
 
     createFilmSim(input: CreateFilmSimInput!): FilmSim
     updateFilmSim(id: ID!, input: JSON!): FilmSim
     deleteFilmSim(id: ID!): Boolean
+    """
+    Make a draft public. Needs at least one sample image. Allowed for the
+    creator and admins.
+    """
+    publishFilmSim(id: ID!): FilmSim!
+    """Move a film sim back to draft. Allowed for the creator and admins."""
+    unpublishFilmSim(id: ID!): FilmSim!
     likeFilmSim(filmSimId: ID!): Boolean
     unlikeFilmSim(filmSimId: ID!): Boolean
 

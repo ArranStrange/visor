@@ -17,6 +17,7 @@ import FilmSimCameraSettings from "@/features/film-sims/components/FilmSimCamera
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import EditFilmSimDialog from "@/features/film-sims/components/EditFilmSimDialog";
 import RecommendedPresetsManager from "@/features/film-sims/components/RecommendedPresetsManager";
+import FilmSimVisibilityBar from "@/features/film-sims/components/FilmSimVisibilityBar";
 import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 import DetailOpener from "../components/content/DetailOpener";
 import DetailActionBar from "../components/content/DetailActionBar";
@@ -181,6 +182,16 @@ const FilmSimDetails: React.FC = () => {
             compatibleSensors={filmSim.compatibleSensors}
           />
         </DetailActionBar>
+
+        {canManage && (
+          <FilmSimVisibilityBar
+            filmSimId={filmSim.id}
+            isPublic={filmSim.isPublic !== false}
+            hasSampleImages={(filmSim.sampleImages?.length ?? 0) > 0}
+            isOwner={!!isOwner}
+            onChanged={() => refetch()}
+          />
+        )}
 
         {/* Signed in only: reporting anonymously would be unattributable. */}
         {currentUser && (

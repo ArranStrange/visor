@@ -55,19 +55,36 @@ const attachFilmSimSampleImages = async (
   filmSim.sampleImages = images.map((img) => img._id);
   await filmSim.save();
 
+  // A draft gets its discussion thread when it's published, not before:
+  // the Discussions page is public.
+  if (filmSim.isPublic !== false) {
+    await ensureFilmSimDiscussion(filmSim, user, { name, tags });
+  }
+};
+
+/**
+ * Open the film sim's discussion thread if it doesn't have one yet. Called on
+ * upload of a public film sim and again on publish, so a draft that's
+ * published later still gets its thread, exactly once.
+ */
+const ensureFilmSimDiscussion = async (filmSim, user, { name, tags } = {}) => {
   try {
-    const discussion = new Discussion({
-      title: name,
+    const exists = await Discussion.exists({
+      "linkedTo.type": "filmsim",
+      "linkedTo.refId": filmSim._id,
+    });
+    if (exists) return;
+
+    await Discussion.create({
+      title: name || filmSim.name,
       linkedTo: {
         type: "filmsim",
         refId: filmSim._id,
       },
       tags: tags || [],
-      createdBy: user._id,
-      followers: [user._id], // Auto-subscribe creator
+      createdBy: filmSim.creator || user._id,
+      followers: [filmSim.creator || user._id], // Auto-subscribe creator
     });
-
-    await discussion.save();
   } catch (discussionError) {
     logger.error("Error creating discussion for film sim", discussionError);
   }
@@ -77,4 +94,5 @@ module.exports = {
   createFilmSimTags,
   slugifyFilmSimName,
   attachFilmSimSampleImages,
+  ensureFilmSimDiscussion,
 };

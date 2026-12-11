@@ -12,7 +12,8 @@
     "backfill:counters": "node scripts/backfill-content-counters.js",
     "lint": "eslint .",
     "deploy": "npm run build && firebase deploy",
-    "test": "node --test \"**/*.test.js\""
+    "test": "node --test \"**/*.test.js\"",
+    "backfill:filmsim-drafts": "node scripts/backfill-imageless-filmsim-drafts.js"
   },
   "dependencies": {
     "@graphql-tools/merge": "^9.0.24",

@@ -14,13 +14,23 @@ const {
   attachFilmSimSampleImages,
 } = require("../services/filmSimUpload");
 const { buildFilmSimUpdate } = require("../services/updateInput");
+const { initialIsPublic } = require("../services/visibility");
 
 const logger = createLogger("resolvers:filmSim");
 
 module.exports = {
   uploadFilmSim: async (
     _,
-    { name, description, tags, settings, notes, sampleImages, compatibleSensors },
+    {
+      name,
+      description,
+      tags,
+      settings,
+      notes,
+      sampleImages,
+      compatibleSensors,
+      draft,
+    },
     { user }
   ) => {
     requireAuth(user, "You must be logged in to upload a film simulation");
@@ -54,6 +64,8 @@ module.exports = {
         notes,
         tags: tagIds,
         creator: user._id,
+        // No images means a draft: nothing goes public without a picture.
+        isPublic: initialIsPublic({ draft, sampleImages }),
       };
 
       const filmSim = await FilmSim.create(filmSimData);

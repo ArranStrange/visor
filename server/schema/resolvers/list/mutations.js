@@ -14,6 +14,8 @@ const {
 } = require("../../../utils/authHelpers");
 const { serializeUserListDetail } = require("./services/listSerializers");
 const { notifySaves } = require("../../../utils/notify");
+const { UserInputError } = require("../../../utils/errors");
+const { visibleFilmSimClause } = require("../filmSim/services/visibility");
 
 const logger = createLogger("resolvers:list");
 
@@ -191,6 +193,17 @@ module.exports = {
       // have inflated saveCount.
       const addedPresets = membersToAdd(list.presets, presetIds);
       const addedFilmSims = membersToAdd(list.filmSims, filmSimIds);
+
+      // Someone else's draft can't be saved: it's invisible to this user.
+      if (addedFilmSims.length) {
+        const visibleCount = await FilmSim.countDocuments({
+          _id: { $in: addedFilmSims },
+          ...visibleFilmSimClause(user),
+        });
+        if (visibleCount !== addedFilmSims.length) {
+          throw new UserInputError("Film simulation not found");
+        }
+      }
 
       if (addedPresets.length) list.presets.push(...addedPresets);
       if (addedFilmSims.length) list.filmSims.push(...addedFilmSims);
