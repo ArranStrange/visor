@@ -8,4 +8,7 @@ module.exports = {
       ? parent.compatibleSensors
       : parent.compatibleCameras || [],
   likes: resolveLikers,
+  // Documents that predate drafts may lack the field (lean reads, aggregates);
+  // they are published, matching PUBLIC_FILM_SIM_CLAUSE.
+  isPublic: (parent) => parent.isPublic !== false,
 };

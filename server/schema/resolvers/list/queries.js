@@ -11,6 +11,10 @@ const {
   serializeUserListSummary,
   serializeUserListDetail,
 } = require("./services/listSerializers");
+const {
+  PUBLIC_FILM_SIM_CLAUSE,
+  visibleFilmSimClause,
+} = require("../filmSim/services/visibility");
 
 const logger = createLogger("resolvers:list");
 
@@ -27,6 +31,8 @@ const BROWSE_POPULATE = [
     select:
       "id name slug sampleImages compatibleSensors compatibleCameras settings",
     populate: { path: "sampleImages", select: "id url" },
+    // List previews are public: never show a draft film sim in them.
+    match: PUBLIC_FILM_SIM_CLAUSE,
   },
 ];
 
@@ -126,7 +132,7 @@ module.exports = {
               .limit(TAG_COLLECTION_ITEMS)
               .select("id title slug afterImage thumbnail")
               .populate({ path: "afterImage", select: "id url" }),
-            FilmSim.find({ tags: id })
+            FilmSim.find({ tags: id, ...PUBLIC_FILM_SIM_CLAUSE })
               .sort(popular)
               .limit(TAG_COLLECTION_ITEMS)
               .select("id name slug sampleImages")
@@ -159,6 +165,7 @@ module.exports = {
           path: "filmSims",
           select: "id name slug sampleImages",
           populate: { path: "sampleImages", select: "id url" },
+          match: PUBLIC_FILM_SIM_CLAUSE,
         });
 
       return lists.map(serializeUserListSummary);
@@ -205,6 +212,7 @@ module.exports = {
         // Find matching film sims by name
         const matchingFilmSims = await FilmSim.find({
           name: searchRegex,
+          ...PUBLIC_FILM_SIM_CLAUSE,
         }).select("_id");
 
         const matchingFilmSimIds = matchingFilmSims.map((f) => f._id);
@@ -259,7 +267,7 @@ module.exports = {
     }
   },
 
-  getUserLists: async (_, { userId }) => {
+  getUserLists: async (_, { userId }, { user } = {}) => {
     try {
       const lists = await UserList.find({ owner: userId })
         .populate("owner", "id username avatar")
@@ -273,11 +281,13 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic",
           populate: {
             path: "sampleImages",
             select: "id url",
           },
+          // Drafts show only to their creator (packing their wallet) and admins.
+          match: visibleFilmSimClause(user),
         });
 
       return lists.map((list) => {
@@ -317,7 +327,7 @@ module.exports = {
     }
   },
 
-  getUserList: async (_, { id }) => {
+  getUserList: async (_, { id }, { user } = {}) => {
     try {
       const list = await UserList.findById(id)
         .populate({
@@ -330,11 +340,13 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic",
           populate: {
             path: "sampleImages",
             select: "id url",
           },
+          // Drafts show only to their creator (packing their wallet) and admins.
+          match: visibleFilmSimClause(user),
         })
         .populate("owner", "id username");
 
