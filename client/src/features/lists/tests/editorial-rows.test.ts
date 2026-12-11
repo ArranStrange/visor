@@ -38,6 +38,12 @@ describe("editorialRows", () => {
     ]);
   });
 
+  it("keeps the given order when no photo count is passed", () => {
+    expect(
+      editorialRows(lists([2, 9, 4]), undefined).map((r) => r.items.map((l) => l.id))
+    ).toEqual([["l0"], ["l1", "l2"]]);
+  });
+
   it("handles nothing and one", () => {
     expect(shape([])).toEqual([]);
     expect(shape(lists([3]))).toEqual([["spread", ["l0"]]]);

@@ -15,14 +15,14 @@ const SIZE_BY_COUNT: Record<number, ListCoverSize> = {
 
 /**
  * Sets covers out like a magazine rather than a uniform grid: one full-width
- * spread, then a pair, then a trio, over and over. Each spread goes to the
- * remaining cover with the most photos, so the biggest frames get the
- * fullest lists; the rest keep their order. A short tail takes the size of
- * however many are left.
+ * spread, then a pair, then a trio, over and over. Covers keep their order,
+ * so a chosen sort still reads top to bottom; given `photoCount`, each spread
+ * instead goes to the remaining cover with the most photos. A short tail
+ * takes the size of however many are left.
  */
 export function editorialRows<T>(
   items: T[],
-  photoCount: (item: T) => number
+  photoCount?: (item: T) => number
 ): EditorialRow<T>[] {
   const remaining = [...items];
   const rows: EditorialRow<T>[] = [];
@@ -30,7 +30,7 @@ export function editorialRows<T>(
   while (remaining.length > 0) {
     const n = Math.min(PATTERN[turn % PATTERN.length], remaining.length);
     let taken: T[];
-    if (n === 1) {
+    if (n === 1 && photoCount) {
       let best = 0;
       remaining.forEach((item, idx) => {
         if (photoCount(item) > photoCount(remaining[best])) best = idx;

@@ -40,8 +40,20 @@ export interface AddToListMutationVariables {
 }
 
 export const BROWSE_USER_LISTS = gql`
-  query BrowseUserLists($search: String, $page: Int, $limit: Int) {
-    browseUserLists(search: $search, page: $page, limit: $limit) {
+  query BrowseUserLists(
+    $search: String
+    $page: Int
+    $limit: Int
+    $sort: ListSort
+    $ownerId: ID
+  ) {
+    browseUserLists(
+      search: $search
+      page: $page
+      limit: $limit
+      sort: $sort
+      ownerId: $ownerId
+    ) {
       lists {
         id
         name
@@ -80,6 +92,16 @@ export const BROWSE_USER_LISTS = gql`
           sampleImages {
             id
             url
+          }
+          # For the "fits your camera" badge: only the settings whose
+          # availability varies by sensor generation.
+          compatibleSensors
+          settings {
+            filmSimulation
+            clarity
+            grainEffect
+            colorChromeEffect
+            colorChromeFxBlue
           }
         }
       }
@@ -306,6 +328,9 @@ export const UNFEATURE_LIST = gql`
     }
   }
 `;
+
+/** How the lists page can order lists. */
+export type ListSort = "UPDATED" | "NEWEST" | "MOST_ITEMS";
 
 // VISOR's own collections on the lists page, built from popular tags.
 export const TAG_COLLECTIONS = gql`

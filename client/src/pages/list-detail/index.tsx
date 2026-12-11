@@ -20,6 +20,7 @@ import ListHeaderEdit from "./ListHeaderEdit";
 import { listCoverImages } from "@/features/lists/components/ListMosaic";
 import { listPhotos } from "@/features/lists/hooks/useListFilmstrip";
 import ListOpener from "./ListOpener";
+import MoreListsByOwner from "./MoreListsByOwner";
 import type { FilmSimSummary, PresetSummary } from "@/types/graphql";
 import ListEditFields from "./ListEditFields";
 import ListDetailLoading from "./ListDetailLoading";
@@ -132,6 +133,10 @@ const ListDetail: React.FC = () => {
             contentType={contentType}
           />
         </Stack>
+
+        {list?.owner && !isEditing && (
+          <MoreListsByOwner listId={list.id} owner={list.owner} />
+        )}
 
         <DeleteContentDialog
           open={deleteDialogOpen}
