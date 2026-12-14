@@ -49,6 +49,11 @@ const typeDefs = gql`
     """Times the recipe has been opened for download."""
     downloads: Int
     featured: Boolean
+    """
+    False for a draft: only its creator sees it (in their lists and loadouts)
+    until they publish it. Older recipes have no value and count as public.
+    """
+    isPublic: Boolean
     createdAt: String
     updatedAt: String
   }
@@ -158,6 +163,8 @@ const typeDefs = gql`
       tags: [String!]!
       sampleImages: [SampleImageInput!]
       compatibleSensors: [String!]
+      """False saves the recipe as a draft only you can see."""
+      isPublic: Boolean
     ): FilmSim!
 
     createFilmSim(input: CreateFilmSimInput!): FilmSim

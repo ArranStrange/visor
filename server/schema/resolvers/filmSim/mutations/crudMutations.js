@@ -20,7 +20,16 @@ const logger = createLogger("resolvers:filmSim");
 module.exports = {
   uploadFilmSim: async (
     _,
-    { name, description, tags, settings, notes, sampleImages, compatibleSensors },
+    {
+      name,
+      description,
+      tags,
+      settings,
+      notes,
+      sampleImages,
+      compatibleSensors,
+      isPublic,
+    },
     { user }
   ) => {
     requireAuth(user, "You must be logged in to upload a film simulation");
@@ -36,6 +45,7 @@ module.exports = {
         description,
         compatibleSensors: compatibleSensors || [],
         type: "custom-recipe",
+        isPublic: isPublic !== false,
         settings: {
           dynamicRange: settings.dynamicRange || 100,
           highlight: settings.highlight || 0,

@@ -22,6 +22,8 @@ const EDITABLE_FIELDS = new Set([
   "settings",
   "sampleImages",
   "type",
+  // false keeps the recipe a draft only its creator sees; true publishes it.
+  "isPublic",
 ]);
 
 const buildFilmSimUpdate = (input) => {

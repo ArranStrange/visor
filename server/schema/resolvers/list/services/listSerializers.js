@@ -5,9 +5,15 @@
 // whether afterImage/sampleImages get reshaped), so each duplicated
 // variant gets its own helper rather than forcing one shape on all of them.
 
+const { visibleFilmSims } = require("../../../../utils/filmSimVisibility");
+
+// Both serializers take the request's viewer and drop film sims that are
+// someone else's drafts, so a list never shows a recipe its creator hasn't
+// published. The populate must select isPublic and creator for that check.
+
 // Used by featuredUserLists & browseUserLists: owner includes avatar,
 // preset.afterImage / filmSim.sampleImages are reshaped to {id, url}.
-const serializeUserListSummary = (list) => {
+const serializeUserListSummary = (list, viewer = null) => {
   const listObj = list.toObject();
   return {
     ...listObj,
@@ -30,7 +36,7 @@ const serializeUserListSummary = (list) => {
             : null,
       })) || [],
     filmSims:
-      listObj.filmSims?.map((filmSim) => ({
+      visibleFilmSims(listObj.filmSims, viewer).map((filmSim) => ({
         ...filmSim,
         id: filmSim._id.toString(),
         sampleImages:
@@ -44,7 +50,7 @@ const serializeUserListSummary = (list) => {
 
 // Used by getUserList, removeFromUserList & addToUserList: owner has no
 // avatar field, preset.afterImage / filmSim.sampleImages pass through as-is.
-const serializeUserListDetail = (list) => {
+const serializeUserListDetail = (list, viewer = null) => {
   const listObj = list.toObject();
   return {
     ...listObj,
@@ -63,7 +69,7 @@ const serializeUserListDetail = (list) => {
             : null,
       })) || [],
     filmSims:
-      listObj.filmSims?.map((filmSim) => ({
+      visibleFilmSims(listObj.filmSims, viewer).map((filmSim) => ({
         ...filmSim,
         id: filmSim._id.toString(),
         sampleImages: filmSim.sampleImages || [],

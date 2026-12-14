@@ -339,7 +339,13 @@ const buildPresetListQuery = (args) =>
  * (see the delivery plan) rather than an oversight.
  */
 const buildFilmSimListQuery = (args) =>
-  buildListQuery(FILM_SIM_FIELDS, FILM_SIM_SEARCH_FIELDS, {}, args);
+  buildListQuery(
+    FILM_SIM_FIELDS,
+    FILM_SIM_SEARCH_FIELDS,
+    // Drafts (isPublic: false) never list publicly; see filmSimVisibility.
+    { isPublic: { $ne: false } },
+    args
+  );
 
 module.exports = {
   buildPresetFilterQuery,
