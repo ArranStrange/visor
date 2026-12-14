@@ -8,6 +8,8 @@ export interface UserUploadPreset extends PresetSummary {
 }
 
 export interface UserUploadFilmSim extends FilmSimSummary {
+  /** false: a draft. Only its creator is ever sent one. */
+  isPublic?: boolean | null;
   likes?: Array<{ id: string }>;
   createdAt?: string;
 }
@@ -184,6 +186,7 @@ export const GET_USER_UPLOADS = gql`
         id
         name
         slug
+        isPublic
         description
         tags {
           id

@@ -44,6 +44,7 @@ export function ContentGridItem({ item, renderItem }: ContentGridItemProps) {
       featured={data.featured}
       compatibleSensors={data.compatibleSensors}
       settings={data.settings}
+      draft={data.isPublic === false}
     />
   );
 }
