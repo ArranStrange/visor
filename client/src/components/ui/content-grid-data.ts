@@ -1,3 +1,4 @@
+import type { SpecSheetSettings } from "@/features/film-sims/utils/specSheet";
 import type {
   ContentSort,
   FilmSimFilterInput,
@@ -39,7 +40,7 @@ export interface GridContentData {
   isPublic?: boolean | null;
   /** Film sims only: the inputs to the compatibility verdict on the card. */
   compatibleSensors?: string[] | null;
-  settings?: RecipeCompatibilitySettings | null;
+  settings?: (RecipeCompatibilitySettings & SpecSheetSettings) | null;
 }
 
 export interface GridContentItem {

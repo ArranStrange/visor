@@ -197,6 +197,26 @@ export const GET_USER_UPLOADS = gql`
           url
           caption
         }
+        # creator tells the card it's yours; settings cover a card with no
+        # photo and feed the compatibility verdict.
+        creator {
+          id
+          username
+          avatar
+        }
+        compatibleSensors
+        settings {
+          filmSimulation
+          clarity
+          grainEffect
+          colorChromeEffect
+          colorChromeFxBlue
+          dynamicRange
+          whiteBalance
+          highlight
+          shadow
+          color: colour
+        }
         likes {
           id
         }

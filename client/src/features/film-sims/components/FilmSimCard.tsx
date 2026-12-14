@@ -10,6 +10,9 @@ import HoverPhotoCycle from "@/components/cards/HoverPhotoCycle";
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import type { RecipeCompatibilitySettings } from "@/features/compatibility";
 import { overlayTopLeftStyles } from "@/theme/cardOverlays";
+import { useAuth } from "@/context/AuthContext";
+import NoPhotoCover from "./NoPhotoCover";
+import type { SpecSheetSettings } from "../utils/specSheet";
 
 const filmSimCardStyles = {
   transition: "transform 0.2s ease-in-out, boxShadow 0.2s ease-in-out",
@@ -34,8 +37,11 @@ interface FilmSimCardProps {
   };
   /** Sensor generations the recipe declares, for the compatibility verdict. */
   compatibleSensors?: string[] | null;
-  /** Recipe settings the compatibility verdict reads. */
-  settings?: RecipeCompatibilitySettings | null;
+  /**
+   * Recipe settings: the compatibility verdict reads some, and a card with
+   * no photo prints the rest as its cover.
+   */
+  settings?: (RecipeCompatibilitySettings & SpecSheetSettings) | null;
   /** A draft only its creator can see; badged so they can tell it apart. */
   draft?: boolean;
 }
@@ -68,6 +74,9 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
     draft = false,
   }) => {
     const [addToListOpen, setAddToListOpen] = React.useState(false);
+    const { user } = useAuth();
+    const hasPhoto = Boolean(thumbnail) || photos.length > 0;
+    const isOwner = Boolean(user?.id && creator?.id && user.id === creator.id);
 
     const handleAddToList = useCallback((e: React.MouseEvent) => {
       e.stopPropagation();
@@ -85,7 +94,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
         navigationBlocked={addToListOpen}
         cardSx={filmSimCardStyles}
         renderMedia={renderMedia}
-        placeholderUrl={blurPlaceholderUrl(thumbnail)}
+        placeholderUrl={hasPhoto ? blurPlaceholderUrl(thumbnail) : undefined}
       >
         {/* Always on show when a camera is set (the chip renders nothing
             otherwise): what suits your camera is the one thing worth
@@ -132,10 +141,13 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
     );
 
     function renderMedia({ isHovered, isMobile }: CardShellRenderState) {
+      if (!hasPhoto) {
+        return <NoPhotoCover settings={settings} isOwner={isOwner} />;
+      }
       return (
         <>
           <ImageOptimizer
-            src={thumbnail || "/placeholder-image.jpg"}
+            src={thumbnail || photos[0]}
             alt={name}
             aspectRatio="2:3"
             loading="lazy"
