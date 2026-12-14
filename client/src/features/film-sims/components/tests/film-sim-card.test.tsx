@@ -87,9 +87,16 @@ describe("film sim card with no photo", () => {
     expect(screen.queryByTestId("no-photo-add-prompt")).toBeNull();
   });
 
-  it("asks its creator to add a photo", () => {
+  it("shows its creator the settings too when they're filled in", () => {
     auth.user = { id: "owner-1" };
     renderCard(false);
+    expect(screen.getByTestId("no-photo-spec-sheet")).toBeTruthy();
+    expect(screen.queryByTestId("no-photo-add-prompt")).toBeNull();
+  });
+
+  it("asks its creator to add a photo when there are no settings to show", () => {
+    auth.user = { id: "owner-1" };
+    renderCard(false, { settings: null });
     expect(screen.getByTestId("no-photo-add-prompt").textContent).toBe(
       "Add a photo"
     );

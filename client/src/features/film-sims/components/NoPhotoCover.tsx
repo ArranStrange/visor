@@ -20,12 +20,16 @@ const fill = {
 } as const;
 
 /**
- * What a film sim card shows when it has no sample photo. Everyone else sees
- * the recipe itself, laid out like the camera's menu; the creator sees a
- * prompt to add a photo, because a photo is what the card is missing.
+ * What a film sim card shows when it has no sample photo: the recipe itself,
+ * laid out like the camera's menu. Only when there are no settings to show
+ * either does the creator get a prompt to add a photo instead.
  */
 export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
-  if (isOwner) {
+  const simulation = filmSimulationLabel(settings?.filmSimulation);
+  const rows = specRows(settings);
+  const hasSettings = Boolean(simulation) || rows.length > 0;
+
+  if (isOwner && !hasSettings) {
     return (
       <Box
         data-testid="no-photo-add-prompt"
@@ -46,9 +50,6 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
       </Box>
     );
   }
-
-  const simulation = filmSimulationLabel(settings?.filmSimulation);
-  const rows = specRows(settings);
 
   return (
     <Box
