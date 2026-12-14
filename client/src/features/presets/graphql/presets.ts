@@ -118,6 +118,8 @@ export interface UploadPresetMutationVariables {
   afterImage?: ImageInput;
   sampleImages?: ImageInput[];
   xmpUrl?: string | null;
+  /** false saves a draft only you can see. */
+  isPublic?: boolean;
 }
 
 export const GET_ALL_PRESETS = gql`
@@ -479,6 +481,7 @@ export const UPLOAD_PRESET = gql`
     $afterImage: ImageInput
     $sampleImages: [ImageInput!]
     $xmpUrl: String
+    $isPublic: Boolean
   ) {
     uploadPreset(
       title: $title
@@ -492,6 +495,7 @@ export const UPLOAD_PRESET = gql`
       afterImage: $afterImage
       sampleImages: $sampleImages
       xmpUrl: $xmpUrl
+      isPublic: $isPublic
     ) {
       id
       title

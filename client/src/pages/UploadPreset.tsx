@@ -53,9 +53,16 @@ const UploadPreset: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    return save(false);
+  };
 
+  /**
+   * Publishes, or saves a draft only you can see. A draft needs the .xmp and
+   * a title; tags and photos can come later, before it's published.
+   */
+  const save = async (asDraft: boolean) => {
     if (!formState.parsedSettings) {
       setError("Please upload an XMP file first");
       return;
@@ -66,12 +73,15 @@ const UploadPreset: React.FC = () => {
       return;
     }
 
-    if (formState.tags.length === 0) {
+    if (!asDraft && formState.tags.length === 0) {
       setError("At least one tag is required");
       return;
     }
 
-    if (!formState.uploadedBeforeImage || !formState.uploadedAfterImage) {
+    if (
+      !asDraft &&
+      (!formState.uploadedBeforeImage || !formState.uploadedAfterImage)
+    ) {
       setError("Both before and after images are required");
       return;
     }
@@ -104,10 +114,11 @@ const UploadPreset: React.FC = () => {
           colorGrading,
           notes: formState.notes,
           tags: formState.tags.map((tag) => tag.toLowerCase()),
-          beforeImage: formState.uploadedBeforeImage,
-          afterImage: formState.uploadedAfterImage,
+          beforeImage: formState.uploadedBeforeImage ?? undefined,
+          afterImage: formState.uploadedAfterImage ?? undefined,
           sampleImages: [],
           xmpUrl,
+          ...(asDraft ? { isPublic: false } : {}),
         },
       });
 
@@ -172,7 +183,23 @@ const UploadPreset: React.FC = () => {
               </Alert>
             )}
 
-            <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
+            <Box
+              sx={{
+                mt: 4,
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 1.5,
+              }}
+            >
+              <Button
+                variant="outlined"
+                color="inherit"
+                disabled={isLoading || !formState.title.trim()}
+                onClick={() => save(true)}
+                data-cy="preset-draft-button"
+              >
+                Save as draft
+              </Button>
               <Button
                 type="submit"
                 variant="contained"

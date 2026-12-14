@@ -9,8 +9,14 @@ import { useImageUpload } from "@/features/film-sims/hooks/useImageUpload";
 import UploadFilmSimForm from "./UploadFilmSimForm";
 import { buildFilmSimVariables } from "./buildFilmSimVariables";
 
-import { FilmSimFormState, FilmSimSettings } from "@/features/film-sims/types/filmSim";
-import { FilmSimFormField, FilmSimFormValue } from "@/features/film-sims/hooks/useFilmSimForm";
+import {
+  FilmSimFormState,
+  FilmSimSettings,
+} from "@/features/film-sims/types/filmSim";
+import {
+  FilmSimFormField,
+  FilmSimFormValue,
+} from "@/features/film-sims/hooks/useFilmSimForm";
 import { DEFAULT_FILM_SIM_SETTINGS } from "@/features/film-sims/utils/filmSimConfig";
 import {
   UPLOAD_FILM_SIM,
@@ -70,6 +76,7 @@ const UploadFilmSim: React.FC = () => {
           fileError={fileError}
           errors={errors}
           onSubmit={handleSubmit}
+          onSaveDraft={() => save(true)}
           onTitleChange={handleTitleChange}
           onDescriptionChange={handleDescriptionChange}
           onSettingChange={handleSettingChange}
@@ -174,8 +181,16 @@ const UploadFilmSim: React.FC = () => {
     }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    return save(false);
+  }
+
+  /**
+   * Publishes, or saves a draft only you can see. A draft needs just a
+   * name: the photo and tags can come later, before it's published.
+   */
+  async function save(asDraft: boolean) {
     setErrors([]);
     setFileError(null);
 
@@ -183,9 +198,9 @@ const UploadFilmSim: React.FC = () => {
 
     const validationErrors: string[] = [];
     if (!formState.title.trim()) validationErrors.push("Name is required");
-    if (!formState.tags.length)
+    if (!asDraft && !formState.tags.length)
       validationErrors.push("Please add at least one tag");
-    if (!formState.uploadedImageUrls.length)
+    if (!asDraft && !formState.uploadedImageUrls.length)
       validationErrors.push("Please add at least one sample image");
 
     if (validationErrors.length > 0) {
@@ -194,7 +209,10 @@ const UploadFilmSim: React.FC = () => {
     }
 
     try {
-      const variables = buildFilmSimVariables(formState);
+      const variables = {
+        ...buildFilmSimVariables(formState),
+        ...(asDraft ? { isPublic: false } : {}),
+      };
       const result = await uploadFilmSim({ variables });
 
       if (result.errors) {

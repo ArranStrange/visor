@@ -104,6 +104,8 @@ export interface UploadFilmSimMutationVariables {
   tags: string[];
   sampleImages?: SampleImageInput[];
   compatibleSensors?: string[];
+  /** false saves a draft only you can see. */
+  isPublic?: boolean;
 }
 
 export const GET_ALL_FILMSIMS = gql`
@@ -299,6 +301,7 @@ export const UPLOAD_FILM_SIM = gql`
     $tags: [String!]!
     $sampleImages: [SampleImageInput!]
     $compatibleSensors: [String!]
+    $isPublic: Boolean
   ) {
     uploadFilmSim(
       name: $name
@@ -308,6 +311,7 @@ export const UPLOAD_FILM_SIM = gql`
       tags: $tags
       sampleImages: $sampleImages
       compatibleSensors: $compatibleSensors
+      isPublic: $isPublic
     ) {
       id
       name

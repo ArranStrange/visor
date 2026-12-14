@@ -22,6 +22,8 @@ interface UploadFilmSimFormProps {
   fileError: string | null;
   errors: string[];
   onSubmit: (e: React.FormEvent) => void;
+  /** Saves a draft only you can see; needs just a name. */
+  onSaveDraft?: () => void;
   onTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onDescriptionChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -46,6 +48,7 @@ const UploadFilmSimForm: React.FC<UploadFilmSimFormProps> = ({
   fileError,
   errors,
   onSubmit,
+  onSaveDraft,
   onTitleChange,
   onDescriptionChange,
   onSettingChange,
@@ -134,7 +137,20 @@ const UploadFilmSimForm: React.FC<UploadFilmSimFormProps> = ({
           </Alert>
         )}
 
-        <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end" }}>
+        <Box
+          sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 1.5 }}
+        >
+          {onSaveDraft && (
+            <Button
+              variant="outlined"
+              color="inherit"
+              disabled={isUploading || !isLoggedIn || !formState.title.trim()}
+              onClick={onSaveDraft}
+              data-cy="film-sim-draft-button"
+            >
+              Save as draft
+            </Button>
+          )}
           <Button
             type="submit"
             variant="contained"

@@ -48,6 +48,26 @@ export const WHITE_BALANCE_OPTIONS = [
   { value: "UNDERWATER", label: "Underwater" },
 ];
 
+/** The camera's Color Temperature range, in kelvin. */
+export const KELVIN_MIN = 2500;
+export const KELVIN_MAX = 10000;
+export const KELVIN_DEFAULT = 5500;
+
+/** 5300 for a white balance stored as "5300K", else null. */
+export const kelvinOf = (whiteBalance: unknown): number | null => {
+  const match = /^(\d{4,5})\s*K$/i.exec(String(whiteBalance ?? "").trim());
+  return match ? Number(match[1]) : null;
+};
+
+/** "5300K": how a Color Temperature white balance is stored. */
+export const kelvinValue = (kelvin: number) => {
+  const clamped = Math.min(
+    KELVIN_MAX,
+    Math.max(KELVIN_MIN, Math.round(kelvin))
+  );
+  return `${clamped}K`;
+};
+
 // Highlight/Shadow Tone: −2…+4, half steps from the X-T4 generation onward.
 export const TONE_CURVE_OPTIONS = [
   { value: -2, label: "-2" },
