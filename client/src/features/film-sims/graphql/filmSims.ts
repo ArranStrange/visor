@@ -149,6 +149,12 @@ export const GET_ALL_FILMSIMS = gql`
           highlight
           shadow
           color: colour
+          sharpness
+          noiseReduction
+          wbShift {
+            r
+            b
+          }
         }
       }
       totalCount

@@ -54,7 +54,15 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
   return (
     <Box
       data-testid="no-photo-spec-sheet"
-      sx={{ ...fill, px: { xs: 1.5, sm: 2 }, pt: { xs: 5, sm: 6 } }}
+      sx={{
+        ...fill,
+        px: { xs: 1.5, sm: 2 },
+        // Clear the badges along the top (Draft, camera fit) and, on
+        // phones, the title that always shows along the foot.
+        pt: "58px",
+        pb: { xs: "44px", sm: 2 },
+        overflow: "hidden",
+      }}
     >
       {simulation && (
         <Typography
@@ -64,7 +72,7 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
             letterSpacing: "0.08em",
             textTransform: "uppercase",
             opacity: 0.65,
-            mb: 1.5,
+            mb: 1,
           }}
         >
           {simulation}
@@ -74,11 +82,12 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
         <Box
           key={row.label}
           sx={{
-            display: "flex",
+            // Detail rows only fit from tablet width up.
+            display: row.detail ? { xs: "none", sm: "flex" } : "flex",
             justifyContent: "space-between",
             gap: 1,
-            py: 0.5,
-            fontSize: 12,
+            py: { xs: 0.375, sm: 0.5 },
+            fontSize: { xs: 11, sm: 12 },
             borderBottom: "0.5px solid rgba(255, 255, 255, 0.12)",
           }}
         >
