@@ -216,6 +216,12 @@ export const GET_USER_UPLOADS = gql`
           highlight
           shadow
           color: colour
+          sharpness
+          noiseReduction
+          wbShift {
+            r
+            b
+          }
         }
         likes {
           id

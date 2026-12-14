@@ -1,5 +1,7 @@
-import React from "react";
-import { Box, Typography } from "@mui/material";
+import React, { useState } from "react";
+import { Box, Chip, Typography } from "@mui/material";
+import CheckIcon from "@mui/icons-material/Check";
+import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import ContentTypeToggle from "@/components/ui/ContentTypeToggle";
 import ContentGridLoader from "@/components/ui/ContentGridLoader";
 import { sectionTitleSx } from "@/components/content/SampleImages";
@@ -30,7 +32,14 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
   emptyAction,
 }) => {
   const { contentType } = useContentType();
-  const filteredContent = buildFilteredContent(presets, filmSims, contentType);
+  // Only a draft's creator is ever sent one, so this is empty on anyone
+  // else's profile and the chip never shows there.
+  const drafts = filmSims.filter((filmSim) => filmSim.isPublic === false);
+  const [draftsOnly, setDraftsOnly] = useState(false);
+  const showingDrafts = draftsOnly && drafts.length > 0;
+  const filteredContent = showingDrafts
+    ? buildFilteredContent([], drafts, "films")
+    : buildFilteredContent(presets, filmSims, contentType);
 
   return (
     <Box component="section" sx={{ mt: { xs: 5, md: 7 } }}>
@@ -46,9 +55,30 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
         <Typography component="h2" sx={{ ...sectionTitleSx, m: 0 }}>
           {heading}
         </Typography>
-        {presets.length > 0 && filmSims.length > 0 && (
-          <ContentTypeToggle compact />
-        )}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {drafts.length > 0 && (
+            <Chip
+              size="small"
+              variant={showingDrafts ? "filled" : "outlined"}
+              color={showingDrafts ? "primary" : "default"}
+              icon={
+                showingDrafts ? (
+                  <CheckIcon fontSize="small" />
+                ) : (
+                  <EditNoteOutlinedIcon fontSize="small" />
+                )
+              }
+              label={`Drafts · ${drafts.length}`}
+              aria-pressed={showingDrafts}
+              onClick={() => setDraftsOnly((on) => !on)}
+            />
+          )}
+          {/* Drafts are all film sims, so the type switch has nothing to
+              do while they're showing. */}
+          {!showingDrafts && presets.length > 0 && filmSims.length > 0 && (
+            <ContentTypeToggle compact />
+          )}
+        </Box>
       </Box>
 
       {filteredContent.length > 0 ? (
