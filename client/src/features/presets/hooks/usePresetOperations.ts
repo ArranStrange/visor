@@ -23,6 +23,8 @@ interface EditFormData {
   description: string;
   notes: string;
   tags: string;
+  /** true: published; false: a draft only its creator sees. */
+  visible: boolean;
 }
 
 export const usePresetOperations = (preset: PresetDetail) => {
@@ -49,6 +51,7 @@ export const usePresetOperations = (preset: PresetDetail) => {
     description: "",
     notes: "",
     tags: "",
+    visible: true,
   });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -59,6 +62,7 @@ export const usePresetOperations = (preset: PresetDetail) => {
       description: preset.description || "",
       notes: preset.notes || "",
       tags: preset.tags.map((tag) => tag?.displayName || "Unknown").join(", "),
+      visible: preset.isPublic !== false,
     });
     setParsedSettings(null);
     setSaveError(null);
@@ -105,6 +109,10 @@ export const usePresetOperations = (preset: PresetDetail) => {
         title: editFormData.title,
         description: editFormData.description,
         notes: editFormData.notes,
+        // Sent only when changed, so an ordinary edit never touches it.
+        ...(editFormData.visible !== (preset.isPublic !== false)
+          ? { isPublic: editFormData.visible }
+          : {}),
       };
 
       if (parsedSettings) {

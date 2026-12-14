@@ -2,6 +2,8 @@ import { gql } from "@apollo/client";
 import type { FilmSimSummary, PresetSummary } from "@/types/graphql";
 
 export interface UserUploadPreset extends PresetSummary {
+  /** false: a draft. Only its creator is ever sent one. */
+  isPublic?: boolean | null;
   likes?: Array<{ id: string }>;
   downloads?: number;
   createdAt?: string;
@@ -163,6 +165,14 @@ export const GET_USER_UPLOADS = gql`
         id
         title
         slug
+        isPublic
+        # creator tells the card it's yours (a draft with no photo asks
+        # you for one).
+        creator {
+          id
+          username
+          avatar
+        }
         description
         tags {
           id

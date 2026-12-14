@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Container, Box, CircularProgress, Alert } from "@mui/material";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client";
 import {
   GET_FILMSIM_BY_SLUG,
@@ -16,7 +16,7 @@ import DiscussionThread from "@/features/discussions/components/DiscussionThread
 import FilmSimCameraSettings from "@/features/film-sims/components/FilmSimCameraSettings";
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import EditFilmSimDialog from "@/features/film-sims/components/EditFilmSimDialog";
-import DraftBanner from "@/features/film-sims/components/DraftBanner";
+import DraftBanner from "../components/content/DraftBanner";
 import RecommendedPresetsManager from "@/features/film-sims/components/RecommendedPresetsManager";
 import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 import DetailOpener from "../components/content/DetailOpener";
@@ -38,13 +38,16 @@ import { getErrorMessage } from "../utils/errorHandling";
 
 const FilmSimDetails: React.FC = () => {
   const { slug } = useParams();
+  // A draft's private preview link carries ?preview=<token>.
+  const [searchParams] = useSearchParams();
+  const preview = searchParams.get("preview");
   const { user: currentUser } = useAuth();
   const { isAdmin } = useFeatured();
   const { loading, error, data, refetch } = useQuery<
     GetFilmSimQueryData,
     GetFilmSimQueryVariables
   >(GET_FILMSIM_BY_SLUG, {
-    variables: { slug: slug ?? "" },
+    variables: { slug: slug ?? "", preview },
     skip: !slug,
   });
 
@@ -167,7 +170,23 @@ const FilmSimDetails: React.FC = () => {
 
       <Container maxWidth="md" sx={{ mb: 12 }}>
         {filmSim.isPublic === false && canManage && (
-          <DraftBanner filmSimId={filmSim.id} onPublished={() => refetch()} />
+          <DraftBanner
+            kind="filmsim"
+            id={filmSim.id}
+            slug={filmSim.slug}
+            previewToken={filmSim.previewToken}
+            onChanged={() => refetch()}
+            checks={[
+              { label: "A photo", done: (filmSim.sampleImages?.length ?? 0) > 0 },
+              { label: "Tags", done: (filmSim.tags?.length ?? 0) > 0 },
+              { label: "A description", done: Boolean(filmSim.description?.trim()) },
+            ]}
+          />
+        )}
+        {filmSim.isPublic === false && !canManage && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            You're looking at a preview. This recipe isn't published yet.
+          </Alert>
         )}
         <DetailActionBar
           featured={!!filmSim.featured}

@@ -45,6 +45,7 @@ import PresetSampleImages from "@/features/presets/components/PresetSampleImages
 import PresetActions from "@/features/presets/components/PresetActions";
 import PresetCreatorNotes from "@/features/presets/components/PresetCreatorNotes";
 import EditPresetDialog from "@/features/presets/components/dialogs/EditPresetDialog";
+import DraftBanner from "../components/content/DraftBanner";
 import AddPhotoDialog from "@/features/presets/components/dialogs/AddPhotoDialog";
 import FullscreenImageDialog from "@/features/presets/components/dialogs/FullscreenImageDialog";
 import { usePresetOperations } from "@/features/presets/hooks/usePresetOperations";
@@ -77,16 +78,18 @@ const PresetDetails: React.FC = () => {
   const { slug } = useParams();
   const { user: currentUser } = useAuth();
   const { isAdmin } = useFeatured();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // A draft's private preview link carries ?preview=<token>.
+  const preview = searchParams.get("preview");
   const { loading, error, data, refetch } = useQuery<
     GetPresetQueryData,
     GetPresetQueryVariables
   >(GET_PRESET_BY_SLUG, {
-    variables: { slug: slug ?? "" },
+    variables: { slug: slug ?? "", preview },
     skip: !slug,
   });
 
   const preset = data?.getPreset;
-  const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab: PresetTab =
     searchParams.get("tab") === "details" ? "details" : "overview";
 
@@ -264,6 +267,25 @@ const PresetDetails: React.FC = () => {
       />
 
       <Container maxWidth="md" sx={{ mb: 12 }}>
+        {preset.isPublic === false && (isOwner || isAdmin) && (
+          <DraftBanner
+            kind="preset"
+            id={preset.id}
+            slug={preset.slug}
+            previewToken={preset.previewToken}
+            onChanged={() => refetch()}
+            checks={[
+              { label: "A photo", done: Boolean(afterImage) },
+              { label: "Tags", done: (preset.tags?.length ?? 0) > 0 },
+              { label: "A description", done: Boolean(preset.description?.trim()) },
+            ]}
+          />
+        )}
+        {preset.isPublic === false && !isOwner && !isAdmin && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            You're looking at a preview. This preset isn't published yet.
+          </Alert>
+        )}
         <DetailActionBar
           featured={!!preset.featured}
           isAdmin={isAdmin}

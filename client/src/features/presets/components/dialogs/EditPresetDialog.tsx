@@ -1,3 +1,4 @@
+import VisibilitySwitch from "@/components/content/VisibilitySwitch";
 import React from "react";
 import {
   Dialog,
@@ -20,6 +21,8 @@ interface EditFormData {
   description: string;
   notes: string;
   tags: string;
+  /** true: published; false: a draft only its creator sees. */
+  visible: boolean;
 }
 
 interface EditPresetDialogProps {
@@ -70,6 +73,10 @@ const EditPresetDialog: React.FC<EditPresetDialogProps> = ({
       <DialogTitle>Edit Preset</DialogTitle>
       <DialogContent sx={{ overflowY: "auto", pb: 2 }}>
         <Stack spacing={3} sx={{ mt: 2 }}>
+          <VisibilitySwitch
+            visible={formData.visible}
+            onChange={(visible) => onFormDataChange({ ...formData, visible })}
+          />
           <TextField
             label="Title"
             fullWidth

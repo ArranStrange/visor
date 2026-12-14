@@ -1,5 +1,6 @@
 import React, { memo, useCallback } from "react";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import DraftBadge from "@/components/cards/DraftBadge";
 import AddToListDialog from "@/features/lists/components/AddToListDialog";
 import { blurPlaceholderUrl } from "@/utils/cloudinary";
 import ImageOptimizer from "@/components/media/ImageOptimizer";
@@ -46,19 +47,6 @@ interface FilmSimCardProps {
   draft?: boolean;
 }
 
-const draftBadgeStyles = {
-  px: 1,
-  py: 0.25,
-  borderRadius: "6px",
-  bgcolor: "rgba(0, 0, 0, 0.6)",
-  color: "common.white",
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  lineHeight: 1.6,
-  backdropFilter: "blur(6px)",
-} as const;
 
 const FilmSimCard: React.FC<FilmSimCardProps> = memo(
   ({
@@ -107,13 +95,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
           {/* Unlike the chip, always shown: a draft should never be
               mistaken for a published recipe. */}
           {draft && (
-            <Typography
-              component="span"
-              data-testid="film-sim-draft-badge"
-              sx={draftBadgeStyles}
-            >
-              Draft
-            </Typography>
+            <DraftBadge />
           )}
           <CompatibilityChip
             settings={settings}

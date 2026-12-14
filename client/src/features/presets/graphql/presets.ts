@@ -38,6 +38,8 @@ export interface GetPresetQueryData {
 
 export interface GetPresetQueryVariables {
   slug: string;
+  /** The token from a draft's preview link. */
+  preview?: string | null;
 }
 
 export interface SearchPresetsQueryData {
@@ -65,6 +67,8 @@ export interface DeletePresetMutationVariables {
 }
 
 export interface UpdatePresetInput {
+  /** false keeps it a draft only you see; true publishes it. */
+  isPublic?: boolean;
   title?: string;
   description?: string;
   notes?: string;
@@ -163,11 +167,13 @@ export const GET_ALL_PRESETS = gql`
 `;
 
 export const GET_PRESET_BY_SLUG = gql`
-  query GetPreset($slug: String!) {
-    getPreset(slug: $slug) {
+  query GetPreset($slug: String!, $preview: String) {
+    getPreset(slug: $slug, preview: $preview) {
       id
       title
       slug
+      isPublic
+      previewToken
       description
       xmpUrl
       settings {
@@ -528,6 +534,15 @@ export const REMOVE_PRESET_FEATURED = gql`
       id
       title
       featured
+    }
+  }
+`;
+
+export const SET_PRESET_PREVIEW_LINK = gql`
+  mutation SetPresetPreviewLink($id: ID!, $enabled: Boolean!) {
+    setPresetPreviewLink(id: $id, enabled: $enabled) {
+      id
+      previewToken
     }
   }
 `;

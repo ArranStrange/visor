@@ -165,6 +165,10 @@ export interface PresetDetail
       | "orientation"
     > {
   description?: string;
+  /** false: a draft only its creator sees. Older presets leave it null. */
+  isPublic?: boolean | null;
+  /** The draft's preview link token; only ever sent to its creator. */
+  previewToken?: string | null;
   xmpUrl?: string;
   settings?: PresetDetailSettings;
   toneCurve?: ToneCurve;

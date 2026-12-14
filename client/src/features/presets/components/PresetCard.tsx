@@ -13,8 +13,11 @@ import {
   getPresetCoverUrl,
   hasCustomPresetCover,
 } from "@/features/presets/utils/presetCover";
-
-const placeholderImage = "/placeholder-image.jpg";
+import { Box } from "@mui/material";
+import DraftBadge from "@/components/cards/DraftBadge";
+import NoPhotoCover from "@/features/film-sims/components/NoPhotoCover";
+import { overlayTopLeftStyles } from "@/theme/cardOverlays";
+import { useAuth } from "@/context/AuthContext";
 
 interface PresetImage {
   url?: string | null;
@@ -35,20 +38,36 @@ interface PresetCardProps {
   };
   id?: string;
   featured?: boolean;
+  /** A draft only its creator can see; badged so they can tell it apart. */
+  draft?: boolean;
 }
 
 const PresetCard: React.FC<PresetCardProps> = memo(
-  ({ slug, title, afterImage, beforeImage, thumbnail, tags, creator, id }) => {
+  ({
+    slug,
+    title,
+    afterImage,
+    beforeImage,
+    thumbnail,
+    tags,
+    creator,
+    id,
+    draft = false,
+  }) => {
     const [addToListOpen, setAddToListOpen] = React.useState(false);
+    const { user } = useAuth();
+    const isOwner = Boolean(user?.id && creator?.id && user.id === creator.id);
 
     // A chosen cover replaces the before/after pair on the card: it shows
     // on its own, with no comparison on hover.
     const customCover = hasCustomPresetCover({ thumbnail, afterImage });
 
+    // Only a draft can have no photo yet (published presets need one).
     const afterImageUrl = useMemo(
-      () => getPresetCoverUrl({ thumbnail, afterImage }) ?? placeholderImage,
+      () => getPresetCoverUrl({ thumbnail, afterImage }) ?? "",
       [thumbnail, afterImage]
     );
+    const hasPhoto = Boolean(afterImageUrl);
 
     const beforeImageUrl = useMemo(() => {
       if (customCover || !beforeImage) return null;
@@ -93,8 +112,13 @@ const PresetCard: React.FC<PresetCardProps> = memo(
         navigateTo={`/preset/${slug}`}
         navigationBlocked={addToListOpen}
         renderMedia={renderMedia}
-        placeholderUrl={blurPlaceholderUrl(afterImageUrl)}
+        placeholderUrl={hasPhoto ? blurPlaceholderUrl(afterImageUrl) : undefined}
       >
+        {draft && (
+          <Box sx={overlayTopLeftStyles}>
+            <DraftBadge />
+          </Box>
+        )}
         <CardDetails
           title={title}
           kind="Preset"
@@ -113,6 +137,7 @@ const PresetCard: React.FC<PresetCardProps> = memo(
     );
 
     function renderMedia({ isMobile, isHovered }: CardShellRenderState) {
+      if (!hasPhoto) return <NoPhotoCover isOwner={isOwner} />;
       return (
         <AnimatedBeforeAfterSlider
           beforeImage={optimizedBeforeImageUrl}
