@@ -35,6 +35,8 @@ export type FilmSimResponseSettings = Partial<FilmSimSettings>;
 
 export interface FilmSimDetailResult extends FilmSimSummary {
   type?: string;
+  /** false: a draft only its creator sees. Older recipes leave it null. */
+  isPublic?: boolean | null;
   compatibleSensors?: string[];
   notes?: string;
   settings?: FilmSimResponseSettings;
@@ -198,6 +200,7 @@ export const GET_FILMSIM_BY_SLUG = gql`
         isFeaturedPhoto
       }
       featured
+      isPublic
       comments {
         id
         content

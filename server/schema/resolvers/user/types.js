@@ -1,4 +1,5 @@
 const User = require("../../../models/User");
+const { canSeeFilmSim } = require("../../../utils/filmSimVisibility");
 
 module.exports = {
   presets: async (parent) => {
@@ -38,7 +39,7 @@ module.exports = {
         })) || [],
     }));
   },
-  filmSims: async (parent) => {
+  filmSims: async (parent, _, { user: viewer } = {}) => {
     const user = await User.findById(parent.id || parent._id).populate({
       path: "uploadedFilmSims",
       populate: [
@@ -50,7 +51,10 @@ module.exports = {
     });
     if (!user || !user.uploadedFilmSims) return [];
 
-    return user.uploadedFilmSims.map((f) => ({
+    // Drafts show on their creator's own profile only.
+    return user.uploadedFilmSims
+      .filter((f) => f && canSeeFilmSim(f, viewer))
+      .map((f) => ({
       ...f.toObject(),
       id: f._id.toString(),
       creator: f.creator

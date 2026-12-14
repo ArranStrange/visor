@@ -8,6 +8,10 @@ const { createLogger } = require("../../../utils/logger");
 const { clampPagination } = require("../../../utils/pagination");
 const { escapeRegExp } = require("../../../utils/escapeRegExp");
 const {
+  PUBLIC_FILM_SIM,
+  visibleFilmSims,
+} = require("../../../utils/filmSimVisibility");
+const {
   serializeUserListSummary,
   serializeUserListDetail,
 } = require("./services/listSerializers");
@@ -25,7 +29,7 @@ const BROWSE_POPULATE = [
     // compatibleSensors and settings feed the "fits your camera" badge.
     path: "filmSims",
     select:
-      "id name slug sampleImages compatibleSensors compatibleCameras settings",
+      "id name slug sampleImages compatibleSensors compatibleCameras settings isPublic creator",
     populate: { path: "sampleImages", select: "id url" },
   },
 ];
@@ -86,8 +90,9 @@ const emptyPage = (page) => ({
 const TAG_COLLECTION_MIN_ITEMS = 3;
 const TAG_COLLECTION_ITEMS = 8;
 
-const tagCounts = (Model) =>
+const tagCounts = (Model, match = {}) =>
   Model.aggregate([
+    { $match: match },
     { $unwind: "$tags" },
     { $group: { _id: "$tags", n: { $sum: 1 } } },
   ]);
@@ -98,7 +103,7 @@ module.exports = {
     try {
       const [presetCounts, filmSimCounts] = await Promise.all([
         tagCounts(Preset),
-        tagCounts(FilmSim),
+        tagCounts(FilmSim, PUBLIC_FILM_SIM),
       ]);
       const totals = new Map();
       for (const { _id, n } of [...presetCounts, ...filmSimCounts]) {
@@ -126,7 +131,7 @@ module.exports = {
               .limit(TAG_COLLECTION_ITEMS)
               .select("id title slug afterImage thumbnail")
               .populate({ path: "afterImage", select: "id url" }),
-            FilmSim.find({ tags: id })
+            FilmSim.find({ tags: id, ...PUBLIC_FILM_SIM })
               .sort(popular)
               .limit(TAG_COLLECTION_ITEMS)
               .select("id name slug sampleImages")
@@ -144,7 +149,7 @@ module.exports = {
     }
   },
 
-  featuredUserLists: async () => {
+  featuredUserLists: async (_, __, { user } = {}) => {
     try {
       const lists = await UserList.find({ isPublic: true, isFeatured: true })
         .sort({ updatedAt: -1 })
@@ -157,11 +162,11 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic creator",
           populate: { path: "sampleImages", select: "id url" },
         });
 
-      return lists.map(serializeUserListSummary);
+      return lists.map((list) => serializeUserListSummary(list, user));
     } catch (error) {
       logger.error("Error fetching featured lists", error);
       throw new ApolloError(
@@ -173,7 +178,8 @@ module.exports = {
 
   browseUserLists: async (
     _,
-    { search = "", page, limit, sort = "UPDATED", ownerId }
+    { search = "", page, limit, sort = "UPDATED", ownerId },
+    { user } = {}
   ) => {
     try {
       const { page: safePage, limit: safeLimit, skip } = clampPagination(
@@ -205,6 +211,7 @@ module.exports = {
         // Find matching film sims by name
         const matchingFilmSims = await FilmSim.find({
           name: searchRegex,
+          ...PUBLIC_FILM_SIM,
         }).select("_id");
 
         const matchingFilmSimIds = matchingFilmSims.map((f) => f._id);
@@ -242,7 +249,9 @@ module.exports = {
         UserList.countDocuments(query),
       ]);
 
-      const formattedLists = lists.map(serializeUserListSummary);
+      const formattedLists = lists.map((list) =>
+        serializeUserListSummary(list, user)
+      );
 
       return {
         lists: formattedLists,
@@ -259,7 +268,7 @@ module.exports = {
     }
   },
 
-  getUserLists: async (_, { userId }) => {
+  getUserLists: async (_, { userId }, { user } = {}) => {
     try {
       const lists = await UserList.find({ owner: userId })
         .populate("owner", "id username avatar")
@@ -273,7 +282,7 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic creator",
           populate: {
             path: "sampleImages",
             select: "id url",
@@ -300,12 +309,13 @@ module.exports = {
                   ? preset.afterImage
                   : null,
             })) || [],
-          filmSims:
-            listObj.filmSims?.map((filmSim) => ({
+          filmSims: visibleFilmSims(listObj.filmSims, user).map(
+            (filmSim) => ({
               ...filmSim,
               id: filmSim._id.toString(),
               sampleImages: filmSim.sampleImages || [],
-            })) || [],
+            })
+          ),
         };
       });
     } catch (error) {
@@ -317,7 +327,7 @@ module.exports = {
     }
   },
 
-  getUserList: async (_, { id }) => {
+  getUserList: async (_, { id }, { user } = {}) => {
     try {
       const list = await UserList.findById(id)
         .populate({
@@ -330,7 +340,7 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic creator",
           populate: {
             path: "sampleImages",
             select: "id url",
@@ -342,7 +352,7 @@ module.exports = {
         throw new ApolloError("List not found", "NOT_FOUND");
       }
 
-      return serializeUserListDetail(list);
+      return serializeUserListDetail(list, user);
     } catch (error) {
       logger.error("Error getting user list", error);
       if (

@@ -16,6 +16,7 @@ import DiscussionThread from "@/features/discussions/components/DiscussionThread
 import FilmSimCameraSettings from "@/features/film-sims/components/FilmSimCameraSettings";
 import CompatibilityChip from "@/features/compatibility/components/CompatibilityChip";
 import EditFilmSimDialog from "@/features/film-sims/components/EditFilmSimDialog";
+import DraftBanner from "@/features/film-sims/components/DraftBanner";
 import RecommendedPresetsManager from "@/features/film-sims/components/RecommendedPresetsManager";
 import { useProfileBanner } from "@/features/profile/hooks/useProfileBanner";
 import DetailOpener from "../components/content/DetailOpener";
@@ -165,6 +166,9 @@ const FilmSimDetails: React.FC = () => {
       />
 
       <Container maxWidth="md" sx={{ mb: 12 }}>
+        {filmSim.isPublic === false && canManage && (
+          <DraftBanner filmSimId={filmSim.id} onPublished={() => refetch()} />
+        )}
         <DetailActionBar
           featured={!!filmSim.featured}
           isAdmin={isAdmin}

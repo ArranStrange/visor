@@ -151,7 +151,7 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic creator",
           populate: {
             path: "sampleImages",
             select: "id url",
@@ -163,7 +163,7 @@ module.exports = {
         throw new Error("Failed to fetch updated list");
       }
 
-      return serializeUserListDetail(updatedList);
+      return serializeUserListDetail(updatedList, user);
     } catch (error) {
       logger.error("Error removing item from list", error);
       throw error;
@@ -227,7 +227,7 @@ module.exports = {
         })
         .populate({
           path: "filmSims",
-          select: "id name slug sampleImages",
+          select: "id name slug sampleImages isPublic creator",
           populate: {
             path: "sampleImages",
             select: "id url",
@@ -239,7 +239,7 @@ module.exports = {
         throw new Error("Failed to fetch updated list");
       }
 
-      return serializeUserListDetail(updatedList);
+      return serializeUserListDetail(updatedList, user);
     } catch (error) {
       logger.error("Error adding to list", error);
       throw error;
