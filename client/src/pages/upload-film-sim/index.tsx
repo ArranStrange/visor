@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { Container, Typography, Alert, Box } from "@mui/material";
-import { ApolloError, useMutation } from "@apollo/client";
-import { useNavigate } from "react-router-dom";
+import { ApolloError, useApolloClient, useMutation } from "@apollo/client";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  GET_MY_LOADOUTS,
+  SET_LOADOUT_SLOTS,
+} from "@/features/loadouts/graphql/loadouts";
+import type { Loadout } from "@/features/loadouts/types/loadouts";
+import { slotsWith } from "@/features/loadouts/utils/slotInput";
 import { useAuth } from "../../context/AuthContext";
 
 import { useImageUpload } from "@/features/film-sims/hooks/useImageUpload";
@@ -33,6 +39,18 @@ const UploadFilmSim: React.FC = () => {
     UploadFilmSimMutationData,
     UploadFilmSimMutationVariables
   >(UPLOAD_FILM_SIM);
+  const client = useApolloClient();
+  const [setLoadoutSlots] = useMutation(SET_LOADOUT_SLOTS);
+
+  // ?loadout=…&slot=…: made from an empty bank in the wallet, so the new
+  // recipe goes straight into that bank.
+  const [searchParams] = useSearchParams();
+  const forLoadout = searchParams.get("loadout");
+  const slotParam = Number(searchParams.get("slot"));
+  const forSlot =
+    forLoadout && Number.isInteger(slotParam) && slotParam >= 0
+      ? slotParam
+      : null;
 
   const [formState, setFormState] = useState<FilmSimFormState>({
     title: "",
@@ -61,6 +79,13 @@ const UploadFilmSim: React.FC = () => {
         <Typography variant="h4" gutterBottom>
           Upload Film Simulation
         </Typography>
+
+        {forSlot !== null && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            This recipe goes into C{forSlot + 1} of your loadout. Save it as a
+            draft if you haven't got a photo yet.
+          </Alert>
+        )}
 
         {!user && (
           <Alert severity="warning" sx={{ mb: 2 }}>
@@ -190,6 +215,30 @@ const UploadFilmSim: React.FC = () => {
    * Publishes, or saves a draft only you can see. A draft needs just a
    * name: the photo and tags can come later, before it's published.
    */
+  /** Puts the new recipe in the bank it was made for. False if it couldn't. */
+  async function fillBank(filmSimId: string): Promise<boolean> {
+    if (!forLoadout || forSlot === null) return false;
+    try {
+      const { data } = await client.query<{ getMyLoadouts: Loadout[] }>({
+        query: GET_MY_LOADOUTS,
+        fetchPolicy: "network-only",
+      });
+      const loadout = data.getMyLoadouts.find((l) => l.id === forLoadout);
+      if (!loadout) return false;
+      await setLoadoutSlots({
+        variables: {
+          id: loadout.id,
+          slots: slotsWith(loadout.slots, forSlot, filmSimId),
+        },
+      });
+      return true;
+    } catch (err) {
+      // The recipe is saved either way; it just opens on its own page.
+      console.error("Couldn't add the recipe to the loadout:", err);
+      return false;
+    }
+  }
+
   async function save(asDraft: boolean) {
     setErrors([]);
     setFileError(null);
@@ -222,7 +271,12 @@ const UploadFilmSim: React.FC = () => {
         throw new Error("Failed to upload film simulation");
       }
 
-      navigate(`/filmsim/${result.data.uploadFilmSim.slug}`);
+      const created = result.data.uploadFilmSim;
+      if (forLoadout && forSlot !== null && (await fillBank(created.id))) {
+        navigate(`/wallet?loadout=${encodeURIComponent(forLoadout)}`);
+        return;
+      }
+      navigate(`/filmsim/${created.slug}`);
     } catch (err) {
       console.error("Error uploading:", err);
       setErrors(["Failed to upload film simulation. Please try again."]);

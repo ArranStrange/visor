@@ -1,5 +1,8 @@
 import { gql } from "@apollo/client";
-import type { Loadout, LoadoutSlotInput } from "@/features/loadouts/types/loadouts";
+import type {
+  Loadout,
+  LoadoutSlotInput,
+} from "@/features/loadouts/types/loadouts";
 
 // Every mutation returns the full loadout so Apollo's normalized cache is
 // coherent from the response alone — no refetch choreography.
@@ -131,5 +134,25 @@ export const RENAME_LOADOUT = gql`
 export const DELETE_LOADOUT = gql`
   mutation DeleteLoadout($id: ID!) {
     deleteLoadout(id: $id)
+  }
+`;
+
+// Your own film sims: drafts are recipes you're still building, which is
+// exactly what a camera bank is often waiting for. Only their creator is
+// ever sent a draft.
+export const GET_MY_FILMSIM_DRAFTS = gql`
+  query GetMyFilmSimDrafts($userId: ID!) {
+    getUser(id: $userId) {
+      id
+      filmSims {
+        id
+        name
+        slug
+        isPublic
+        sampleImages {
+          url
+        }
+      }
+    }
   }
 `;

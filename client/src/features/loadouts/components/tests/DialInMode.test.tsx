@@ -39,7 +39,9 @@ const slotAt = (index: number, name = "Everyday Chrome"): LoadoutSlot => ({
   sourceChanged: false,
 });
 
-const renderPlayer = (overrides: Partial<React.ComponentProps<typeof DialInMode>> = {}) => {
+const renderPlayer = (
+  overrides: Partial<React.ComponentProps<typeof DialInMode>> = {}
+) => {
   const props = {
     open: true,
     slot: slotAt(0),
@@ -59,11 +61,8 @@ const dialog = () => screen.getByRole("dialog");
 const advanceToDone = () => {
   // Derive the step count rather than hardcode it, so a change to the
   // step builder doesn't silently strand this helper mid-flow.
-  const total = buildDialInSteps(
-    slotAt(0).filmSim!.settings!,
-    "xt5",
-    1
-  ).steps.length;
+  const total = buildDialInSteps(slotAt(0).filmSim!.settings!, "xt5", 1).steps
+    .length;
   for (let i = 0; i < total - 1; i++) {
     fireEvent.click(screen.getByRole("button", { name: /set — next/i }));
   }
@@ -119,7 +118,9 @@ describe("DialInMode", () => {
   it("the done screen offers keyed-in on the last bank, focused for Enter", () => {
     const { props } = renderPlayer({ nextSlotIndex: null });
     advanceToDone();
-    const mark = screen.getByRole("button", { name: /mark loadout as keyed in/i });
+    const mark = screen.getByRole("button", {
+      name: /mark loadout as keyed in/i,
+    });
     expect(document.activeElement).toBe(mark);
 
     // Enter no longer advances anything on the done screen (done guard),
@@ -144,7 +145,11 @@ describe("DialInMode", () => {
     expect(screen.getByRole("heading", { name: "C1 done" })).toBeTruthy();
 
     rerender(
-      <DialInMode {...props} slot={slotAt(4, "Blue Hour")} nextSlotIndex={null} />
+      <DialInMode
+        {...props}
+        slot={slotAt(4, "Blue Hour")}
+        nextSlotIndex={null}
+      />
     );
     expect(screen.queryByText(/done/i)).toBeNull();
     expect(screen.getByText(/Step 1 of 13/)).toBeTruthy();

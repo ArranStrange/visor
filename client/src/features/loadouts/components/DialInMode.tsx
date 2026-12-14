@@ -215,7 +215,11 @@ const DialInMode: React.FC<DialInModeProps> = ({
                 </Typography>
               </Box>
             )}
-            <IconButton onClick={requestClose} aria-label="Exit dial-in" size="small">
+            <IconButton
+              onClick={requestClose}
+              aria-label="Exit dial-in"
+              size="small"
+            >
               <CloseIcon fontSize="small" />
             </IconButton>
           </Box>
@@ -224,10 +228,18 @@ const DialInMode: React.FC<DialInModeProps> = ({
         {/* progress */}
         {!done && (
           <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="baseline" mb={0.5}>
+            <Box
+              display="flex"
+              justifyContent="space-between"
+              alignItems="baseline"
+              mb={0.5}
+            >
               <Typography
                 variant="caption"
-                sx={{ fontVariantNumeric: "tabular-nums", color: "text.secondary" }}
+                sx={{
+                  fontVariantNumeric: "tabular-nums",
+                  color: "text.secondary",
+                }}
               >
                 {stepIndex + 1} / {total}
               </Typography>
@@ -256,12 +268,29 @@ const DialInMode: React.FC<DialInModeProps> = ({
         )}
 
         {/* screen-reader step announcements */}
-        <Box aria-live="polite" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+        <Box
+          aria-live="polite"
+          sx={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            overflow: "hidden",
+            clip: "rect(0 0 0 0)",
+          }}
+        >
           {liveText}
         </Box>
 
         {confirmingExit ? (
-          <Box flex={1} display="flex" flexDirection="column" justifyContent="center" alignItems="center" gap={2} textAlign="center">
+          <Box
+            flex={1}
+            display="flex"
+            flexDirection="column"
+            justifyContent="center"
+            alignItems="center"
+            gap={2}
+            textAlign="center"
+          >
             <Typography variant="h3">Exit dial-in?</Typography>
             <Typography variant="body2" color="text.secondary">
               Progress isn't saved — you'll start {bank} from the top next time.
@@ -282,7 +311,15 @@ const DialInMode: React.FC<DialInModeProps> = ({
         ) : done ? (
           /* done screen — explicit chaining, never auto-advance: the user
              has to back out and select the next bank on-camera first. */
-          <Box flex={1} display="flex" flexDirection="column" justifyContent="center" alignItems="center" gap={2} textAlign="center">
+          <Box
+            flex={1}
+            display="flex"
+            flexDirection="column"
+            justifyContent="center"
+            alignItems="center"
+            gap={2}
+            textAlign="center"
+          >
             <CheckIcon sx={{ fontSize: 48, color: "success.main" }} />
             <Typography variant="h2">{bank} done</Typography>
             <Typography variant="body2" color="text.secondary" maxWidth="36ch">
@@ -292,19 +329,35 @@ const DialInMode: React.FC<DialInModeProps> = ({
                 : " — that was the last filled bank."}
             </Typography>
             {fromSnapshot && (
-              <Typography variant="caption" color="text.disabled" maxWidth="38ch">
-                These steps came from the copy saved on this device. Marking
-                the loadout as keyed in needs a connection.
+              <Typography
+                variant="caption"
+                color="text.disabled"
+                maxWidth="38ch"
+              >
+                These steps came from the copy saved on this device. Marking the
+                loadout as keyed in needs a connection.
               </Typography>
             )}
             {plan.skipped.length > 0 && (
-              <Typography variant="caption" color="text.disabled" maxWidth="38ch">
+              <Typography
+                variant="caption"
+                color="text.disabled"
+                maxWidth="38ch"
+              >
                 Reminder: {plan.skipped.map((s) => s.label).join(", ")}{" "}
-                {plan.skipped.length > 1 ? "were" : "was"} omitted — {cameraName}{" "}
-                doesn't have {plan.skipped.length > 1 ? "them" : "it"}.
+                {plan.skipped.length > 1 ? "were" : "was"} omitted —{" "}
+                {cameraName} doesn't have{" "}
+                {plan.skipped.length > 1 ? "them" : "it"}.
               </Typography>
             )}
-            <Box display="flex" flexDirection="column" gap={1.5} mt={1} width="100%" maxWidth={320}>
+            <Box
+              display="flex"
+              flexDirection="column"
+              gap={1.5}
+              mt={1}
+              width="100%"
+              maxWidth={320}
+            >
               {nextSlotIndex !== null ? (
                 <Button
                   variant="contained"
@@ -353,9 +406,8 @@ const DialInMode: React.FC<DialInModeProps> = ({
                 {plan.skipped.length > 0 && stepIndex === 0 && (
                   <Typography variant="caption" color="text.secondary" mb={1}>
                     {plan.skipped.length} setting
-                    {plan.skipped.length > 1 ? "s" : ""} omitted —{" "}
-                    {cameraName} doesn't have{" "}
-                    {plan.skipped.map((s) => s.label).join(", ")}.
+                    {plan.skipped.length > 1 ? "s" : ""} omitted — {cameraName}{" "}
+                    doesn't have {plan.skipped.map((s) => s.label).join(", ")}.
                   </Typography>
                 )}
 
@@ -393,7 +445,12 @@ const DialInMode: React.FC<DialInModeProps> = ({
                   </Typography>
                 )}
                 {step.hint && (
-                  <Typography variant="caption" color="text.secondary" maxWidth="38ch" mt={1}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    maxWidth="38ch"
+                    mt={1}
+                  >
                     {step.hint}
                   </Typography>
                 )}
@@ -414,7 +471,12 @@ const DialInMode: React.FC<DialInModeProps> = ({
                 >
                   Back
                 </Button>
-                <Button variant="contained" size="large" fullWidth onClick={advance}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  fullWidth
+                  onClick={advance}
+                >
                   {stepIndex === total - 1 ? "Done" : "Set — next"}
                 </Button>
               </Box>
