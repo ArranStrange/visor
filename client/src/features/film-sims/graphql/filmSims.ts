@@ -143,6 +143,12 @@ export const GET_ALL_FILMSIMS = gql`
           grainEffect
           colorChromeEffect
           colorChromeFxBlue
+          # Printed on the card when it has no sample photo.
+          dynamicRange
+          whiteBalance
+          highlight
+          shadow
+          color: colour
         }
       }
       totalCount

@@ -1,0 +1,101 @@
+import { Box, Typography } from "@mui/material";
+import AddAPhotoOutlinedIcon from "@mui/icons-material/AddAPhotoOutlined";
+import {
+  filmSimulationLabel,
+  specRows,
+  type SpecSheetSettings,
+} from "../utils/specSheet";
+
+interface NoPhotoCoverProps {
+  settings?: SpecSheetSettings | null;
+  /** The viewer made this recipe: nudge them to add a sample instead. */
+  isOwner?: boolean;
+}
+
+const fill = {
+  position: "absolute",
+  inset: 0,
+  bgcolor: "#151515",
+  color: "rgba(255, 255, 255, 0.92)",
+} as const;
+
+/**
+ * What a film sim card shows when it has no sample photo. Everyone else sees
+ * the recipe itself, laid out like the camera's menu; the creator sees a
+ * prompt to add a photo, because a photo is what the card is missing.
+ */
+export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
+  if (isOwner) {
+    return (
+      <Box
+        data-testid="no-photo-add-prompt"
+        sx={{
+          ...fill,
+          m: "6px",
+          border: "1px dashed rgba(255, 255, 255, 0.3)",
+          borderRadius: "10px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 1,
+        }}
+      >
+        <AddAPhotoOutlinedIcon sx={{ fontSize: 28, opacity: 0.8 }} />
+        <Typography sx={{ fontSize: 13, opacity: 0.8 }}>Add a photo</Typography>
+      </Box>
+    );
+  }
+
+  const simulation = filmSimulationLabel(settings?.filmSimulation);
+  const rows = specRows(settings);
+
+  return (
+    <Box
+      data-testid="no-photo-spec-sheet"
+      sx={{ ...fill, px: { xs: 1.5, sm: 2 }, pt: { xs: 5, sm: 6 } }}
+    >
+      {simulation && (
+        <Typography
+          sx={{
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            opacity: 0.65,
+            mb: 1.5,
+          }}
+        >
+          {simulation}
+        </Typography>
+      )}
+      {rows.map((row) => (
+        <Box
+          key={row.label}
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 1,
+            py: 0.5,
+            fontSize: 12,
+            borderBottom: "0.5px solid rgba(255, 255, 255, 0.12)",
+          }}
+        >
+          <Box component="span" sx={{ opacity: 0.6 }}>
+            {row.label}
+          </Box>
+          <Box
+            component="span"
+            sx={{
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {row.value}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
