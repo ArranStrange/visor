@@ -126,8 +126,7 @@ const FillSlotDialog: React.FC<FillSlotDialogProps> = ({
           }}
         >
           C{(slotIndex ?? 0) + 1}
-        </Typography>{" "}
-        from your lists
+        </Typography>
       </DialogTitle>
       <DialogContent dividers sx={{ minHeight: 240 }}>
         {loading && (
