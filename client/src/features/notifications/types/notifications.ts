@@ -31,6 +31,8 @@ export enum NotificationType {
   FOLLOW = "FOLLOW",
   LIKE = "LIKE",
   SAVE = "SAVE",
+  /** A weekly reminder about drafts still waiting for a photo. */
+  DRAFTS = "DRAFTS",
   ADMIN_ACTION = "ADMIN_ACTION",
   REPORT_UPDATE = "REPORT_UPDATE",
   INFO = "INFO",
@@ -41,6 +43,7 @@ export interface NotificationSettings {
   mentions: boolean;
   likes: boolean;
   saves: boolean;
+  drafts: boolean;
   push: boolean;
 }
 

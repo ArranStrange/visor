@@ -8,6 +8,7 @@ import MentionIcon from "@mui/icons-material/AlternateEmail";
 import SaveIcon from "@mui/icons-material/BookmarkAdded";
 import AdminIcon from "@mui/icons-material/AdminPanelSettings";
 import FlagIcon from "@mui/icons-material/Flag";
+import DraftIcon from "@mui/icons-material/EditNote";
 import {
   Notification,
   NotificationType,
@@ -31,6 +32,8 @@ export function getNotificationIcon(
       return <LikeIcon fontSize="small" />;
     case NotificationType.SAVE:
       return <SaveIcon fontSize="small" />;
+    case NotificationType.DRAFTS:
+      return <DraftIcon fontSize="small" />;
     case NotificationType.ADMIN_ACTION:
       return <AdminIcon fontSize="small" />;
     case NotificationType.REPORT_UPDATE:
@@ -71,6 +74,8 @@ export function getTypeLabel(type: NotificationType): string {
       return "Like";
     case NotificationType.SAVE:
       return "Save";
+    case NotificationType.DRAFTS:
+      return "Drafts";
     case NotificationType.ADMIN_ACTION:
       return "Admin";
     case NotificationType.REPORT_UPDATE:
@@ -83,10 +88,13 @@ export function getTypeLabel(type: NotificationType): string {
 /** Where tapping a notification goes, or null when there is nowhere to go. */
 export function notificationPath(notification: Notification): string | null {
   if (notification.link) return notification.link;
-  if (notification.discussionId) return `/discussions/${notification.discussionId}`;
+  if (notification.discussionId)
+    return `/discussions/${notification.discussionId}`;
   const item = notification.linkedItem;
   if (item?.slug) {
-    return item.type === "FILMSIM" ? `/filmsim/${item.slug}` : `/preset/${item.slug}`;
+    return item.type === "FILMSIM"
+      ? `/filmsim/${item.slug}`
+      : `/preset/${item.slug}`;
   }
   return null;
 }

@@ -22,13 +22,15 @@ const base: Notification = {
 
 describe("notificationPath", () => {
   it("prefers the link the server gives", () => {
-    expect(notificationPath({ ...base, link: "/preset/muted", discussionId: "d1" })).toBe(
-      "/preset/muted"
-    );
+    expect(
+      notificationPath({ ...base, link: "/preset/muted", discussionId: "d1" })
+    ).toBe("/preset/muted");
   });
 
   it("falls back to the discussion, then the item", () => {
-    expect(notificationPath({ ...base, discussionId: "d1" })).toBe("/discussions/d1");
+    expect(notificationPath({ ...base, discussionId: "d1" })).toBe(
+      "/discussions/d1"
+    );
     expect(
       notificationPath({
         ...base,
@@ -38,25 +40,33 @@ describe("notificationPath", () => {
   });
 
   it("has nowhere to go for a notice about removed content", () => {
-    expect(notificationPath({ ...base, type: NotificationType.ADMIN_ACTION, link: null })).toBe(
-      null
-    );
+    expect(
+      notificationPath({
+        ...base,
+        type: NotificationType.ADMIN_ACTION,
+        link: null,
+      })
+    ).toBe(null);
   });
 });
 
 describe("formatWhen", () => {
   it("reads ISO dates and the old epoch-millisecond strings", () => {
     const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-    expect(formatWhen({ ...base, createdAt: new Date(fiveMinutesAgo).toISOString() })).toBe(
+    expect(
+      formatWhen({ ...base, createdAt: new Date(fiveMinutesAgo).toISOString() })
+    ).toBe("5 minutes ago");
+    expect(formatWhen({ ...base, createdAt: String(fiveMinutesAgo) })).toBe(
       "5 minutes ago"
     );
-    expect(formatWhen({ ...base, createdAt: String(fiveMinutesAgo) })).toBe("5 minutes ago");
   });
 
   it("uses activityAt when grouped activity moved it up", () => {
     const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
     const recent = new Date(Date.now() - 60 * 1000).toISOString();
-    expect(formatWhen({ ...base, createdAt: old, activityAt: recent })).toBe("1 minute ago");
+    expect(formatWhen({ ...base, createdAt: old, activityAt: recent })).toBe(
+      "1 minute ago"
+    );
   });
 
   it("says Recently rather than Invalid Date", () => {

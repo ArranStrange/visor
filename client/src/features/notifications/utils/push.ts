@@ -17,7 +17,9 @@ const isStandalone = () =>
 
 export function pushSupport(): PushSupport {
   const capable =
-    "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window;
   if (capable) return "supported";
   if (isIos() && !isStandalone()) return "needs-install";
   return "unsupported";
@@ -43,7 +45,9 @@ export async function currentPushSubscription(): Promise<PushSubscription | null
 }
 
 /** Ask permission and subscribe this device. Throws with a readable reason. */
-export async function subscribeToPush(publicKey: string): Promise<PushSubscription> {
+export async function subscribeToPush(
+  publicKey: string
+): Promise<PushSubscription> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     throw new Error(

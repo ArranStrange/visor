@@ -75,7 +75,12 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
                 color={notification.isRead ? "default" : "primary"}
               />
               {!notification.isRead && (
-                <Chip label="Unread" size="small" color="primary" variant="filled" />
+                <Chip
+                  label="Unread"
+                  size="small"
+                  color="primary"
+                  variant="filled"
+                />
               )}
             </Box>
 
@@ -96,6 +101,5 @@ const NotificationCard: React.FC<NotificationCardProps> = ({
     onMenuOpen(event, notification);
   }
 };
-
 
 export default NotificationCard;
