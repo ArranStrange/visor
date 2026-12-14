@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from "react";
-import { Box } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import AddToListDialog from "@/features/lists/components/AddToListDialog";
 import { blurPlaceholderUrl } from "@/utils/cloudinary";
 import ImageOptimizer from "@/components/media/ImageOptimizer";
@@ -36,7 +36,23 @@ interface FilmSimCardProps {
   compatibleSensors?: string[] | null;
   /** Recipe settings the compatibility verdict reads. */
   settings?: RecipeCompatibilitySettings | null;
+  /** A draft only its creator can see; badged so they can tell it apart. */
+  draft?: boolean;
 }
+
+const draftBadgeStyles = {
+  px: 1,
+  py: 0.25,
+  borderRadius: "6px",
+  bgcolor: "rgba(0, 0, 0, 0.6)",
+  color: "common.white",
+  fontSize: 11,
+  fontWeight: 600,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  lineHeight: 1.6,
+  backdropFilter: "blur(6px)",
+} as const;
 
 const FilmSimCard: React.FC<FilmSimCardProps> = memo(
   ({
@@ -49,6 +65,7 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
     creator,
     compatibleSensors,
     settings,
+    draft = false,
   }) => {
     const [addToListOpen, setAddToListOpen] = React.useState(false);
 
@@ -75,9 +92,20 @@ const FilmSimCard: React.FC<FilmSimCardProps> = memo(
             putting on the clean wall. Hover spells out the verdict. */}
         <Box
           className="compatibility-chip"
-          sx={overlayTopLeftStyles}
+          sx={{ ...overlayTopLeftStyles, gap: 0.75 }}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Unlike the chip, always shown: a draft should never be
+              mistaken for a published recipe. */}
+          {draft && (
+            <Typography
+              component="span"
+              data-testid="film-sim-draft-badge"
+              sx={draftBadgeStyles}
+            >
+              Draft
+            </Typography>
+          )}
           <CompatibilityChip
             settings={settings}
             compatibleSensors={compatibleSensors}

@@ -35,6 +35,8 @@ export interface GridContentData {
   tags?: GridTag[];
   creator?: GridCreator | null;
   featured?: boolean;
+  /** Film sims only: false marks a draft its creator is viewing. */
+  isPublic?: boolean | null;
   /** Film sims only: the inputs to the compatibility verdict on the card. */
   compatibleSensors?: string[] | null;
   settings?: RecipeCompatibilitySettings | null;
