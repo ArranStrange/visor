@@ -6,10 +6,12 @@ const {
   buildPresetListQuery,
 } = require("../../../utils/contentFilters");
 
+const { canSee } = require("../../../utils/draftVisibility");
+
 const logger = createLogger("resolvers:preset");
 
 module.exports = {
-  getPreset: async (_, { slug }) => {
+  getPreset: async (_, { slug, preview }, { user } = {}) => {
     try {
       const preset = await Preset.findOne({ slug })
         .populate({ path: "creator", select: "id username avatar instagram" })
@@ -17,7 +19,9 @@ module.exports = {
         .populate({ path: "beforeImage", select: "id url publicId" })
         .populate({ path: "afterImage", select: "id url publicId" })
         .populate({ path: "sampleImages", select: "id url caption" });
-      if (!preset) throw new Error("Preset not found");
+      // A draft is only there for its creator (and admins).
+      if (!preset || !canSee(preset, user, preview))
+        throw new Error("Preset not found");
       const presetObj = preset.toObject();
       return {
         ...presetObj,
@@ -53,7 +57,10 @@ module.exports = {
     }
   },
 
-  getPresetById: async (_, { id }) => await Preset.findById(id),
+  getPresetById: async (_, { id }, { user } = {}) => {
+    const preset = await Preset.findById(id);
+    return canSee(preset, user) ? preset : null;
+  },
 
   listPresets: async (_, { filter, where, search, sort, page, limit }) => {
     try {

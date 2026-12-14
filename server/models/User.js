@@ -81,6 +81,7 @@ const userSchema = new Schema(
       mentions: { type: Boolean, default: true },
       likes: { type: Boolean, default: true },
       saves: { type: Boolean, default: true },
+      drafts: { type: Boolean, default: true },
       push: { type: Boolean, default: true },
     },
 

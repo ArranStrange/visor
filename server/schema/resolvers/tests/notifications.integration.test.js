@@ -242,7 +242,14 @@ test("turning a kind off stops it", async () => {
     { input: { likes: false } },
     ctx(creator)
   );
-  assert.deepEqual(settings, { replies: true, mentions: true, likes: false, saves: true, push: true });
+  assert.deepEqual(settings, {
+    replies: true,
+    mentions: true,
+    likes: false,
+    saves: true,
+    drafts: true,
+    push: true,
+  });
 
   await presetMutations.likePreset(null, { presetId: preset._id.toString() }, ctx(fan));
   assert.equal((await inbox(creator)).length, 0);

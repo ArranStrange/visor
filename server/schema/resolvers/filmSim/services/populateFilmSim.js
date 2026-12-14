@@ -18,6 +18,8 @@ const populateFilmSim = (query) => {
     })
     .populate({
       path: "recommendedPresets",
+      // Draft presets are never recommended on a public page.
+      match: { isPublic: { $ne: false } },
       select: "title slug tags afterImage",
       populate: {
         path: "afterImage",

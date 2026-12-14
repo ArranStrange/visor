@@ -7,17 +7,17 @@ const {
   buildFilmSimListQuery,
 } = require("../../../utils/contentFilters");
 
-const { canSeeFilmSim } = require("../../../utils/filmSimVisibility");
+const { canSeeFilmSim } = require("../../../utils/draftVisibility");
 
 const logger = createLogger("resolvers:filmSim");
 
 module.exports = {
-  getFilmSim: async (_, { slug }, { user } = {}) => {
+  getFilmSim: async (_, { slug, preview }, { user } = {}) => {
     try {
       const filmSim = await populateFilmSim(FilmSim.findOne({ slug }));
 
       // A draft is only there for its creator (and admins).
-      if (!filmSim || !canSeeFilmSim(filmSim, user)) {
+      if (!filmSim || !canSeeFilmSim(filmSim, user, preview)) {
         throw new Error("Film simulation not found");
       }
 

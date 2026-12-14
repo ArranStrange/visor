@@ -168,6 +168,16 @@ const typeDefs = gql`
     downloads: Int
     isPublished: Boolean
     featured: Boolean
+    """
+    False for a draft: only its creator sees it until they publish it.
+    Older presets have no value and count as public.
+    """
+    isPublic: Boolean
+    """
+    The token of this draft's private preview link, or null when it has
+    none. Only ever sent to its creator.
+    """
+    previewToken: String
     comments: [Comment]
     createdAt: String
     updatedAt: String
@@ -506,6 +516,8 @@ const typeDefs = gql`
   }
 
   input UpdatePresetInput {
+    """false keeps the preset a draft only you see; true publishes it."""
+    isPublic: Boolean
     title: String
     description: String
     xmpUrl: String
@@ -567,7 +579,8 @@ const typeDefs = gql`
   }
 
   extend type Query {
-    getPreset(slug: String!): Preset
+    """\`preview\` is the token from a draft's preview link."""
+    getPreset(slug: String!, preview: String): Preset
     getPresetById(id: ID!): Preset
     """
     \`filter\` is deprecated in favour of \`where\` and is accepted for one
@@ -622,10 +635,14 @@ const typeDefs = gql`
       hasSettings: Boolean
       rawFileName: String
       snapshot: String
+      """False saves the preset as a draft only you can see."""
+      isPublic: Boolean
     ): Preset!
     createPreset(input: CreatePresetInput!): Preset
     updatePreset(id: ID!, input: UpdatePresetInput!): Preset
     deletePreset(id: ID!): Boolean
+    """Turn a draft's private preview link on (a new token) or off."""
+    setPresetPreviewLink(id: ID!, enabled: Boolean!): Preset!
     likePreset(presetId: ID!): Boolean
     unlikePreset(presetId: ID!): Boolean
     downloadPreset(presetId: ID!): Boolean

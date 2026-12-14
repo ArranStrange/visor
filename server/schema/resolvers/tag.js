@@ -2,6 +2,7 @@ const Tag = require("../../models/Tag");
 const Preset = require("../../models/Preset");
 const FilmSim = require("../../models/FilmSim");
 const { escapeRegExp } = require("../../utils/escapeRegExp");
+const { PUBLIC_ONLY } = require("../../utils/draftVisibility");
 
 module.exports = {
   Query: {
@@ -15,8 +16,9 @@ module.exports = {
     searchTags: async (_, { search, category, limit }) => {
       // First, find all tag IDs that are actually used in presets or film sims
       const [presetTags, filmSimTags] = await Promise.all([
-        Preset.distinct("tags"),
-        FilmSim.distinct("tags"),
+        // Tags only drafts use don't show in search.
+        Preset.distinct("tags", PUBLIC_ONLY),
+        FilmSim.distinct("tags", PUBLIC_ONLY),
       ]);
 
       // Combine and get unique tag IDs that are actually used

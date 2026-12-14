@@ -11,6 +11,7 @@ const notificationTypeDefs = gql`
     ADMIN_ACTION
     REPORT_UPDATE
     INFO
+    DRAFTS
   }
 
   type LinkedItem {
@@ -57,6 +58,8 @@ const notificationTypeDefs = gql`
     mentions: Boolean!
     likes: Boolean!
     saves: Boolean!
+    "Reminders about drafts that are still waiting for a photo."
+    drafts: Boolean!
     push: Boolean!
   }
 
@@ -65,6 +68,7 @@ const notificationTypeDefs = gql`
     mentions: Boolean
     likes: Boolean
     saves: Boolean
+    drafts: Boolean
     push: Boolean
   }
 

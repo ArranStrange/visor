@@ -24,6 +24,7 @@ const SETTING_BY_TYPE = {
   MENTION: "mentions",
   LIKE: "likes",
   SAVE: "saves",
+  DRAFTS: "drafts",
 };
 
 const MAX_ACTORS = 20;

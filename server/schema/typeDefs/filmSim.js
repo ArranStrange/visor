@@ -54,6 +54,11 @@ const typeDefs = gql`
     until they publish it. Older recipes have no value and count as public.
     """
     isPublic: Boolean
+    """
+    The token of this draft's private preview link, or null when it has
+    none. Only ever sent to its creator.
+    """
+    previewToken: String
     createdAt: String
     updatedAt: String
   }
@@ -133,7 +138,8 @@ const typeDefs = gql`
   }
 
   extend type Query {
-    getFilmSim(slug: String!): FilmSim
+    """\`preview\` is the token from a draft's preview link."""
+    getFilmSim(slug: String!, preview: String): FilmSim
     """
     \`filter\` is deprecated in favour of \`where\` and is accepted for one
     release only, per docs/plans/c1-c3-delivery-plan.md. Both arguments are
@@ -170,6 +176,8 @@ const typeDefs = gql`
     createFilmSim(input: CreateFilmSimInput!): FilmSim
     updateFilmSim(id: ID!, input: JSON!): FilmSim
     deleteFilmSim(id: ID!): Boolean
+    """Turn a draft's private preview link on (a new token) or off."""
+    setFilmSimPreviewLink(id: ID!, enabled: Boolean!): FilmSim!
     likeFilmSim(filmSimId: ID!): Boolean
     unlikeFilmSim(filmSimId: ID!): Boolean
 
