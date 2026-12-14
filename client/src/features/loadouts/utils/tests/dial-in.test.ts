@@ -125,7 +125,9 @@ describe("buildDialInSteps", () => {
       "notacamera",
       1
     );
-    expect(plan.steps.find((s) => s.key === "filmSimulation")?.warning).toBeUndefined();
+    expect(
+      plan.steps.find((s) => s.key === "filmSimulation")?.warning
+    ).toBeUndefined();
   });
 
   it("gen-3 bodies get the separate tone-item path overrides", () => {
@@ -191,7 +193,9 @@ describe("buildDialInSteps", () => {
 
   it("a non-zero WB shift gets no zero reminder", () => {
     const plan = buildDialInSteps(fullRecipe, "xt5", 1);
-    expect(plan.steps.find((s) => s.key === "whiteBalance")?.hint).toBeUndefined();
+    expect(
+      plan.steps.find((s) => s.key === "whiteBalance")?.hint
+    ).toBeUndefined();
   });
 
   it("mixed-case OFF values still count as zeroish", () => {
@@ -264,7 +268,10 @@ describe("path table completeness (drift guard)", () => {
     for (const table of [CAMERA_FEATURE_OVERRIDES, CAMERA_SIM_OVERRIDES]) {
       for (const key of Object.keys(table)) {
         expect(normalizeCameraName(key), `${key} is not normalized`).toBe(key);
-        expect(findCamera(key), `${key} not in the camera catalog`).toBeDefined();
+        expect(
+          findCamera(key),
+          `${key} not in the camera catalog`
+        ).toBeDefined();
       }
     }
   });
@@ -278,7 +285,9 @@ describe("formatters", () => {
   });
 
   it("formats DR values and defaults", () => {
-    expect(formatStepValue("dynamicRange", { dynamicRange: 200 })).toBe("DR200");
+    expect(formatStepValue("dynamicRange", { dynamicRange: 200 })).toBe(
+      "DR200"
+    );
     expect(formatStepValue("dynamicRange", {})).toBe("DR100");
   });
 
@@ -289,7 +298,9 @@ describe("formatters", () => {
   });
 
   it("uppercases toggle-style values", () => {
-    expect(formatStepValue("grainEffect", { grainEffect: "Weak" })).toBe("WEAK");
+    expect(formatStepValue("grainEffect", { grainEffect: "Weak" })).toBe(
+      "WEAK"
+    );
     expect(formatStepValue("grainEffect", {})).toBe("OFF");
   });
 });

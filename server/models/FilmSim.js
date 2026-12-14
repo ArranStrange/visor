@@ -123,6 +123,23 @@ const filmSimSchema = new Schema(
       default: true,
     },
 
+    // When the recipe first went public; Newest sorts by it, so a draft
+    // published weeks after it was made still arrives at the top. New
+    // documents stamp it from isPublic (declared above, so its default is
+    // already applied); publishing a draft later sets it in the update
+    // resolver. Older recipes were backfilled from createdAt.
+    publishedAt: {
+      type: Date,
+      default: function () {
+        return this.isPublic === false ? null : new Date();
+      },
+    },
+
+    // A draft's private preview link opens it for anyone holding the token,
+    // until its creator turns the link off. Never listed: the GraphQL field
+    // only resolves for the creator (draftVisibility.resolvePreviewToken).
+    previewToken: { type: String, default: null },
+
     featured: {
       type: Boolean,
       default: false,
@@ -202,6 +219,7 @@ filmSimSchema.index({ name: "text", description: "text", tags: "text" });
 // argument uses an escaped-regex $or and the text-index replacement is
 // deferred (see the delivery plan).
 filmSimSchema.index({ createdAt: -1 });
+filmSimSchema.index({ publishedAt: -1 });
 filmSimSchema.index({ downloads: -1 });
 filmSimSchema.index({ likeCount: -1 });
 filmSimSchema.index({ saveCount: -1 });

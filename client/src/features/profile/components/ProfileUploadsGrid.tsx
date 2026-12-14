@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Box, Chip, Typography } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
@@ -32,13 +33,19 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
   emptyAction,
 }) => {
   const { contentType } = useContentType();
-  // Only a draft's creator is ever sent one, so this is empty on anyone
+  // Only a draft's creator is ever sent one, so these are empty on anyone
   // else's profile and the chip never shows there.
-  const drafts = filmSims.filter((filmSim) => filmSim.isPublic === false);
-  const [draftsOnly, setDraftsOnly] = useState(false);
-  const showingDrafts = draftsOnly && drafts.length > 0;
+  const draftPresets = presets.filter((preset) => preset.isPublic === false);
+  const draftFilmSims = filmSims.filter((filmSim) => filmSim.isPublic === false);
+  const draftCount = draftPresets.length + draftFilmSims.length;
+  // ?drafts=1 (the drafts reminder links here) opens with the chip on.
+  const [searchParams] = useSearchParams();
+  const [draftsOnly, setDraftsOnly] = useState(
+    () => searchParams.get("drafts") === "1"
+  );
+  const showingDrafts = draftsOnly && draftCount > 0;
   const filteredContent = showingDrafts
-    ? buildFilteredContent([], drafts, "films")
+    ? buildFilteredContent(draftPresets, draftFilmSims, "all")
     : buildFilteredContent(presets, filmSims, contentType);
 
   return (
@@ -56,7 +63,7 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
           {heading}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {drafts.length > 0 && (
+          {draftCount > 0 && (
             <Chip
               size="small"
               variant={showingDrafts ? "filled" : "outlined"}
@@ -68,13 +75,12 @@ const ProfileUploadsGrid: React.FC<ProfileUploadsGridProps> = ({
                   <EditNoteOutlinedIcon fontSize="small" />
                 )
               }
-              label={`Drafts · ${drafts.length}`}
+              label={`Drafts · ${draftCount}`}
               aria-pressed={showingDrafts}
               onClick={() => setDraftsOnly((on) => !on)}
             />
           )}
-          {/* Drafts are all film sims, so the type switch has nothing to
-              do while they're showing. */}
+          {/* The type switch steps aside while only drafts show. */}
           {!showingDrafts && presets.length > 0 && filmSims.length > 0 && (
             <ContentTypeToggle compact />
           )}

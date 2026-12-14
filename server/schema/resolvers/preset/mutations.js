@@ -1,4 +1,8 @@
 const Preset = require("../../../models/Preset");
+const Discussion = require("../../../models/Discussion");
+const User = require("../../../models/User");
+const { publishedAtFor } = require("../../../utils/draftVisibility");
+const { setPreviewLink } = require("../../../utils/previewLinks");
 const { UserInputError } = require("../../../utils/errors");
 const { createLogger } = require("../../../utils/logger");
 const {
@@ -70,10 +74,30 @@ module.exports = {
       allowAdmin: true,
       message: "Not authorized to update this preset",
     });
-    const updated = await Preset.findByIdAndUpdate(id, input, { new: true });
+    const update = { ...input };
+    const publishing = input.isPublic === true && preset.isPublic === false;
+    if (input.isPublic === true) {
+      update.publishedAt = publishedAtFor(preset, true);
+      // A published recipe needs no preview link; retire it.
+      update.previewToken = null;
+    }
+    const updated = await Preset.findByIdAndUpdate(id, update, { new: true });
+    // A draft gets no discussion thread (it would be public); it gets one
+    // the first time it's published.
+    if (publishing && !(await Discussion.exists({ "linkedTo.refId": preset._id }))) {
+      await createDiscussionForPreset({
+        title: updated.title,
+        tags: [],
+        presetId: updated._id,
+        user: { _id: updated.creator },
+      });
+    }
     await notifyAdminChange({ actor: user, item: updated, kind: "PRESET", action: "edited" });
     return updated;
   },
+
+  setPresetPreviewLink: (_, { id, enabled }, { user }) =>
+    setPreviewLink(Preset, id, enabled, user, "Preset"),
 
   deletePreset: async (_, { id }, { user }) => {
     requireAuth(user, "You must be logged in to delete a preset");
@@ -85,6 +109,10 @@ module.exports = {
     });
     const deleted = await Preset.findByIdAndDelete(id);
     if (deleted) {
+      await User.updateOne(
+        { _id: deleted.creator },
+        { $pull: { uploadedPresets: deleted._id } }
+      );
       await removeNotificationsFor({ itemId: deleted._id });
       await notifyAdminChange({
         actor: user,
@@ -164,6 +192,7 @@ module.exports = {
       hasSettings,
       rawFileName,
       snapshot,
+      isPublic,
     },
     { user }
   ) => {
@@ -213,10 +242,17 @@ module.exports = {
         tags: tagDocuments,
         creator: user._id,
         slug,
+        isPublic: isPublic !== false,
         ...comprehensiveSettings,
       });
 
       await preset.save();
+      // The profile lists uploads from this array; nothing added to it
+      // before, so app uploads never showed on their creator's profile.
+      await User.updateOne(
+        { _id: user._id },
+        { $addToSet: { uploadedPresets: preset._id } }
+      );
 
       await attachPresetImages(
         preset,
@@ -237,12 +273,15 @@ module.exports = {
         throw new Error("Preset not found after save");
       }
 
-      await createDiscussionForPreset({
-        title,
-        tags,
-        presetId: preset._id,
-        user,
-      });
+      // A draft's thread waits until it's published (see updatePreset).
+      if (isPublic !== false) {
+        await createDiscussionForPreset({
+          title,
+          tags,
+          presetId: preset._id,
+          user,
+        });
+      }
 
       return finalPreset;
     } catch (error) {

@@ -37,6 +37,8 @@ export interface FilmSimDetailResult extends FilmSimSummary {
   type?: string;
   /** false: a draft only its creator sees. Older recipes leave it null. */
   isPublic?: boolean | null;
+  /** The draft's preview link token; only ever sent to its creator. */
+  previewToken?: string | null;
   compatibleSensors?: string[];
   notes?: string;
   settings?: FilmSimResponseSettings;
@@ -57,6 +59,8 @@ export interface GetFilmSimQueryData {
 
 export interface GetFilmSimQueryVariables {
   slug: string;
+  /** The token from a draft's preview link. */
+  preview?: string | null;
 }
 
 export interface UpdateFilmSimInput {
@@ -100,6 +104,8 @@ export interface UploadFilmSimMutationVariables {
   tags: string[];
   sampleImages?: SampleImageInput[];
   compatibleSensors?: string[];
+  /** false saves a draft only you can see. */
+  isPublic?: boolean;
 }
 
 export const GET_ALL_FILMSIMS = gql`
@@ -167,8 +173,8 @@ export const GET_ALL_FILMSIMS = gql`
 `;
 
 export const GET_FILMSIM_BY_SLUG = gql`
-  query GetFilmSim($slug: String!) {
-    getFilmSim(slug: $slug) {
+  query GetFilmSim($slug: String!, $preview: String) {
+    getFilmSim(slug: $slug, preview: $preview) {
       id
       name
       slug
@@ -213,6 +219,7 @@ export const GET_FILMSIM_BY_SLUG = gql`
       }
       featured
       isPublic
+      previewToken
       comments {
         id
         content
@@ -294,6 +301,7 @@ export const UPLOAD_FILM_SIM = gql`
     $tags: [String!]!
     $sampleImages: [SampleImageInput!]
     $compatibleSensors: [String!]
+    $isPublic: Boolean
   ) {
     uploadFilmSim(
       name: $name
@@ -303,6 +311,7 @@ export const UPLOAD_FILM_SIM = gql`
       tags: $tags
       sampleImages: $sampleImages
       compatibleSensors: $compatibleSensors
+      isPublic: $isPublic
     ) {
       id
       name
@@ -387,6 +396,15 @@ export const REMOVE_RECOMMENDED_PRESET = gql`
           displayName
         }
       }
+    }
+  }
+`;
+
+export const SET_FILMSIM_PREVIEW_LINK = gql`
+  mutation SetFilmSimPreviewLink($id: ID!, $enabled: Boolean!) {
+    setFilmSimPreviewLink(id: $id, enabled: $enabled) {
+      id
+      previewToken
     }
   }
 `;

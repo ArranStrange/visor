@@ -1,4 +1,5 @@
 const { resolveLikers } = require("../../../utils/likes");
+const { resolvePreviewToken } = require("../../../utils/draftVisibility");
 
 module.exports = {
   // Fall back to the deprecated compatibleCameras field (which historically
@@ -8,4 +9,5 @@ module.exports = {
       ? parent.compatibleSensors
       : parent.compatibleCameras || [],
   likes: resolveLikers,
+  previewToken: resolvePreviewToken,
 };

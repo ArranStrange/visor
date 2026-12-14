@@ -1,4 +1,5 @@
 const FilmSim = require("../../../../models/FilmSim");
+const User = require("../../../../models/User");
 const { createLogger } = require("../../../../utils/logger");
 const {
   notifyAdminChange,
@@ -14,6 +15,8 @@ const {
   attachFilmSimSampleImages,
 } = require("../services/filmSimUpload");
 const { buildFilmSimUpdate } = require("../services/updateInput");
+const { publishedAtFor } = require("../../../../utils/draftVisibility");
+const { setPreviewLink } = require("../../../../utils/previewLinks");
 
 const logger = createLogger("resolvers:filmSim");
 
@@ -67,6 +70,12 @@ module.exports = {
       };
 
       const filmSim = await FilmSim.create(filmSimData);
+      // The profile lists uploads from this array; nothing added to it
+      // before, so app uploads never showed on their creator's profile.
+      await User.updateOne(
+        { _id: user._id },
+        { $addToSet: { uploadedFilmSims: filmSim._id } }
+      );
 
       await attachFilmSimSampleImages(filmSim, sampleImages, user, {
         name,
@@ -114,9 +123,18 @@ module.exports = {
       // Admins can edit or remove anyone's film sim, as with presets.
       requireOwnership(user, filmSim, "creator", { allowAdmin: true });
 
+      const update = buildFilmSimUpdate(input);
+      // Publishing a draft stamps publishedAt, so it arrives at the top of
+      // Newest; see draftVisibility.publishedAtFor.
+      if (update.isPublic === true) {
+        update.publishedAt = publishedAtFor(filmSim, true);
+        // A published recipe needs no preview link; retire it.
+        update.previewToken = null;
+      }
+
       const updatedFilmSim = await FilmSim.findByIdAndUpdate(
         id,
-        { $set: buildFilmSimUpdate(input) },
+        { $set: update },
         { new: true }
       );
 
@@ -133,6 +151,9 @@ module.exports = {
     }
   },
 
+  setFilmSimPreviewLink: (_, { id, enabled }, { user }) =>
+    setPreviewLink(FilmSim, id, enabled, user, "Film simulation"),
+
   deleteFilmSim: async (_, { id }, { user }) => {
     requireAuth(user, "Not authenticated");
 
@@ -146,6 +167,10 @@ module.exports = {
       requireOwnership(user, filmSim, "creator", { allowAdmin: true });
 
       await FilmSim.findByIdAndDelete(id);
+      await User.updateOne(
+        { _id: filmSim.creator },
+        { $pull: { uploadedFilmSims: filmSim._id } }
+      );
       await removeNotificationsFor({ itemId: filmSim._id });
       await notifyAdminChange({
         actor: user,

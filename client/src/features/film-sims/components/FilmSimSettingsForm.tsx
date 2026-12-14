@@ -9,6 +9,7 @@ import {
   MenuItem,
   Box,
   SelectChangeEvent,
+  TextField,
 } from "@mui/material";
 import WhiteBalanceGrid from "@/features/film-sims/components/WhiteBalanceGrid";
 import {
@@ -23,6 +24,11 @@ import {
   CLARITY_OPTIONS,
   COLOR_CHROME_EFFECT_OPTIONS,
   COLOR_CHROME_FX_BLUE_OPTIONS,
+  KELVIN_DEFAULT,
+  KELVIN_MAX,
+  KELVIN_MIN,
+  kelvinOf,
+  kelvinValue,
 } from "@/features/film-sims/utils/filmSimSettings";
 import {
   FilmSimFormChangeHandler,
@@ -78,6 +84,77 @@ const SettingField: React.FC<{
   </Grid>
 );
 
+/**
+ * White balance, with a kelvin field for Color Temperature. A kelvin white
+ * balance is stored as "5300K", which the Select shows as Color Temperature.
+ */
+const WhiteBalanceField: React.FC<{
+  value: string | null | undefined;
+  onSettingChange: FilmSimFormChangeHandler;
+}> = ({ value, onSettingChange }) => {
+  const kelvin = kelvinOf(value);
+  const isTemperature = kelvin !== null || value === "COLOR_TEMPERATURE";
+  const set = (next: string) =>
+    onSettingChange("settings.whiteBalance" as FilmSimFormField, next);
+  // Saved on blur or Enter, not per keystroke: "5" on the way to "5300"
+  // would otherwise clamp to 2500.
+  const commit = (input: HTMLInputElement) => {
+    const n = Number(input.value);
+    const next = kelvinValue(Number.isFinite(n) && n > 0 ? n : KELVIN_DEFAULT);
+    input.value = next.slice(0, -1);
+    if (next !== value) set(next);
+  };
+
+  return (
+    <Grid size={{ xs: 12, md: 6 }}>
+      <FormControl fullWidth>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Typography>White Balance</Typography>
+        </Box>
+        <Stack direction="row" spacing={1.5}>
+          <Select
+            sx={{ flex: 1 }}
+            value={isTemperature ? "COLOR_TEMPERATURE" : (value ?? "")}
+            onChange={(e: SelectChangeEvent<string>) =>
+              set(
+                e.target.value === "COLOR_TEMPERATURE"
+                  ? kelvinValue(kelvin ?? KELVIN_DEFAULT)
+                  : e.target.value
+              )
+            }
+          >
+            {WHITE_BALANCE_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+          {isTemperature && (
+            <TextField
+              // Keyed on the stored value so a change from outside resets it.
+              key={kelvin ?? "default"}
+              label="Kelvin"
+              type="number"
+              defaultValue={kelvin ?? KELVIN_DEFAULT}
+              onBlur={(e) => commit(e.target as HTMLInputElement)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commit(e.target as HTMLInputElement);
+                }
+              }}
+              slotProps={{
+                htmlInput: { min: KELVIN_MIN, max: KELVIN_MAX, step: 10 },
+              }}
+              sx={{ width: 120 }}
+            />
+          )}
+        </Stack>
+      </FormControl>
+    </Grid>
+  );
+};
+
 const FilmSimSettingsForm: React.FC<FilmSimSettingsFormProps> = ({
   settings,
   onSettingChange,
@@ -94,12 +171,6 @@ const FilmSimSettingsForm: React.FC<FilmSimSettingsFormProps> = ({
       value: settings.filmSimulation,
       options: FILM_SIMULATION_OPTIONS,
       key: "filmSimulation" as keyof FilmSimSettings,
-    },
-    {
-      label: "White Balance",
-      value: settings.whiteBalance,
-      options: WHITE_BALANCE_OPTIONS,
-      key: "whiteBalance" as keyof FilmSimSettings,
     },
     {
       label: "Color",
@@ -165,14 +236,22 @@ const FilmSimSettingsForm: React.FC<FilmSimSettingsFormProps> = ({
       <Stack spacing={3}>
         <Grid container spacing={2}>
           {settingConfigs.map((config) => (
-            <SettingField
-              key={config.key}
-              label={config.label}
-              value={config.value}
-              options={config.options}
-              settingKey={config.key}
-              onSettingChange={onSettingChange}
-            />
+            <React.Fragment key={config.key}>
+              <SettingField
+                label={config.label}
+                value={config.value}
+                options={config.options}
+                settingKey={config.key}
+                onSettingChange={onSettingChange}
+              />
+              {/* White balance sits where it always did, after the film. */}
+              {config.key === "filmSimulation" && (
+                <WhiteBalanceField
+                  value={settings.whiteBalance}
+                  onSettingChange={onSettingChange}
+                />
+              )}
+            </React.Fragment>
           ))}
 
           <Box sx={{ mt: 3, mb: 2, width: "100%" }}>

@@ -50,10 +50,13 @@ const NotificationFilters: React.FC<NotificationFiltersProps> = ({
               <MenuItem value={NotificationType.MENTION}>Mentions</MenuItem>
               <MenuItem value={NotificationType.LIKE}>Likes</MenuItem>
               <MenuItem value={NotificationType.SAVE}>Saves</MenuItem>
+              <MenuItem value={NotificationType.DRAFTS}>Drafts</MenuItem>
               <MenuItem value={NotificationType.ADMIN_ACTION}>
                 Admin changes
               </MenuItem>
-              <MenuItem value={NotificationType.REPORT_UPDATE}>Reports</MenuItem>
+              <MenuItem value={NotificationType.REPORT_UPDATE}>
+                Reports
+              </MenuItem>
             </Select>
           </FormControl>
         </Box>

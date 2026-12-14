@@ -12,7 +12,7 @@ import {
   ListItemText,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import CheckIcon from "@mui/icons-material/Check";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
@@ -137,7 +137,12 @@ const Wallet: React.FC<WalletProps> = ({ standIn = false }) => {
     [liveLoadouts, showingSnapshot, snapshot]
   );
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?loadout= opens that loadout (a recipe made for one of its banks comes
+  // back here).
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    searchParams.get("loadout")
+  );
   const selected: Loadout | null =
     loadouts.find((l) => l.id === selectedId) ??
     loadouts.find((l) => l.isActive) ??
@@ -458,6 +463,7 @@ const Wallet: React.FC<WalletProps> = ({ standIn = false }) => {
 
       <FillSlotDialog
         open={fillIndex !== null}
+        loadoutId={selected?.id}
         slotIndex={fillIndex}
         onClose={() => setFillIndex(null)}
         onPick={handlePick}

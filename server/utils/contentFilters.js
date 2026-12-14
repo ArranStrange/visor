@@ -232,7 +232,8 @@ const buildFilmSimFilterQuery = (filter, where) =>
  * import produces.
  */
 const CONTENT_SORTS = Object.freeze({
-  NEWEST: { createdAt: -1, _id: -1 },
+  // publishedAt, not createdAt: a draft published late still lands on top.
+  NEWEST: { publishedAt: -1, createdAt: -1, _id: -1 },
   POPULAR: { popularityScore: -1, createdAt: -1, _id: -1 },
   MOST_DOWNLOADED: { downloads: -1, createdAt: -1, _id: -1 },
   MOST_SAVED: { saveCount: -1, createdAt: -1, _id: -1 },
@@ -270,6 +271,8 @@ const FILM_SIM_SEARCH_FIELDS = ["name", "description", "notes"];
  */
 const PRESET_LIST_BASE = Object.freeze({
   afterImage: { $exists: true, $ne: null },
+  // Drafts never list publicly; see draftVisibility.
+  isPublic: { $ne: false },
 });
 
 /**
@@ -342,7 +345,7 @@ const buildFilmSimListQuery = (args) =>
   buildListQuery(
     FILM_SIM_FIELDS,
     FILM_SIM_SEARCH_FIELDS,
-    // Drafts (isPublic: false) never list publicly; see filmSimVisibility.
+    // Drafts (isPublic: false) never list publicly; see draftVisibility.
     { isPublic: { $ne: false } },
     args
   );

@@ -84,7 +84,10 @@ const SlotDetailDialog: React.FC<SlotDetailDialogProps> = ({
         </Box>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ px: { xs: 2.5, md: 4 }, py: { xs: 2, md: 3 } }}>
+      <DialogContent
+        dividers
+        sx={{ px: { xs: 2.5, md: 4 }, py: { xs: 2, md: 3 } }}
+      >
         {warnings.map((warning) => (
           <Alert key={warning} severity="warning" sx={{ mb: 2 }}>
             {warning}

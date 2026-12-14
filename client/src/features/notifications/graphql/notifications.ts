@@ -136,6 +136,7 @@ const SETTINGS_FIELDS = `
   mentions
   likes
   saves
+  drafts
   push
 `;
 

@@ -26,6 +26,7 @@ export function ContentGridItem({ item, renderItem }: ContentGridItemProps) {
         tags={data.tags ?? []}
         creator={data.creator ?? undefined}
         featured={data.featured}
+        draft={data.isPublic === false}
       />
     );
   }

@@ -5,7 +5,10 @@
 // whether afterImage/sampleImages get reshaped), so each duplicated
 // variant gets its own helper rather than forcing one shape on all of them.
 
-const { visibleFilmSims } = require("../../../../utils/filmSimVisibility");
+const {
+  visibleFilmSims,
+  visibleItems,
+} = require("../../../../utils/draftVisibility");
 
 // Both serializers take the request's viewer and drop film sims that are
 // someone else's drafts, so a list never shows a recipe its creator hasn't
@@ -24,7 +27,7 @@ const serializeUserListSummary = (list, viewer = null) => {
       avatar: listObj.owner.avatar,
     },
     presets:
-      listObj.presets?.map((preset) => ({
+      visibleItems(listObj.presets, viewer).map((preset) => ({
         ...preset,
         id: preset._id.toString(),
         afterImage:
@@ -60,7 +63,7 @@ const serializeUserListDetail = (list, viewer = null) => {
       username: listObj.owner.username,
     },
     presets:
-      listObj.presets?.map((preset) => ({
+      visibleItems(listObj.presets, viewer).map((preset) => ({
         ...preset,
         id: preset._id.toString(),
         afterImage:

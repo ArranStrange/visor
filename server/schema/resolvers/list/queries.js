@@ -8,9 +8,11 @@ const { createLogger } = require("../../../utils/logger");
 const { clampPagination } = require("../../../utils/pagination");
 const { escapeRegExp } = require("../../../utils/escapeRegExp");
 const {
+  PUBLIC_ONLY,
   PUBLIC_FILM_SIM,
+  visibleItems,
   visibleFilmSims,
-} = require("../../../utils/filmSimVisibility");
+} = require("../../../utils/draftVisibility");
 const {
   serializeUserListSummary,
   serializeUserListDetail,
@@ -22,7 +24,7 @@ const BROWSE_POPULATE = [
   { path: "owner", select: "id username avatar" },
   {
     path: "presets",
-    select: "id title slug afterImage thumbnail sampleImages",
+    select: "id title slug afterImage thumbnail sampleImages isPublic creator",
     populate: [{ path: "afterImage", select: "id url" }],
   },
   {
@@ -102,7 +104,7 @@ module.exports = {
     const max = Math.min(Math.max(Number(limit) || 6, 1), 12);
     try {
       const [presetCounts, filmSimCounts] = await Promise.all([
-        tagCounts(Preset),
+        tagCounts(Preset, PUBLIC_ONLY),
         tagCounts(FilmSim, PUBLIC_FILM_SIM),
       ]);
       const totals = new Map();
@@ -126,7 +128,7 @@ module.exports = {
       return Promise.all(
         chosen.map(async ([id, itemCount]) => {
           const [presets, filmSims] = await Promise.all([
-            Preset.find({ tags: id })
+            Preset.find({ tags: id, ...PUBLIC_ONLY })
               .sort(popular)
               .limit(TAG_COLLECTION_ITEMS)
               .select("id title slug afterImage thumbnail")
@@ -157,7 +159,7 @@ module.exports = {
         .populate("owner", "id username avatar")
         .populate({
           path: "presets",
-          select: "id title slug afterImage",
+          select: "id title slug afterImage isPublic creator",
           populate: [{ path: "afterImage", select: "id url" }],
         })
         .populate({
@@ -204,6 +206,7 @@ module.exports = {
         // Find matching presets by title or tags
         const matchingPresets = await Preset.find({
           $or: [{ title: searchRegex }],
+          ...PUBLIC_ONLY,
         }).select("_id");
 
         const matchingPresetIds = matchingPresets.map((p) => p._id);
@@ -226,6 +229,7 @@ module.exports = {
         // Find presets that have matching tags
         const presetsWithTags = await Preset.find({
           tags: { $in: matchingTagIds },
+          ...PUBLIC_ONLY,
         }).select("_id");
 
         const presetIdsWithTags = presetsWithTags.map((p) => p._id);
@@ -274,7 +278,7 @@ module.exports = {
         .populate("owner", "id username avatar")
         .populate({
           path: "presets",
-          select: "id title slug afterImage",
+          select: "id title slug afterImage isPublic creator",
           populate: {
             path: "afterImage",
             select: "id url",
@@ -301,7 +305,7 @@ module.exports = {
             avatar: listObj.owner?.avatar || null,
           },
           presets:
-            listObj.presets?.map((preset) => ({
+            visibleItems(listObj.presets, user).map((preset) => ({
               ...preset,
               id: preset._id.toString(),
               afterImage:
@@ -332,7 +336,7 @@ module.exports = {
       const list = await UserList.findById(id)
         .populate({
           path: "presets",
-          select: "id title slug afterImage",
+          select: "id title slug afterImage isPublic creator",
           populate: {
             path: "afterImage",
             select: "id url",

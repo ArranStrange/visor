@@ -17,7 +17,10 @@ import {
 } from "@/features/notifications/graphql/notifications";
 import { UNFOLLOW_DISCUSSION } from "@/features/discussions/graphql/discussions";
 
-import { Notification, NotificationType } from "@/features/notifications/types/notifications";
+import {
+  Notification,
+  NotificationType,
+} from "@/features/notifications/types/notifications";
 import NotificationsHeader from "./NotificationsHeader";
 import NotificationFilters from "./NotificationFilters";
 import NotificationCard from "./NotificationCard";
@@ -35,9 +38,7 @@ const Notifications: React.FC = () => {
     useNotifications();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
-  const [typeFilter, setTypeFilter] = useState<NotificationType | "all">(
-    "all"
-  );
+  const [typeFilter, setTypeFilter] = useState<NotificationType | "all">("all");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedNotification, setSelectedNotification] =
     useState<Notification | null>(null);

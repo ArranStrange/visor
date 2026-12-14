@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import VisibilitySwitch from "@/components/content/VisibilitySwitch";
 import {
   Dialog,
   DialogTitle,
@@ -56,6 +57,8 @@ const EditFilmSimDialog: React.FC<EditFilmSimDialogProps> = ({
 
   const { formData, handleInputChange, createUpdateInput } =
     useFilmSimForm(filmSim);
+  const wasVisible = filmSim?.isPublic !== false;
+  const [visible, setVisible] = useState(wasVisible);
 
   if (!filmSim || !filmSim.id) {
     return null;
@@ -68,7 +71,11 @@ const EditFilmSimDialog: React.FC<EditFilmSimDialogProps> = ({
         return;
       }
 
-      const updateInput = createUpdateInput();
+      const updateInput = {
+        ...createUpdateInput(),
+        // Sent only when changed, so an ordinary edit never touches it.
+        ...(visible !== wasVisible ? { isPublic: visible } : {}),
+      };
 
       const result = await updateFilmSim({
         variables: {
@@ -111,6 +118,7 @@ const EditFilmSimDialog: React.FC<EditFilmSimDialogProps> = ({
         )}
         <Box component="form" sx={{ mt: 2 }}>
           <Stack spacing={3}>
+            <VisibilitySwitch visible={visible} onChange={setVisible} />
             <TextField
               label="Name"
               value={formData.name}

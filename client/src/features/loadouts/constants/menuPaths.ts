@@ -53,7 +53,11 @@ const GEN_345: SensorKey[] = ["x-trans-iii", "x-trans-iv", "x-trans-v"];
 const MANUALS = "X-T2 / X-T4 / X-T5 owner's manuals, IQ menu";
 
 export const MENU_PATHS: Record<DialInStepKey, MenuPath> = {
-  filmSimulation: { path: ["FILM SIMULATION"], verified: GEN_345, source: MANUALS },
+  filmSimulation: {
+    path: ["FILM SIMULATION"],
+    verified: GEN_345,
+    source: MANUALS,
+  },
   grainEffect: { path: ["GRAIN EFFECT"], verified: GEN_345, source: MANUALS },
   colorChromeEffect: {
     path: ["COLOR CHROME EFFECT"],
@@ -93,7 +97,11 @@ export const MENU_PATHS: Record<DialInStepKey, MenuPath> = {
 
 /** The path for step 0 — opening the bank submenu everything else is
  *  relative to. {bank} is replaced with C1..Cn. */
-export const ENTER_BANK_PATH = ["IQ MENU", "EDIT/SAVE CUSTOM SETTING", "{bank}"];
+export const ENTER_BANK_PATH = [
+  "IQ MENU",
+  "EDIT/SAVE CUSTOM SETTING",
+  "{bank}",
+];
 
 /** Generations the enter-bank path text is transcribed for. Step 0 orients
  *  the whole edit-in-bank workflow, so a wrong path here is worse than

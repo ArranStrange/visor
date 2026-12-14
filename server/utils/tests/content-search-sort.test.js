@@ -75,11 +75,12 @@ test("an inherited key is not mistaken for a sort", () => {
   assert.throws(() => buildContentSort("toString"), /Unknown sort/);
 });
 
-test("every preset listing carries the after-image predicate", () => {
+test("every preset listing carries the after-image and draft predicates", () => {
   // Held here rather than in the resolver so the count and the page are built
-  // from one query by construction (#119).
+  // from one query by construction (#119). Drafts never list publicly.
   assert.deepEqual(PRESET_LIST_BASE, {
     afterImage: { $exists: true, $ne: null },
+    isPublic: { $ne: false },
   });
 });
 

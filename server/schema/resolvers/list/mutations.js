@@ -143,7 +143,7 @@ module.exports = {
       const updatedList = await UserList.findById(listId)
         .populate({
           path: "presets",
-          select: "id title slug afterImage",
+          select: "id title slug afterImage isPublic creator",
           populate: {
             path: "afterImage",
             select: "id url",
@@ -219,7 +219,7 @@ module.exports = {
       const updatedList = await UserList.findById(listId)
         .populate({
           path: "presets",
-          select: "id title slug afterImage",
+          select: "id title slug afterImage isPublic creator",
           populate: {
             path: "afterImage",
             select: "id url",

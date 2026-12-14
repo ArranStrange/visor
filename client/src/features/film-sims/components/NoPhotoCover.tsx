@@ -29,7 +29,9 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
   const rows = specRows(settings);
   const hasSettings = Boolean(simulation) || rows.length > 0;
 
-  if (isOwner && !hasSettings) {
+  // Nothing to print: the creator is asked for a photo; anyone else (a
+  // preview link) is told there isn't one yet.
+  if (!hasSettings) {
     return (
       <Box
         data-testid="no-photo-add-prompt"
@@ -46,7 +48,9 @@ export default function NoPhotoCover({ settings, isOwner }: NoPhotoCoverProps) {
         }}
       >
         <AddAPhotoOutlinedIcon sx={{ fontSize: 28, opacity: 0.8 }} />
-        <Typography sx={{ fontSize: 13, opacity: 0.8 }}>Add a photo</Typography>
+        <Typography sx={{ fontSize: 13, opacity: 0.8 }}>
+          {isOwner ? "Add a photo" : "No photo yet"}
+        </Typography>
       </Box>
     );
   }

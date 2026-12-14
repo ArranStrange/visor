@@ -61,7 +61,8 @@ const CreateLoadoutDialog: React.FC<CreateLoadoutDialogProps> = ({
         {entry && (
           <Typography variant="caption" color="text.secondary">
             {entry.name} · C1–C{entry.customBanks}
-            {!entry.banksVerified && " (assuming — unverified against the manual)"}
+            {!entry.banksVerified &&
+              " (assuming — unverified against the manual)"}
           </Typography>
         )}
       </DialogContent>

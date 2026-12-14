@@ -13,7 +13,9 @@ const push = require("../../utils/push");
 
 const MAX_LIMIT = 50;
 const MAX_PUSH_SUBSCRIPTIONS = 10;
-const SETTING_KEYS = ["replies", "mentions", "likes", "saves", "push"];
+const { maybeNudgeAboutDrafts } = require("../../utils/draftNudge");
+
+const SETTING_KEYS = ["replies", "mentions", "likes", "saves", "drafts", "push"];
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
@@ -94,6 +96,9 @@ const notificationResolvers = {
 
     getUnreadNotificationsCount: async (_, __, { user }) => {
       requireAuth(user, "Not authenticated");
+      // The app asks for this on load and as it polls, which is when the
+      // drafts reminder gets its (throttled) chance; see draftNudge.
+      maybeNudgeAboutDrafts(user.id);
       return Notification.countDocuments({ recipientId: user.id, isRead: false });
     },
 

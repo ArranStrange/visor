@@ -27,6 +27,8 @@ const NOTIFICATION_TYPES = [
   "ADMIN_ACTION",
   "REPORT_UPDATE",
   "INFO",
+  // A reminder that drafts are waiting for a photo (utils/draftNudge).
+  "DRAFTS",
 ];
 
 // Read notifications are removed this long after they were read, so the

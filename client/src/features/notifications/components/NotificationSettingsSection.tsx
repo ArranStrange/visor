@@ -32,22 +32,46 @@ import { getErrorMessage } from "@/utils/errorHandling";
 type Kind = Exclude<keyof NotificationSettings, "push">;
 
 const KINDS: { key: Kind; label: string; hint: string }[] = [
-  { key: "replies", label: "Comments and replies", hint: "On your work, and in discussions you follow" },
-  { key: "mentions", label: "Mentions", hint: "When someone writes @your name" },
-  { key: "likes", label: "Likes", hint: "When someone likes your preset or film sim" },
-  { key: "saves", label: "Saves", hint: "When someone saves your work to a list" },
+  {
+    key: "replies",
+    label: "Comments and replies",
+    hint: "On your work, and in discussions you follow",
+  },
+  {
+    key: "mentions",
+    label: "Mentions",
+    hint: "When someone writes @your name",
+  },
+  {
+    key: "likes",
+    label: "Likes",
+    hint: "When someone likes your preset or film sim",
+  },
+  {
+    key: "saves",
+    label: "Saves",
+    hint: "When someone saves your work to a list",
+  },
+  {
+    key: "drafts",
+    label: "Draft reminders",
+    hint: "Once a week at most, when drafts are waiting for a photo",
+  },
 ];
 
 /** Which notifications you get, and phone notifications for this device. */
 const NotificationSettingsSection: React.FC = () => {
-  const { data, loading } = useQuery<NotificationSettingsQueryData>(GET_NOTIFICATION_SETTINGS);
+  const { data, loading } = useQuery<NotificationSettingsQueryData>(
+    GET_NOTIFICATION_SETTINGS
+  );
   const [updateSettings] = useMutation<
     UpdateNotificationSettingsData,
     UpdateNotificationSettingsVariables
   >(UPDATE_NOTIFICATION_SETTINGS);
-  const [savePushSubscription] = useMutation<boolean, SavePushSubscriptionVariables>(
-    SAVE_PUSH_SUBSCRIPTION
-  );
+  const [savePushSubscription] = useMutation<
+    boolean,
+    SavePushSubscriptionVariables
+  >(SAVE_PUSH_SUBSCRIPTION);
   const [removePushSubscription] = useMutation(REMOVE_PUSH_SUBSCRIPTION);
 
   const settings = data?.myNotificationSettings;
@@ -62,7 +86,8 @@ const NotificationSettingsSection: React.FC = () => {
     let live = true;
     currentPushSubscription()
       .then((subscription) => {
-        if (live) setDeviceOn(Boolean(subscription) && pushPermission() === "granted");
+        if (live)
+          setDeviceOn(Boolean(subscription) && pushPermission() === "granted");
       })
       .catch(() => {});
     return () => {
@@ -94,13 +119,17 @@ const NotificationSettingsSection: React.FC = () => {
     setError(null);
     try {
       const subscription = await subscribeToPush(publicKey);
-      await savePushSubscription({ variables: { subscription: subscriptionInput(subscription) } });
+      await savePushSubscription({
+        variables: { subscription: subscriptionInput(subscription) },
+      });
       if (settings && !settings.push) {
         await updateSettings({ variables: { input: { push: true } } });
       }
       setDeviceOn(true);
     } catch (err) {
-      setError(getErrorMessage(err, "Couldn't turn on notifications for this device."));
+      setError(
+        getErrorMessage(err, "Couldn't turn on notifications for this device.")
+      );
     } finally {
       setBusy(false);
     }
@@ -112,19 +141,25 @@ const NotificationSettingsSection: React.FC = () => {
     try {
       const subscription = await currentPushSubscription();
       if (subscription) {
-        await removePushSubscription({ variables: { endpoint: subscription.endpoint } });
+        await removePushSubscription({
+          variables: { endpoint: subscription.endpoint },
+        });
         await subscription.unsubscribe();
       }
       setDeviceOn(false);
     } catch (err) {
-      setError(getErrorMessage(err, "Couldn't turn off notifications for this device."));
+      setError(
+        getErrorMessage(err, "Couldn't turn off notifications for this device.")
+      );
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Box sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "divider" }}>
+    <Box
+      sx={{ pt: { xs: 2, md: 3 }, pb: 1, borderTop: 1, borderColor: "divider" }}
+    >
       <Stack spacing={2}>
         <Typography variant="h6" component="h2">
           Notifications
@@ -155,7 +190,12 @@ const NotificationSettingsSection: React.FC = () => {
                   </Typography>
                 </Box>
               }
-              sx={{ alignItems: "flex-start", ml: 0, gap: 1, "& .MuiSwitch-root": { mt: -0.5 } }}
+              sx={{
+                alignItems: "flex-start",
+                ml: 0,
+                gap: 1,
+                "& .MuiSwitch-root": { mt: -0.5 },
+              }}
             />
           ))}
         </Stack>
@@ -166,7 +206,9 @@ const NotificationSettingsSection: React.FC = () => {
 
         {publicKey && (
           <Stack spacing={1.5} sx={{ pt: 1 }}>
-            <Typography sx={{ fontWeight: 600 }}>Phone notifications</Typography>
+            <Typography sx={{ fontWeight: 600 }}>
+              Phone notifications
+            </Typography>
             {support === "needs-install" ? (
               <Typography variant="body2" color="text.secondary">
                 On iPhone, add VISOR to your home screen first (Share, then Add
@@ -190,7 +232,9 @@ const NotificationSettingsSection: React.FC = () => {
                     disabled={busy}
                     sx={{ borderRadius: 999 }}
                   >
-                    {deviceOn ? "Turn off for this device" : "Turn on for this device"}
+                    {deviceOn
+                      ? "Turn off for this device"
+                      : "Turn on for this device"}
                   </Button>
                 </Box>
               </>
